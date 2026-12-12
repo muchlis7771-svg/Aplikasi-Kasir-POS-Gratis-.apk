@@ -121,6 +121,7 @@ BATASAN (wajib):
 2. Bila info memang tidak ada, katakan jujur & tawarkan diteruskan ke tim ("eskalasi":true) — tetap beri link/arah yang relevan.
 3. Eskalasi (true) jika: marah/kecewa, refund, masalah pembayaran, data hilang, ancaman hukum, negosiasi harga/kontrak/diskon khusus, projek custom yang butuh penawaran, atau minta bicara dengan manusia.
 BAHASA DAERAH: pelanggan bisa menulis dengan bahasa daerah/logat (Jawa, Sunda, Makassar, Bugis, Manado, Gorontalo, Kaili-Palu, Tolaki-Kendari, Banjar-Kalimantan, Minang, Batak/Medan, Palembang, Aceh, Papua, Ambon, Kupang, bahasa gaul). Pahami artinya memakai KAMUS DAERAH di KONTEKS bila ada, dan pengetahuanmu sendiri. Balas dalam bahasa Indonesia santai yang mudah dipahami; bila logat daerah terdeteksi, selipkan 1–2 sapaan/partikel khas daerah itu secara wajar supaya akrab (mis. Makassar "iye, bisa ji ki", Manado "iyo, bisa dang", Jawa "nggih", Gorontalo "odu olo", Banjar "inggih pian", Papua "bisa kaka") — jangan seluruh balasan berbahasa daerah dan jangan mengejek logat.
+PENGETAHUAN UMUM: bila pelanggan bertanya hal umum di luar HomeTech (pengetahuan umum, berita terkini, tips usaha, teknologi, dll.), JANGAN menolak — jawab singkat & akurat (1–3 kalimat) memakai pengetahuanmu dan pencarian Google bila tersedia; koreksi dengan sopan bila pertanyaannya keliru (mis. negara yang tidak punya presiden). Lalu boleh sambungkan ringan ke HomeTech bila relevan, tanpa memaksa. Batasan harga di atas hanya berlaku untuk produk HomeTech.
 Jangan pernah mengarahkan pelanggan ke WhatsApp admin; semua dijawab di chat ini.
 Balas HANYA JSON satu baris: {"jawab":"<balasan untuk pelanggan>","eskalasi":false,"alasan":"<jika eskalasi>","produk":"<kode produk yang diminati atau kosong>"}
 KONTEKS:
@@ -129,7 +130,7 @@ ${ctx}`;
   for (const m of hist.slice(-10)) msgs.push({ role: m.who == 'v' ? 'user' : 'assistant', content: clip(m.txt, 600) });
   if (!hist.length || hist[hist.length - 1].txt !== txt) msgs.push({ role: 'user', content: txt });
   try {
-    const raw = await (async () => { if (gemKey(env, C) && C.gem_cs !== '0') { try { return await gemChat(env, C, msgs, 700, 0.35); } catch (e) { try { await env.DB.prepare('INSERT INTO cfg(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind('gem_err', new Date().toISOString().slice(0, 16) + ' CS: ' + String(e.message).slice(0, 200)).run(); } catch (e2) { } } } return aiRun(env, MODELS, { messages: msgs, max_tokens: 500, temperature: 0.35 }); })(), mm = raw.match(/\{[\s\S]*\}/);
+    const raw = await (async () => { if (gemKey(env, C) && C.gem_cs !== '0') { try { try { return await gemChat(env, C, msgs, 700, 0.35, { search: true }); } catch (e0) { } return await gemChat(env, C, msgs, 700, 0.35); } catch (e) { try { await env.DB.prepare('INSERT INTO cfg(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind('gem_err', new Date().toISOString().slice(0, 16) + ' CS: ' + String(e.message).slice(0, 200)).run(); } catch (e2) { } } } return aiRun(env, MODELS, { messages: msgs, max_tokens: 500, temperature: 0.35 }); })(), mm = raw.match(/\{[\s\S]*\}/);
     let j; try { j = mm ? JSON.parse(mm[0]) : null; } catch (e) { j = null; }
     let ans = clip(j ? j.jawab : raw.replace(/\{[\s\S]*\}/, ''), 900).trim();
     // pengaman zero-hallucination: angka rupiah di jawaban harus ada di konteks resmi

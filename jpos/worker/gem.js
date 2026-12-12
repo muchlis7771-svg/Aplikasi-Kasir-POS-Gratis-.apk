@@ -43,12 +43,12 @@ export async function gemTTS(env, C, text, voice, style) {
   return { pcm: d.inlineData.data, mime: d.inlineData.mimeType || 'audio/L16;rate=24000', model: OKTTS };
 }
 // percakapan (dipakai AI CS) — messages gaya OpenAI → format Gemini
-export async function gemChat(env, C, messages, maxTokens, temp) {
+export async function gemChat(env, C, messages, maxTokens, temp, opt) {
   const key = gemKey(env, C); if (!key) throw new Error('nokey');
   const sys = messages.filter((m) => m.role == 'system').map((m) => m.content).join('\n\n');
   const contents = messages.filter((m) => m.role != 'system').map((m) => ({ role: m.role == 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content) }] }));
   // token jawaban dilebihkan: model "berpikir" memakai sebagian token sebelum menjawab
-  return await hedge(key, CHAT_MODELS, OKCHAT, { systemInstruction: sys ? { parts: [{ text: sys }] } : undefined, contents, generationConfig: { maxOutputTokens: Math.max(400, (maxTokens || 600) * 2), temperature: temp == null ? .4 : temp } }, 12000, (m) => (OKCHAT = m), 4000);
+  return await hedge(key, CHAT_MODELS, OKCHAT, { systemInstruction: sys ? { parts: [{ text: sys }] } : undefined, contents, tools: opt && opt.search ? [{ google_search: {} }] : undefined, generationConfig: { maxOutputTokens: Math.max(400, (maxTokens || 600) * 2), temperature: temp == null ? .4 : temp } }, 12000, (m) => (OKCHAT = m), 4000);
 }
 export async function gemAdmin(x) {
   const { env, p, M, b, J, C, cfgSet } = x; if (!p.startsWith('/api/admin/gemini')) return null;

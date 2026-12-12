@@ -352,6 +352,7 @@ html[data-lay=m] .topbn{font-size:12px;padding:7px 10px}
 #chM{padding:10px}.cm{font-size:13.5px!important;padding:8px 11px!important}
 #chP form input{font-size:15px}
 html[data-lay=m] #chP,html[data-lay=t] #chP{left:auto!important;right:12px!important;width:min(330px,calc(100vw - 24px))!important;height:min(400px,56vh)!important}
+#chF{align-items:center;box-sizing:border-box;width:100%}#chF input{min-width:0;flex:1 1 auto}#chF button{flex:0 0 46px!important;width:46px!important;height:46px!important;min-height:0!important;padding:0!important;border-radius:50%!important;display:grid;place-items:center;background:linear-gradient(135deg,#3b82f6,#7c3aed)!important;box-shadow:0 6px 16px rgba(80,70,200,.35);transition:transform .15s}#chF button:active{transform:scale(.9)}#chF button svg{margin-left:-2px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -658,7 +659,7 @@ html[data-lay=m] #chP,html[data-lay=t] #chP{left:auto!important;right:12px!impor
   <div class="chh"><div><b>CS HomeTech <span class="chlive">● online</span></b><small>Asisten AI · balas dalam hitungan detik, 24 jam</small></div><button id="chX" type="button" aria-label="Tutup">✕</button></div>
   <div id="chM"></div>
   <div id="chQ"></div>
-  <form id="chF"><input id="chI" maxlength="500" placeholder="Tulis pesan…" autocomplete="off" required aria-label="Pesan"><button type="submit">Kirim</button></form>
+  <form id="chF"><input id="chI" maxlength="500" placeholder="Tulis pesan…" autocomplete="off" required aria-label="Pesan"><button type="submit" aria-label="Kirim"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg></button></form>
 </div>
 
 <script src="config.js"></script>
