@@ -198,6 +198,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
   .top a.bk span{display:none}
 }
 @media (max-width:420px){.it,.ith{grid-template-columns:1fr 42px 54px 78px 28px}.g3{grid-template-columns:1fr 1fr}}
+body.cap .view{display:block!important;position:absolute!important;left:-10000px;top:0;width:900px}
 @media print{body *{visibility:hidden}#paper,#paper *{visibility:visible}#paper{position:absolute;left:0;top:0;box-shadow:none}.stage .sc{transform:none!important}@page{margin:6mm}}
 </style>
 </head>
@@ -458,16 +459,19 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
   const H2C = () => lib('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'html2canvas');
   const fname = (ext) => (V('biz') || 'jtemplate').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 30) + '_' + (V('no') || 'dok').replace(/[^\w\-]+/g, '') + '.' + ext;
   function saveBlob(blob, name) { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+  let SNAP = null;
   async function snap() {
-    const h2c = await H2C(), P = $('#paper'), sc = $('#sc'), old = sc.style.transform; sc.style.transform = 'none'; await document.fonts.ready;
-    try { return await h2c(P, { scale: 2.5, backgroundColor: '#ffffff', useCORS: true, logging: false }); } finally { sc.style.transform = old; }
+    const h2c = await H2C(), P = $('#paper'), sc = $('#sc'), old = sc.style.transform; const hid = !P.offsetWidth; if (hid) document.body.classList.add('cap'); sc.style.transform = 'none'; await document.fonts.ready;
+    const key = P.innerHTML.length + '|' + P.className + '|' + P.innerHTML.slice(-400) + P.innerHTML.slice(0, 400); if (SNAP && SNAP.key == key) { sc.style.transform = old; document.body.classList.remove('cap'); return SNAP.cv; }
+    const mob = Math.min(screen.width, screen.height) < 700, k = /p-th|p-md/.test(P.className) ? (mob ? 2.5 : 3) : (mob ? 1.6 : 2);
+    try { const cv = await h2c(P, { scale: k, backgroundColor: '#ffffff', useCORS: true, logging: false, imageTimeout: 3000, removeContainer: true, ignoreElements: (el) => el.tagName == 'SCRIPT' || el.classList && (el.classList.contains('dl') || el.classList.contains('panel') || el.classList.contains('hero') || el.classList.contains('top')) }); cv._k = k; SNAP = { key, cv }; return cv; } finally { sc.style.transform = old; document.body.classList.remove('cap'); }
   }
   async function toPDF() {
     await lib('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'jspdf'); const cv = await snap(), P = $('#paper');
-    const pxmm = 25.4 / 96, w = P.offsetWidth * pxmm, h = P.offsetHeight * pxmm, thermal = /p-th/.test(P.className);
+    const pxmm = 25.4 / 96, w = cv.width / cv._k * pxmm, h = cv.height / cv._k * pxmm, thermal = /p-th/.test(P.className);
     const { jsPDF } = window.jspdf; let doc;
-    if (thermal || /p-md/.test(P.className)) { doc = new jsPDF({ unit: 'mm', format: [w + 8, h + 8], orientation: h > w ? 'p' : 'l' }); doc.addImage(cv.toDataURL('image/jpeg', .95), 'JPEG', 4, 4, w, h); }
-    else { doc = new jsPDF({ unit: 'mm', format: 'a5', orientation: 'l' }); const pw = 210, ph = 148, k = Math.min((pw - 12) / w, (ph - 12) / h); doc.addImage(cv.toDataURL('image/jpeg', .95), 'JPEG', (pw - w * k) / 2, 6, w * k, h * k); }
+    if (thermal || /p-md/.test(P.className)) { doc = new jsPDF({ unit: 'mm', format: [w + 8, h + 8], orientation: h > w ? 'p' : 'l' }); doc.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', 4, 4, w, h); }
+    else { doc = new jsPDF({ unit: 'mm', format: 'a5', orientation: 'l' }); const pw = 210, ph = 148, k = Math.min((pw - 12) / w, (ph - 12) / h); doc.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', (pw - w * k) / 2, 6, w * k, h * k); }
     saveBlob(doc.output('blob'), fname('pdf'));
   }
   async function toPNG() { const cv = await snap(); await new Promise((ok) => cv.toBlob((b) => { saveBlob(b, fname('png')); ok(); }, 'image/png')); }
@@ -513,7 +517,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
     const b = e.target.closest('button'); if (!b || busy) return; const f = b.dataset.f;
     if (!$('#agree').checked) { toast('Centang dulu pernyataan di bagian bawah formulir', 3500); document.body.dataset.m = 'edit'; $$('.mtab button').forEach((x) => x.classList.toggle('a', x.dataset.m == 'edit')); $('#agree').closest('label').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (!calc().its.length) return toast('Isi minimal 1 baris barang/jasa dulu');
-    busy = true; const lbl = b.innerHTML; b.innerHTML = '⏳'; $$('.dl button').forEach((x) => (x.disabled = true));
+    busy = true; const lbl = b.innerHTML; b.innerHTML = '⏳ Menyiapkan…'; $$('.dl button').forEach((x) => (x.disabled = true));
     try {
       if (f == 'print') { if (document.body.dataset.m == 'edit' && innerWidth <= 900) { document.body.dataset.m = 'view'; fit(); } setTimeout(() => window.print(), 100); }
       else if (f == 'pdf') await toPDF(); else if (f == 'png') await toPNG(); else if (f == 'xlsx') await toXLSX(); else if (f == 'docx') await toDOCX();
@@ -529,6 +533,9 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
   const q = new URLSearchParams(location.search); if (q.get('jenis')) { const k = q.get('jenis'); const kind = CAT.kw.some((c) => c[0] == k) ? 'kw' : CAT.nota.some((c) => c[0] == k) ? 'nota' : ''; if (kind) { S.kind = kind; S.cat = k; S.tpl = TPL[kind][0][0]; catsUI(); tplUI(); fillSample(); } }
   document.fonts && document.fonts.ready.then(() => { refreshLogo(); render(); });
   track('buka');
+  // muat pustaka unduhan di latar belakang supaya tombol unduh langsung jalan
+  (function pre() { const c = navigator.connection; if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return; const go = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
+    go(() => H2C().then(() => lib('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'jspdf')).then(() => new Promise((r) => setTimeout(r, 2500))).then(() => lib('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'XLSX')).then(() => lib('https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js', 'docx')).catch(() => { })); })();
   if (/[?&]dbg/.test(location.search)) window.JTD = { S, render, calc, terbilang, toPDF, toPNG, toXLSX, toDOCX, makeLogo };
 })();
 </script>
