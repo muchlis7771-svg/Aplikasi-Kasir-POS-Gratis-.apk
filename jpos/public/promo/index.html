@@ -876,5 +876,15 @@ document.addEventListener('pointerdown', function (e) { var p = document.getElem
   B.addEventListener('scroll', function () { window.dispatchEvent(new Event('scroll')); }, { passive: true });
 })();
 </script>
+<script>
+/* keyboard tetap terbuka setelah kirim pesan: tombol kirim & pilihan cepat tidak mengambil fokus dari kolom ketik */
+(function () {
+  var F = document.getElementById('chF'), I = document.getElementById('chI'); if (!F || !I) return; var had = false;
+  function keep(e) { if (document.activeElement === I) { had = true; e.preventDefault(); } }
+  F.querySelector('button').addEventListener('mousedown', keep); F.querySelector('button').addEventListener('pointerdown', keep);
+  F.addEventListener('submit', function () { if (had || document.activeElement === I) { setTimeout(function () { I.focus({ preventScroll: true }); }, 0); } had = false; }, true);
+  var Q = document.getElementById('chQ'); if (Q) { Q.addEventListener('mousedown', keep); Q.addEventListener('pointerdown', keep); }
+})();
+</script>
 </body>
 </html>
