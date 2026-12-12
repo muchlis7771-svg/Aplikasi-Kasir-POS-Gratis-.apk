@@ -353,6 +353,8 @@ html[data-lay=m] .topbn{font-size:12px;padding:7px 10px}
 #chP form input{font-size:15px}
 html[data-lay=m] #chP,html[data-lay=t] #chP{left:auto!important;right:12px!important;width:min(330px,calc(100vw - 24px))!important;height:min(400px,56vh)!important}
 #chF{align-items:center;box-sizing:border-box;width:100%}#chF input{min-width:0;flex:1 1 auto}#chF button{flex:0 0 46px!important;width:46px!important;height:46px!important;min-height:0!important;padding:0!important;border-radius:50%!important;display:grid;place-items:center;background:linear-gradient(135deg,#3b82f6,#7c3aed)!important;box-shadow:0 6px 16px rgba(80,70,200,.35);transition:transform .15s}#chF button:active{transform:scale(.9)}#chF button svg{margin-left:-2px;margin-top:2px}
+.mbar,.chfab,#chBtn,#nudge{translate:0 calc(-1 * var(--vvB,0px));will-change:transform;backface-visibility:hidden}
+html.kb #chP{z-index:2147483000!important;top:calc(var(--vvT,0px) + 6px)!important;bottom:auto!important;left:6px!important;right:6px!important;width:auto!important;height:calc(var(--vvH,60vh) - 12px)!important;max-height:none!important;border-radius:16px!important;transform:none!important}html.kb #mb,html.kb .mbar,html.kb .chfab,html.kb #chBtn,html.kb #chTip,html.kb .mbW,html.kb #mbW{display:none!important}
 </style>
 </head>
 <body>
@@ -844,6 +846,25 @@ const tsReset = (id) => { try { if (window.turnstile && TS_WIDGETS[id] != null) 
 // panel chat: tutup otomatis bila mengetuk di luar panel (tanpa harus menekan ✕)
 new MutationObserver(function () { var p = document.getElementById('chP'); if (p && p.classList.contains('on')) { var n = document.getElementById('nudge'), t = document.getElementById('chTip'); if (n) n.hidden = true; if (t) t.hidden = true; try { sessionStorage.setItem('ht_nd', '1'); } catch (e) { } } }).observe(document.getElementById('chP'), { attributes: true, attributeFilter: ['class'] });
 document.addEventListener('pointerdown', function (e) { var p = document.getElementById('chP'), b = document.getElementById('chBtn'); if (!p || !p.classList.contains('on')) return; if (p.contains(e.target) || (b && b.contains(e.target)) || (e.target.closest && e.target.closest('.chfab,#mbC,[data-chat]'))) return; var x = document.getElementById('chX'); if (x) x.click(); else if (b) b.click(); }, true);
+</script>
+<script>
+/* chat tidak tertutup keyboard: panel chat ditempatkan di area layar yang terlihat (visualViewport) saat keyboard muncul — semua HP/tablet */
+(function () {
+  var vv = window.visualViewport, H = document.documentElement, base = 0, lastOr = '';
+  function upd() {
+    var or = (screen.orientation && screen.orientation.type) || (innerWidth > innerHeight ? 'l' : 'p');
+    if (or != lastOr) { lastOr = or; base = 0; }
+    var h = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0;
+    var ae = document.activeElement, typing = ae && (ae.tagName == 'INPUT' || ae.tagName == 'TEXTAREA') && ae.closest && ae.closest('#chP');
+    if (!typing) base = Math.max(base, innerHeight, h); else if (!base) base = Math.max(h, (screen.availHeight || 0) - 140);
+    var kb = typing && h < base * .82;
+    H.classList.toggle('kb', !!kb);
+    var sh = (!kb && vv && Math.abs(vv.scale - 1) < .02) ? Math.round(innerHeight - (h + top)) : 0; sh = sh > 0 && sh < 160 ? sh : 0; if (H.style.getPropertyValue('--vvB') !== sh + 'px') H.style.setProperty('--vvB', sh + 'px');
+    if (kb) { H.style.setProperty('--vvT', top + 'px'); H.style.setProperty('--vvH', h + 'px'); var L = document.querySelector('#chP .msgs,#chL,#chM'); if (L) L.scrollTop = L.scrollHeight; }
+  }
+  if (vv) { vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); }
+  addEventListener('resize', upd); document.addEventListener('focusin', function () { setTimeout(upd, 60); setTimeout(upd, 350); }); document.addEventListener('focusout', function () { setTimeout(upd, 120); }); upd();
+})();
 </script>
 </body>
 </html>
