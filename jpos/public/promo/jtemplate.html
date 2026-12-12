@@ -142,12 +142,12 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .p-md .it .r{padding:0}
 .p-md .it small{color:#777}
 .p-md .gt{font-size:18px;font-weight:800;color:var(--tc)}
-.p-md .pill{display:inline-block;background:color-mix(in srgb,var(--tc) 12%,#fff);color:var(--tc);font-weight:700;border-radius:99px;padding:3px 10px;font-size:11.5px}
+.p-md .pill{display:inline-block;background:var(--t12);color:var(--tc);font-weight:700;border-radius:99px;padding:3px 10px;font-size:11.5px}
 .p-md .stamp{right:22px;bottom:34px;font-size:18px}
 /* kwitansi klasik */
 .p-kw{width:794px;min-height:420px;padding:22px;font-family:"Libre Baskerville",Georgia,serif;font-size:14px}
-.p-kw .fr{border:3px double var(--tc);padding:22px 26px;min-height:376px;position:relative;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 9%,#fff) 0 120px,#fff 120px)}
-.p-kw .side{position:absolute;left:0;top:0;bottom:0;width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-right:1px dashed color-mix(in srgb,var(--tc) 50%,#fff);padding:8px;text-align:center;font-size:10px;font-family:"Plus Jakarta Sans",sans-serif;color:#444}
+.p-kw .fr{border:3px double var(--tc);padding:22px 26px;min-height:376px;position:relative;background:linear-gradient(90deg,var(--t09) 0 120px,#fff 120px)}
+.p-kw .side{position:absolute;left:0;top:0;bottom:0;width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-right:1px dashed var(--t50);padding:8px;text-align:center;font-size:10px;font-family:"Plus Jakarta Sans",sans-serif;color:#444}
 .p-kw .side .lg{width:70px;height:70px}
 .p-kw .main{margin-left:118px}
 .p-kw .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #999;padding-bottom:8px;margin-bottom:12px}
@@ -156,7 +156,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .p-kw .ln{display:flex;gap:10px;margin:9px 0;align-items:baseline}
 .p-kw .ln > span:first-child{width:150px;flex:0 0 150px;color:#333}
 .p-kw .ln > span:last-child{flex:1;border-bottom:1px dotted #777;padding-bottom:2px}
-.p-kw .tbl{font-style:italic;background:color-mix(in srgb,var(--tc) 8%,#fff);padding:4px 8px}
+.p-kw .tbl{font-style:italic;background:var(--t08);padding:4px 8px}
 .p-kw .ft{display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px}
 .p-kw .rp{font-size:24px;font-weight:700;border:2px solid var(--tc);padding:8px 18px;transform:skewX(-8deg);background:#fff}
 .p-kw .sg{text-align:center;width:220px;font-size:13px}
@@ -175,7 +175,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .p-km .f{margin-bottom:10px}
 .p-km .f small{display:block;color:#777;font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
 .p-km .f div{font-weight:600;font-size:14.5px}
-.p-km .amt{background:color-mix(in srgb,var(--tc) 9%,#fff);border-radius:14px;padding:16px;text-align:center}
+.p-km .amt{background:var(--t09);border-radius:14px;padding:16px;text-align:center}
 .p-km .amt small{color:#666;font-weight:700}
 .p-km .amt b{display:block;font-size:26px;color:var(--tc);margin:4px 0}
 .p-km .amt i{font-size:12px;color:#444}
@@ -305,24 +305,39 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
   function initials(n) { const w = String(n || '').replace(/\b(toko|tb|ud|cv|pt|warung|rental|hotel|villa|apotek|bengkel|kos|homestay|jasa|sewa|grosir|minimarket|supermarket|butik|the)\b/gi, ' ').trim().split(/\s+/).filter(Boolean); const src = w.length ? w : String(n || 'U').trim().split(/\s+/); return (src.length > 1 ? src[0][0] + src[1][0] : (src[0] || 'U').slice(0, 2)).toUpperCase(); }
   function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
   function shade(h, k) { const n = parseInt(h.slice(1), 16); const f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
-  function makeLogo(name, col, emo, seed) {
-    const c = document.createElement('canvas'), Z = 256; c.width = c.height = Z; const g = c.getContext('2d'), st = seed % 4, ini = initials(name);
-    const gr = g.createLinearGradient(0, 0, Z, Z); gr.addColorStop(0, col); gr.addColorStop(1, shade(col, .62)); g.fillStyle = gr;
-    g.beginPath();
-    if (st == 0) g.arc(Z / 2, Z / 2, Z / 2 - 6, 0, 7);
-    else if (st == 1) { const r = 56; g.moveTo(r + 6, 6); g.arcTo(Z - 6, 6, Z - 6, Z - 6, r); g.arcTo(Z - 6, Z - 6, 6, Z - 6, r); g.arcTo(6, Z - 6, 6, 6, r); g.arcTo(6, 6, Z - 6, 6, r); }
-    else if (st == 2) { for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(Z / 2 + Math.cos(a) * (Z / 2 - 6), Z / 2 + Math.sin(a) * (Z / 2 - 6)); } }
-    else { g.moveTo(Z / 2, 8); g.quadraticCurveTo(Z - 10, 18, Z - 18, 46); g.quadraticCurveTo(Z - 20, 190, Z / 2, Z - 8); g.quadraticCurveTo(20, 190, 18, 46); g.quadraticCurveTo(10, 18, Z / 2, 8); }
-    g.closePath(); g.fill();
-    g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(Z * .2, Z * .1, Z * .55, 0, 7); g.fill(); g.restore();
-    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 5; g.stroke();
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `800 ${ini.length > 1 ? 92 : 112}px "Plus Jakarta Sans",sans-serif`; g.fillText(ini, Z / 2, Z / 2 + 22);
-    g.font = '58px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.fillText(emo, Z / 2, Z * .25);
+  function tint(h, a) { const n = parseInt((h || '#1f4fd8').slice(1), 16), m = (v) => Math.round(255 - (255 - v) * a); return '#' + [m(n >> 16), m((n >> 8) & 255), m(n & 255)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
+  function hue(h, deg, sat, lit) { let n = parseInt(h.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let H = 0, S = 0, L = (mx + mn) / 2; if (mx != mn) { const d = mx - mn; S = L > .5 ? d / (2 - mx - mn) : d / (mx + mn); H = mx == r ? (g - b) / d + (g < b ? 6 : 0) : mx == g ? (b - r) / d + 2 : (r - g) / d + 4; H /= 6; } H = (H + deg / 360 + 1) % 1; S = Math.min(1, S * (sat || 1)); L = Math.max(.12, Math.min(.85, L * (lit || 1))); const q = L < .5 ? L * (1 + S) : L + S - L * S, p = 2 * L - q, f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return '#' + [f(H + 1 / 3), f(H), f(H - 1 / 3)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); }
+  // ikon gambar per jenis usaha — tombol "Logo lain" mengganti gambar, tata letak, bentuk & warna
+  const ICONS = { minimarket: ['🏪', '🛒', '🧺', '🥫', '🛍️'], supermarket: ['🛒', '🍎', '🥖', '🧃', '🏬'], retail: ['👕', '👗', '👟', '🧢', '👜'], grosir: ['📦', '🚚', '🏷️', '⚖️', '🏬'], bangunan: ['🧱', '🔨', '🏗️', '🪚', '🏠'], pertanian: ['🌾', '🌱', '🚜', '🌽', '🍃'], motor: ['🏍️', '🔧', '⚙️', '🛵', '🛞'], apotek: ['💊', '🩺', '⚕️', '🌿', '🧴'], resto: ['🍜', '🍛', '☕', '🍗', '🍲'], elektronik: ['📱', '💻', '🔌', '🎧', '📶'], umum: ['🏬', '⭐', '🛍️', '🏷️', '💼'], rentalmobil: ['🚗', '🚙', '🔑', '🛣️', '🚘'], rentalmotor: ['🛵', '🏍️', '🔑', '⛽', '🛣️'], hotel: ['🏨', '🛎️', '🛏️', '🔑', '🌴'], penginapan: ['🛏️', '🏠', '🌙', '🔑', '🌿'], villa: ['🏡', '🌴', '⛰️', '🏊', '🌅'], kos: ['🔑', '🏠', '🛏️', '🚪', '🏘️'], kwbangunan: ['🧱', '🔨', '🏗️', '🪚', '🏠'], kwtani: ['🌾', '🌱', '🚜', '🌽', '🍃'], jasa: ['🛠️', '🔧', '❄️', '⚡', '🧰'], sewa: ['🎪', '🎉', '🪑', '💒', '🎈'], les: ['🎓', '📚', '✏️', '🧮', '💡'], kwumum: ['📄', '⭐', '💼', '🏷️', '🤝'] };
+  const LAYOUTS = ['ikon+inisial', 'ikon besar', 'inisial', 'lencana nama', 'nama usaha'];
+  function makeLogo(name, col, cat, seed) {
+    const c = document.createElement('canvas'), Z = 256; c.width = c.height = Z; const g = c.getContext('2d');
+    const icons = ICONS[cat] || ['⭐'], lay = seed % 5, shp = Math.floor(seed / 5) % 5, emo = icons[Math.floor(seed / 2) % icons.length], pal = Math.floor(seed / 3) % 4, ini = initials(name);
+    const c1 = pal == 0 ? col : pal == 1 ? hue(col, 28, 1.1, 1.05) : pal == 2 ? hue(col, -35, 1, .9) : hue(col, 0, .6, .55), c2 = pal == 3 ? col : shade(c1, .6);
+    const word = (String(name || '').replace(/\b(toko|tb|ud|cv|pt|warung|rental|hotel|villa|apotek|bengkel|kos|homestay|jasa|sewa|grosir|minimarket|supermarket|butik|mobil|motor|the)\b/gi, '').trim().split(/\s+/).sort((a, b) => b.length - a.length)[0] || 'USAHA').toUpperCase().slice(0, 10);
+    const path = () => { g.beginPath(); const m = 8, R = Z / 2 - m;
+      if (shp == 0) g.arc(Z / 2, Z / 2, R, 0, 7);
+      else if (shp == 1) { const r = 58; g.moveTo(m + r, m); g.arcTo(Z - m, m, Z - m, Z - m, r); g.arcTo(Z - m, Z - m, m, Z - m, r); g.arcTo(m, Z - m, m, m, r); g.arcTo(m, m, Z - m, m, r); }
+      else if (shp == 2) for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(Z / 2 + Math.cos(a) * R, Z / 2 + Math.sin(a) * R); }
+      else if (shp == 3) { g.moveTo(Z / 2, m); g.quadraticCurveTo(Z - 12, 20, Z - 20, 50); g.quadraticCurveTo(Z - 22, 192, Z / 2, Z - m); g.quadraticCurveTo(22, 192, 20, 50); g.quadraticCurveTo(12, 20, Z / 2, m); }
+      else { g.moveTo(Z / 2, m); g.bezierCurveTo(Z - 20, m, Z - m, 90, Z - m, 150); g.bezierCurveTo(Z - m, 215, 190, Z - m, Z / 2, Z - m); g.bezierCurveTo(66, Z - m, m, 215, m, 150); g.bezierCurveTo(m, 90, 20, m, Z / 2, m); }
+      g.closePath(); };
+    const gr = g.createLinearGradient(0, 0, Z, Z); gr.addColorStop(0, c1); gr.addColorStop(1, c2); path(); g.fillStyle = gr; g.fill();
+    g.save(); path(); g.clip(); g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.arc(Z * .15, Z * .05, Z * .6, 0, 7); g.fill(); g.restore();
+    path(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 5; g.stroke();
+    const EF = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif', TF = '"Plus Jakarta Sans",system-ui,sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+    const fitText = (t, max, size, wt) => { let s = size; do { g.font = `${wt} ${s}px ${TF}`; s -= 4; } while (g.measureText(t).width > max && s > 14); };
+    if (lay == 0) { g.font = `60px ${EF}`; g.fillText(emo, Z / 2, 82); fitText(ini, 170, 84, 800); g.fillText(ini, Z / 2, 170); }
+    else if (lay == 1) { g.save(); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 14; g.shadowOffsetY = 6; g.font = `128px ${EF}`; g.fillText(emo, Z / 2, Z / 2 + 8); g.restore(); }
+    else if (lay == 2) { fitText(ini, 180, 116, 800); g.fillText(ini, Z / 2, Z / 2 + 6); g.fillRect(Z / 2 - 34, Z / 2 + 62, 68, 6); }
+    else if (lay == 3) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.beginPath(); g.arc(Z / 2, Z / 2, 78, 0, 7); g.stroke(); g.font = `86px ${EF}`; g.fillText(emo, Z / 2, Z / 2 + 4);
+      const txt = String(name || '').toUpperCase().slice(0, 22), R = 99; g.font = `800 18px ${TF}`; const step = Math.min(.2, 4.4 / Math.max(1, txt.length)); g.save(); g.translate(Z / 2, Z / 2); g.rotate(-step * (txt.length - 1) / 2); for (const ch of txt) { g.save(); g.translate(0, -R); g.fillText(ch, 0, 0); g.restore(); g.rotate(step); } g.restore(); }
+    else { g.font = `70px ${EF}`; g.fillText(emo, Z / 2, 92); fitText(word, 196, 46, 800); g.fillText(word, Z / 2, 176); }
     return c.toDataURL('image/png');
   }
   let LOGO = '';
-  function refreshLogo() { const c = catOf(); if (S.logo === 'off') LOGO = ''; else if (S.logo && S.logo.startsWith('data:')) LOGO = S.logo; else LOGO = makeLogo($('#biz').value || c[4], $('#col').value || c[3], c[1], S.logoSeed); const im = $('#logoImg'); im.src = LOGO || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22%3E%3C/svg%3E'; }
+  function refreshLogo() { const c = catOf(); if (S.logo === 'off') LOGO = ''; else if (S.logo && S.logo.startsWith('data:')) LOGO = S.logo; else LOGO = makeLogo($('#biz').value || c[4], $('#col').value || c[3], c[0], S.logoSeed); const im = $('#logoImg'); im.src = LOGO || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22%3E%3C/svg%3E'; }
   // ---------- formulir ----------
   const FIELDS = ['biz', 'addr', 'tel', 'col', 'no', 'dt', 'tm', 'cust', 'staff', 'disc', 'tax', 'ship', 'pay', 'paid', 'stamp', 'for', 'note', 'city', 'sign', 'x1', 'x2', 'x3', 'x4', 'x5'];
   function extraFields() {
@@ -369,7 +384,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
   function render() {
     const P = $('#paper'), K = calc(), tc = V('col') || '#1f4fd8', biz = esc(V('biz') || catOf()[4]), addr = esc(V('addr')), tel = esc(V('tel')), no = esc(V('no')), dt = V('dt'), tm = V('tm'), cust = esc(V('cust')), staff = esc(V('staff')), note = esc(V('note')), st = V('stamp'), city = esc(V('city')), sign = esc(V('sign') || V('staff'));
     const lg = LOGO ? `<img class="lg" src="${LOGO}" alt="">` : '', stamp = st ? `<div class="stamp">${esc(st)}</div>` : '', jtf = '<div class="jtf">dibuat dengan JTemplate · HomeTech</div>';
-    P.style.setProperty('--tc', tc); P.className = 'paper';
+    P.style.setProperty('--tc', tc); [['--t08', .08], ['--t09', .09], ['--t12', .12], ['--t50', .5]].forEach(([k, a]) => P.style.setProperty(k, tint(tc, a))); P.className = 'paper';
     const T = S.tpl;
     if (T == 'th58' || T == 'th80' || T == 'k58') {
       P.classList.add('p-th', T == 'th80' ? 'w80' : 'w58'); const kw = T == 'k58';
@@ -430,7 +445,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
   $('#auto').onclick = () => { fillSample(true); toast('✨ Contoh terisi — silakan ubah sesuai transaksi Anda'); };
   $('#ed').addEventListener('input', (e) => { if (e.target.closest('#items')) return; if (e.target.id == 'biz' || e.target.id == 'col') { if (!(S.logo && S.logo.startsWith('data:'))) refreshLogo(); } render(); });
   $('#ed').addEventListener('change', (e) => { if (e.target.id == 'dt' && !$('#no').dataset.man) $('#no').value = autoNo(); if (e.target.id == 'no') $('#no').dataset.man = '1'; render(); });
-  $('#lgNext').onclick = () => { S.logoSeed = (S.logoSeed + 1) % 4; S.logo = ''; refreshLogo(); render(); track('logo'); };
+  $('#lgNext').onclick = () => { S.logoSeed = (S.logoSeed + 1) % 600; S.logo = ''; refreshLogo(); render(); track('logo'); toast('🎨 Logo gaya ' + LAYOUTS[S.logoSeed % 5], 1400); };
   $('#lgOff').onclick = () => { S.logo = 'off'; refreshLogo(); render(); };
   $('#lgUp').onclick = () => $('#lgFile').click();
   $('#lgFile').onchange = () => { const f = $('#lgFile').files[0]; if (!f) return; const im = new Image(), u = URL.createObjectURL(f); im.onload = () => { const c = document.createElement('canvas'), k = Math.min(1, 320 / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); S.logo = c.toDataURL('image/png'); URL.revokeObjectURL(u); refreshLogo(); render(); }; im.src = u; };
@@ -514,7 +529,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
   const q = new URLSearchParams(location.search); if (q.get('jenis')) { const k = q.get('jenis'); const kind = CAT.kw.some((c) => c[0] == k) ? 'kw' : CAT.nota.some((c) => c[0] == k) ? 'nota' : ''; if (kind) { S.kind = kind; S.cat = k; S.tpl = TPL[kind][0][0]; catsUI(); tplUI(); fillSample(); } }
   document.fonts && document.fonts.ready.then(() => { refreshLogo(); render(); });
   track('buka');
-  if (/[?&]dbg/.test(location.search)) window.JTD = { S, render, calc, terbilang, toPDF, toPNG, toXLSX, toDOCX };
+  if (/[?&]dbg/.test(location.search)) window.JTD = { S, render, calc, terbilang, toPDF, toPNG, toXLSX, toDOCX, makeLogo };
 })();
 </script>
 </body>
