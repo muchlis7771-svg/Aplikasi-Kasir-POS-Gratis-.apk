@@ -900,3 +900,13 @@ html[data-lay=d] :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .lyopt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
 .lyopt button{border:1px solid var(--bd);border-radius:14px;padding:10px 4px;display:grid;justify-items:center;gap:4px;font-weight:600;font-size:12px;background:var(--cd)}
 .lyopt button i{font-style:normal;font-size:22px}.lyopt button.a{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--cd));color:var(--ac)}
+/* Head Admin — menu tab rapi: HP/tablet satu baris geser (tidak memakan setengah layar), laptop/PC baris rapat */
+.ha .hahead{gap:8px!important;padding-bottom:8px!important}
+.ha .hahead .row{margin:0}
+.ha .seg.hatabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding:0 40px;border-radius:14px;padding:4px;gap:4px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent)}
+.ha .seg.hatabs::-webkit-scrollbar{display:none}
+.ha .seg.hatabs button{flex:0 0 auto!important;white-space:nowrap;padding:9px 13px!important;font-size:13px!important;line-height:1.1;min-height:38px;scroll-snap-align:start;display:inline-flex;align-items:center;gap:5px;width:auto!important}
+.ha .seg.hatabs button .hbdg{position:static;margin:0 0 0 2px}
+html[data-lay=d] .ha .seg.hatabs{flex-wrap:wrap!important;overflow:visible;-webkit-mask-image:none;mask-image:none}
+html[data-lay=d] .ha .seg.hatabs button{padding:8px 12px!important}
+html[data-lay=m] .ha .hahead h2{font-size:20px}

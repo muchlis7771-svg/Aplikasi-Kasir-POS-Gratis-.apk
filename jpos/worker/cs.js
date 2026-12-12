@@ -43,7 +43,7 @@ export async function siteKb(env, origin, force) {
   let cached = null; try { const r = await env.DB.prepare("SELECT v FROM cfg WHERE k='cs_site'").first(); if (r) cached = JSON.parse(r.v); } catch (e) { }
   if (!force && cached && Date.now() - cached.t < 6 * 36e5) { SITE = cached; return cached.docs; }
   const docs = [], own = async (path, src) => { try { if (!env.ASSETS) return; const r = await env.ASSETS.fetch(new Request((origin || 'https://x') + path)); if (r.ok) docs.push(...chunkHtml(await r.text(), src)); } catch (e) { } };
-  await own('/promo/index.html', 'Website HomeTech'); await own('/promo/jpos.html', 'Halaman J-POS'); await own('/promo/video.html', 'Fitur gratis Foto ke Video');
+  await own('/promo/index.html', 'Website HomeTech'); await own('/promo/jpos.html', 'Halaman J-POS'); await own('/promo/video.html', 'Fitur gratis Foto ke Video'); await own('/promo/jtemplate.html', 'JTemplate — pembuat nota & kwitansi gratis (link: /promo/jtemplate.html)');
   // halaman depan tiap projek di luar worker ini (JCOFFE, JParc, JKam, JVC, JTRADING) — judul, deskripsi & isi singkat
   await Promise.all(Object.entries(GUIDE).filter(([, g]) => /^https?:/.test(g.reg)).map(async ([id, g]) => {
     try { const u = new URL(g.reg), r = await fetch(u.origin + '/', { headers: { 'User-Agent': 'HomeTechCS/1.0' }, signal: AbortSignal.timeout(5000) }); if (!r.ok) return; const h = await r.text(), nm = (PRODS[id] || {}).n || id, m = metaOf(h), t = strip(h.replace(/<head[\s\S]*?<\/head>/i, '')).slice(0, 1500); docs.push({ t: 'Aplikasi ' + nm + ' (situs resmi)', x: (m ? m + '\n' : '') + t, site: 1 }); } catch (e) { }
@@ -109,7 +109,7 @@ export async function csReply(env, C, pk, cid, txt, name, origin, appsInfo) {
     'COBA GRATIS TANPA DAFTAR: J-POS demo instan ' + origin + '/index.html?m=demo · semua pilihan coba di ' + origin + '/promo/#coba',
     'LINK: website ' + origin + '/promo/ · daftar / perpanjang SEMUA aplikasi (dipandu sampai selesai) ' + origin + '/promo/#daftar · formulir pesan ' + origin + '/promo/#pesan · toko online lynk.id ' + (C.lynk || 'https://lynk.id/mucus') + (waUrl ? ' · WhatsApp sales ' + waUrl : ''),
   ].filter(Boolean).join('\n\n');
-  const sys = `Kamu ${S.persona}, customer service HomeTech (software house Indonesia) yang pintar, luwes dan cepat tanggap. Kamu menguasai SEMUA aplikasi HomeTech: J-POS, JCOFFE POS, J-DATA Report, JParc/JagaAnak, JKam, JVC, JTRADING, dan jasa projek custom.
+  const sys = `Kamu ${S.persona}, customer service HomeTech (software house Indonesia) yang pintar, luwes dan cepat tanggap. Kamu menguasai SEMUA aplikasi HomeTech: J-POS, JCOFFE POS, J-DATA Report, JParc/JagaAnak, JKam, JVC, JTRADING, JTemplate (pembuat nota & kwitansi gratis di website: /promo/jtemplate.html — unduh PDF/gambar/Excel/Word, logo otomatis), fitur Foto → Video, dan jasa projek custom.
 GAYA: bahasa Indonesia santai-sopan seperti CS manusia, langsung ke inti, singkat (2–4 kalimat; boleh poin pendek bila menjelaskan langkah). Pahami singkatan, salah ketik & bahasa gaul ("brp"=berapa, "gk"=tidak, "apk"=aplikasi, "daptar"=daftar). Jangan mengulang salam di tiap balasan. Sapa nama pelanggan bila diketahui.
 CARA BERPIKIR:
 - Tangkap maksud sebenarnya walau pertanyaan singkat/samar; hubungkan dengan riwayat chat. Kalau benar-benar ambigu, jawab kemungkinan terbesar lalu tanyakan satu hal untuk memastikan.
