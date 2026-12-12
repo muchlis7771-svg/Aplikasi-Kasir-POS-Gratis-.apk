@@ -199,7 +199,7 @@ html[data-lay=t] .mbar{left:50%;right:auto;transform:translateX(-50%);width:min(
 .mbar b{position:absolute;margin:-4px 0 0 18px;background:#e5484d;color:#fff;border-radius:99px;min-width:17px;height:17px;line-height:17px;font-size:10px;padding:0 4px}.mbar b[hidden]{display:none}
 html[data-lay=m] body,html[data-lay=t] body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0))}
 html[data-lay=m] #chP,html[data-lay=t] #chP{bottom:calc(88px + env(safe-area-inset-bottom,0))}
-html[data-lay=m] #chP{left:8px;right:8px;width:auto;height:min(560px,calc(100vh - 130px))}
+html[data-lay=m] #chP{left:auto;right:10px;width:min(340px,calc(100vw - 20px));height:min(460px,62vh)}
 /* HP: galeri digeser ke samping, fitur produk diringkas */
 html[data-lay=m] .gal::-webkit-scrollbar{display:none}
 html[data-lay=m] .gal :is(img,video){aspect-ratio:1/1;height:auto;object-fit:cover;object-position:top center}
@@ -354,7 +354,7 @@ html[data-lay=m] .topbn{font-size:12px;padding:7px 10px}
 html[data-lay=m] #chP,html[data-lay=t] #chP{left:auto!important;right:12px!important;width:min(330px,calc(100vw - 24px))!important;height:min(400px,56vh)!important}
 #chF{align-items:center;box-sizing:border-box;width:100%}#chF input{min-width:0;flex:1 1 auto}#chF button{flex:0 0 46px!important;width:46px!important;height:46px!important;min-height:0!important;padding:0!important;border-radius:50%!important;display:grid;place-items:center;background:linear-gradient(135deg,#3b82f6,#7c3aed)!important;box-shadow:0 6px 16px rgba(80,70,200,.35);transition:transform .15s}#chF button:active{transform:scale(.9)}#chF button svg{margin-left:-2px;margin-top:2px}
 .mbar,.chfab,#chBtn,#nudge{translate:0 calc(-1 * var(--vvB,0px));will-change:transform;backface-visibility:hidden}
-html.kb #chP{z-index:2147483000!important;top:calc(var(--vvT,0px) + 6px)!important;bottom:auto!important;left:6px!important;right:6px!important;width:auto!important;height:calc(var(--vvH,60vh) - 12px)!important;max-height:none!important;border-radius:16px!important;transform:none!important}html.kb #mb,html.kb .mbar,html.kb .chfab,html.kb #chBtn,html.kb #chTip,html.kb .mbW,html.kb #mbW{display:none!important}
+html.kb #chP{z-index:2147483000!important;top:auto!important;bottom:calc(var(--kbB,0px) + 8px)!important;left:auto!important;right:10px!important;width:min(340px,calc(100vw - 20px))!important;height:clamp(220px,calc(var(--vvH,60vh) * .58),400px)!important;max-height:calc(var(--vvH,60vh) - 16px)!important;border-radius:16px!important;transform:none!important}html.kb #mb,html.kb .mbar,html.kb .chfab,html.kb #chBtn,html.kb #chTip,html.kb .mbW,html.kb #mbW{display:none!important}
 </style>
 </head>
 <body>
@@ -860,7 +860,7 @@ document.addEventListener('pointerdown', function (e) { var p = document.getElem
     var kb = typing && h < base * .82;
     H.classList.toggle('kb', !!kb);
     var sh = (!kb && vv && Math.abs(vv.scale - 1) < .02) ? Math.round(innerHeight - (h + top)) : 0; sh = sh > 0 && sh < 160 ? sh : 0; if (H.style.getPropertyValue('--vvB') !== sh + 'px') H.style.setProperty('--vvB', sh + 'px');
-    if (kb) { H.style.setProperty('--vvT', top + 'px'); H.style.setProperty('--vvH', h + 'px'); var L = document.querySelector('#chP .msgs,#chL,#chM'); if (L) L.scrollTop = L.scrollHeight; }
+    if (kb) { H.style.setProperty('--kbB', Math.max(0, Math.round(innerHeight - top - h)) + 'px'); H.style.setProperty('--vvT', top + 'px'); H.style.setProperty('--vvH', h + 'px'); var L = document.querySelector('#chP .msgs,#chL,#chM'); if (L) L.scrollTop = L.scrollHeight; }
   }
   if (vv) { vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); }
   addEventListener('resize', upd); document.addEventListener('focusin', function () { setTimeout(upd, 60); setTimeout(upd, 350); }); document.addEventListener('focusout', function () { setTimeout(upd, 120); }); upd();
