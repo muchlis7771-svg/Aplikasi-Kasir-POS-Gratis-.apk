@@ -353,7 +353,7 @@ html[data-lay=m] .topbn{font-size:12px;padding:7px 10px}
 #chP form input{font-size:15px}
 html[data-lay=m] #chP,html[data-lay=t] #chP{left:auto!important;right:12px!important;width:min(330px,calc(100vw - 24px))!important;height:min(400px,56vh)!important}
 #chF{align-items:center;box-sizing:border-box;width:100%}#chF input{min-width:0;flex:1 1 auto}#chF button{flex:0 0 46px!important;width:46px!important;height:46px!important;min-height:0!important;padding:0!important;border-radius:50%!important;display:grid;place-items:center;background:linear-gradient(135deg,#3b82f6,#7c3aed)!important;box-shadow:0 6px 16px rgba(80,70,200,.35);transition:transform .15s}#chF button:active{transform:scale(.9)}#chF button svg{margin-left:-2px;margin-top:2px}
-.mbar,.chfab,#chBtn,#nudge{translate:0 calc(-1 * var(--vvB,0px));will-change:transform;backface-visibility:hidden}
+html.bs{height:100%;overflow:hidden}html.bs body{scroll-padding-top:76px;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:none;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
 html.kb #chP{z-index:2147483000!important;top:auto!important;bottom:calc(var(--kbB,0px) + 8px)!important;left:auto!important;right:10px!important;width:min(340px,calc(100vw - 20px))!important;height:clamp(220px,calc(var(--vvH,60vh) * .58),400px)!important;max-height:calc(var(--vvH,60vh) - 16px)!important;border-radius:16px!important;transform:none!important}html.kb #mb,html.kb .mbar,html.kb .chfab,html.kb #chBtn,html.kb #chTip,html.kb .mbW,html.kb #mbW{display:none!important}
 </style>
 </head>
@@ -864,6 +864,16 @@ document.addEventListener('pointerdown', function (e) { var p = document.getElem
   }
   if (vv) { vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); }
   addEventListener('resize', upd); document.addEventListener('focusin', function () { setTimeout(upd, 60); setTimeout(upd, 350); }); document.addEventListener('focusout', function () { setTimeout(upd, 120); }); upd();
+})();
+</script>
+<script>
+/* menu bawah tidak ikut naik-turun: di HP/tablet halaman digulir di dalam body sehingga bilah alamat browser tidak lagi muncul-hilang & elemen tetap diam */
+(function () {
+  if (!matchMedia('(pointer:coarse)').matches) return;
+  var H = document.documentElement, B = document.body, y = window.scrollY || 0; H.classList.add('bs'); if (y) B.scrollTop = y;
+  try { Object.defineProperty(window, 'scrollY', { configurable: true, get: function () { return B.scrollTop; } }); Object.defineProperty(window, 'pageYOffset', { configurable: true, get: function () { return B.scrollTop; } }); } catch (e) { }
+  var st = window.scrollTo.bind(window); window.scrollTo = function (a, b) { if (typeof a == 'object') B.scrollTo(a); else B.scrollTo(a || 0, b || 0); };
+  B.addEventListener('scroll', function () { window.dispatchEvent(new Event('scroll')); }, { passive: true });
 })();
 </script>
 </body>
