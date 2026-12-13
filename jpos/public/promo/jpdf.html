@@ -234,6 +234,7 @@ html:not([data-lay=m]) .mo{display:none!important}
 button.plan:hover{border-color:#7a3cff}.plan b{font-size:14px}.plan .pr{font-size:24px;font-weight:800;letter-spacing:-.02em}.plan small{color:var(--mu);font-size:12px;line-height:1.45}
 .plan.best{border-color:#7a3cff;background:linear-gradient(160deg,#f6f0ff,#fff)}.plan em{position:absolute;right:10px;top:-10px;font-style:normal;background:linear-gradient(135deg,#7a3cff,#d92635);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:2px 9px}
 .bankb{background:#f6f7f9;border:1px dashed #c4cad6;border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.6;user-select:all}
+.steps{margin:8px 0;padding-left:20px;font-size:13.5px;line-height:1.6}.steps li{margin-bottom:2px}
 .paywait{display:flex;gap:10px;align-items:center;background:#fff8e6;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;margin-top:8px}.paywait .spin{width:18px;height:18px;border:3px solid #f3d9a6;border-top-color:#b7791f;border-radius:50%;animation:sp .8s linear infinite;flex:0 0 auto}
 /* ===== HP: menu alat di bawah, kanvas selebar layar ===== */
 @media (max-width:760px){html:not([data-lay]) body{--m:1}}
@@ -868,7 +869,7 @@ function proGate(f) { if (!isProF(f)) return true; USEDPRO.add(f); if (!PROHINT)
 const api = async (path, body) => { const r = await fetch('/api/hs/jpdf/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ dev: DEV, job: JOB }, body || {})) }); const j = await r.json().catch(() => ({})); if (!r.ok && !j.need) throw new Error(j.error || 'Tidak bisa terhubung'); return j; };
 async function proLoad() {
   try { const j = await (await fetch('/api/hs/jpdf/cfg', { cache: 'no-store' })).json(); PRO = Object.assign(PRO, j.pro || {}); PROF = j.feats || {}; } catch (e) { }
-  if (PRO.on) { try { const j = await api('me'); SUB = j.sub && j.sub.status == 'ACTIVE' ? { until: j.sub.until, started: j.sub.started } : null; LS.s('jp_sub', SUB); } catch (e) { } }
+  if (PRO.on) { try { const j = await api('me'); SUB = j.sub && j.sub.status == 'ACTIVE' ? { until: j.sub.until, code: j.sub.code || (SUB && SUB.code) } : null; LS.s('jp_sub', SUB); } catch (e) { } }
   if (PROME && PROME.code && (!PROME.chk || Date.now() - PROME.chk > 864e5)) { try { const r = await fetch('/api/hs/jpdf/pro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: PROME.code, dev: DEV }) }), j = await r.json(); if (j.ok) PROME = { code: PROME.code, until: j.until, name: j.name, chk: Date.now() }; else if (r.status == 410 || r.status == 404) PROME = Object.assign(PROME, { until: 0, chk: Date.now() }); LS.s('jp_pro', PROME); } catch (e) { } }
   if (PAGES.length) render(); else railUI();
 }
@@ -883,32 +884,46 @@ async function dlGate(kind) {
   catch (e) { prog(); toast('Tidak bisa memeriksa pembayaran — periksa internet', 5000); return false; }
   return await payFlow();
 }
+// masukkan kode akses (JPDF-DL-… / JPDF-BLN-…); kode lama JP-… tetap diterima
+async function claimAccess(code, email) {
+  code = String(code || '').trim().toUpperCase(); if (!code) { toast('Masukkan kode akses dulu'); return null; }
+  if (/^JP-/.test(code)) { const r = await fetch('/api/hs/jpdf/pro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, dev: DEV }) }), j = await r.json(); if (!j.ok) { toast('⚠️ ' + (j.error || 'Kode tidak valid'), 6000); return null; } PROME = { code, until: j.until, name: j.name, chk: Date.now() }; LS.s('jp_pro', PROME); JOBOK = { via: 'code' }; return { ok: 1, kind: 'month', until: j.until }; }
+  prog('Memeriksa kode akses…'); let j; try { const r = await fetch('/api/hs/jpdf/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, dev: DEV, job: JOB, email: email || '' }) }); j = await r.json(); } catch (e) { prog(); toast('Tidak bisa terhubung — periksa internet'); return null; } prog();
+  if (!j.ok) { toast('⚠️ ' + (j.error || 'Kode tidak valid'), 7000); return null; }
+  if (j.kind == 'month') { SUB = { until: j.until, started: j.started, code: j.code }; LS.s('jp_sub', SUB); JOBOK = { via: 'month' }; toast(`💎 Paket aktif sampai ${new Date(j.until).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}. Simpan kode ${j.code} untuk dipakai di perangkat lain (maks. 2).`, 9000); }
+  else { JOBOK = { via: 'dl', token: j.token }; toast('✅ Kode diterima — unduhan dokumen ini terbuka (24 jam)', 5000); }
+  track('pilih', { what: 'pro:aktif:' + j.kind }); render(); return j;
+}
 function payFlow(kind0) {
   return new Promise((done) => {
     const m = document.createElement('div'); m.className = 'mdl'; m.id = 'payM'; let timer = null, fin = false; const end = (v) => { if (fin) return; fin = true; clearInterval(timer); m.remove(); done(v); };
     m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('.x')) end(false); });
     const used = [...USEDPRO].filter((f) => f != 'ai').map((f) => PROF[f] || f), canDl = PRO.mode != 'monthly' && JOB, canMo = PRO.mode != 'download';
+    const codeBox = (id) => `<label class="l">Punya kode akses?</label><div style="display:flex;gap:8px"><input type="text" id="${id}" placeholder="JPDF-DL-XXXXX / JPDF-BLN-XXXXX" autocomplete="off" style="flex:1;text-transform:uppercase;padding:11px;border:1px solid #cfd4de;border-radius:10px;font-size:15px;min-width:0"><button class="tb p" data-claim="${id}">Aktifkan</button></div>`;
+    const bindClaim = () => m.querySelectorAll('[data-claim]').forEach((b) => (b.onclick = async () => { const em = m.querySelector('#payEmail'); const r = await claimAccess(m.querySelector('#' + b.dataset.claim).value, em && em.value.trim()); if (r) end(true); }));
     const choose = () => { m.innerHTML = `<div class="box" role="dialog" aria-label="Pembayaran JPDF Pro"><div class="hd"><h3>💎 Unduh hasil dengan fitur Pro</h3><button class="x" aria-label="Tutup">✕</button></div>
       ${used.length ? `<p class="note" style="margin-top:0">Dokumen ini memakai: <b>${used.map(esc).join(', ')}</b>.</p>` : ''}
       <div class="plans">${canDl ? `<button class="plan" data-k="dl"><b>Bayar unduhan ini</b><span class="pr">Rp${fmtRp(PRO.dl)}</span><small>Sekali bayar untuk dokumen ini · bebas unduh ulang 24 jam</small></button>` : ''}${canMo ? `<button class="plan best" data-k="month"><em>Hemat</em><b>Paket bulanan</b><span class="pr">Rp${fmtRp(PRO.month)}</span><small>Semua fitur Pro & unduhan tanpa batas selama ${PRO.days} hari</small></button>` : ''}</div>
-      <p class="note">Fitur dasar tetap gratis. Hasil yang tidak memakai fitur Pro bisa diunduh tanpa bayar — <a href="#" id="undoPro">hapus bagian Pro dari dokumen ini</a> bila tidak jadi.</p>
-      <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;font-size:13px">Punya kode Pro?</summary><div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="payCode" placeholder="JP-XXXX-XXXX" style="flex:1;text-transform:uppercase;padding:10px;border:1px solid #cfd4de;border-radius:10px"><button class="tb" id="payCodeGo">Aktifkan</button></div></details></div>`;
+      <p class="note">Bayar langsung transfer ke rekening HomeTech — tanpa kartu kredit. Fitur dasar tetap gratis; hasil yang tidak memakai fitur Pro bisa diunduh tanpa bayar — <a href="#" id="undoPro">batalkan bagian Pro</a>.</p>${codeBox('payCode0')}</div>`;
       m.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => order(b.dataset.k)));
-      m.querySelector('#undoPro').onclick = (e) => { e.preventDefault(); end(false); toast('Urungkan (↶) langkah yang memakai fitur Pro, lalu simpan lagi', 6000); };
-      m.querySelector('#payCodeGo').onclick = async () => { const code = m.querySelector('#payCode').value.trim(); if (!code) return; try { const r = await fetch('/api/hs/jpdf/pro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, dev: DEV }) }), j = await r.json(); if (!j.ok) return toast('⚠️ ' + (j.error || 'Kode tidak valid'), 6000); PROME = { code: code.toUpperCase(), until: j.until, name: j.name, chk: Date.now() }; LS.s('jp_pro', PROME); toast('💎 Pro aktif'); JOBOK = { via: 'code' }; render(); end(true); } catch (e) { toast('Tidak bisa terhubung'); } };
+      m.querySelector('#undoPro').onclick = (e) => { e.preventDefault(); end(false); toast('Urungkan (↶) langkah yang memakai fitur Pro, lalu simpan lagi', 6000); }; bindClaim();
     };
     const order = async (kind) => {
-      try { prog('Membuat tagihan…'); const j = await api('order', { kind }); prog(); const o = j.order, exp = o.t + o.ttl;
-        m.innerHTML = `<div class="box" role="dialog"><div class="hd"><h3>${kind == 'month' ? `Paket bulanan · ${PRO.days} hari` : 'Bayar unduhan ini'}</h3><button class="x" aria-label="Tutup">✕</button></div>
-        <p style="margin:0 0 6px;font-size:13px;color:var(--mu);text-align:center">Transfer <b>tepat</b> sebesar</p><div class="proc"><b>Rp${fmtRp(o.amount)}</b></div>
-        <p class="note" style="text-align:center">3 angka terakhir (<b>${String(o.amount).slice(-3)}</b>) adalah kode unik agar pembayaran Anda dikenali${j.auto ? ' otomatis' : ''}. Jangan dibulatkan.</p>
-        ${j.bank ? `<h4>Ke rekening / metode</h4><div class="bankb">${esc(j.bank).replace(/\n/g, '<br>')}</div>` : '<p class="note warn">Rekening belum diatur. Hubungi CS HomeTech untuk cara pembayaran.</p>'}
-        <p style="font-size:13px;line-height:1.55">${esc(j.buy || '')}</p>
-        <div class="paywait"><span class="spin"></span><span id="paySt">Menunggu pembayaran… ${j.auto ? 'terdeteksi otomatis setelah transfer masuk (biasanya 1–15 menit).' : 'dikonfirmasi admin setelah transfer masuk.'}</span></div>
-        <p class="note">Tagihan berlaku sampai ${new Date(exp).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Halaman ini boleh dibiarkan terbuka — unduhan otomatis lanjut setelah lunas. Nomor tagihan: #${o.id}</p>
-        <div class="foot"><button class="tb" id="payBack">← Pilihan lain</button><a class="tb" href="/promo/" target="_blank" rel="noopener">💬 Butuh bantuan</a></div></div>`;
-        m.querySelector('#payBack').onclick = () => { clearInterval(timer); choose(); };
-        const poll = async () => { try { const s = await api('order/st', { id: o.id }); if (s.status == 'PAID') { clearInterval(timer); if (s.kind == 'month') { SUB = { until: s.until }; LS.s('jp_sub', SUB); toast(`💎 Paket aktif sampai ${new Date(s.until).toLocaleDateString('id-ID')} — semua fitur Pro terbuka`, 6000); } else toast('✅ Pembayaran diterima — mengunduh…', 4000); JOBOK = { via: s.kind }; track('pilih', { what: 'pro:paid:' + s.kind }); render(); end(true); } else if (s.status == 'EXPIRED' || s.status == 'CANCELLED') { clearInterval(timer); $('#paySt').textContent = 'Tagihan sudah tidak berlaku. Buat tagihan baru.'; } } catch (e) { } };
+      try { prog('Membuat tagihan & kode akses…'); const j = await api('order', { kind }); prog(); const o = j.order, exp = o.t + o.ttl;
+        m.innerHTML = `<div class="box" role="dialog"><div class="hd"><h3>${kind == 'month' ? `Paket bulanan · ${o.days || PRO.days} hari` : 'Bayar unduhan ini'}</h3><button class="x" aria-label="Tutup">✕</button></div>
+        <p style="margin:0 0 4px;font-size:13px;color:var(--mu);text-align:center">Transfer ${j.auto || String(o.amount).slice(-3) != '000' ? '<b>tepat</b> ' : ''}sebesar</p><div class="proc"><b>Rp${fmtRp(o.amount)}</b></div>
+        ${j.bank ? `<h4>Ke rekening / tujuan pembayaran</h4><div class="bankb">${esc(j.bank).replace(/\n/g, '<br>')}</div>` : '<p class="note warn">Rekening tujuan belum diatur. Hubungi CS HomeTech untuk cara pembayaran.</p>'}
+        <p class="note">Tulis <b>JPDF #${o.id}</b> di berita/catatan transfer.</p>
+        <ol class="steps"><li>Transfer sesuai nominal di atas.</li><li>Tekan <b>Saya sudah transfer</b>.</li><li>Kode akses (<b>${kind == 'month' ? 'JPDF-BLN-…' : 'JPDF-DL-…'}</b>) muncul & aktif otomatis di sini setelah pembayaran dikonfirmasi — atau dikirim admin lewat chat/WhatsApp, lalu ketik di bawah.</li></ol>
+        ${kind == 'month' ? '<label class="l">Email (opsional — untuk memulihkan paket bila ganti perangkat)</label><input type="email" id="payEmail" placeholder="nama@email.com" style="width:100%;padding:11px;border:1px solid #cfd4de;border-radius:10px;font-size:15px">' : ''}
+        <div class="paywait"><span class="spin"></span><span id="paySt">${o.sent ? 'Konfirmasi transfer sudah dikirim — menunggu pembayaran diperiksa…' : 'Menunggu transfer…'}</span></div>
+        <div class="foot"><input type="text" id="paySender" placeholder="Nama pengirim di rekening (opsional)" style="flex:1;min-width:160px;padding:10px;border:1px solid #cfd4de;border-radius:10px"><button class="tb p" id="paySent">Saya sudah transfer</button></div>
+        ${codeBox('payCode1')}
+        <p class="note">Kode tagihan berlaku sampai ${new Date(exp).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Halaman ini boleh dibiarkan terbuka — unduhan lanjut otomatis setelah kode aktif.</p>
+        <div class="foot"><button class="tb" id="payBack">← Pilihan lain</button><a class="tb" href="/promo/" target="_blank" rel="noopener">💬 Chat CS</a></div></div>`;
+        m.querySelector('#payBack').onclick = () => { clearInterval(timer); choose(); }; bindClaim();
+        m.querySelector('#paySent').onclick = async () => { try { await api('order/sent', { id: o.id, sender: m.querySelector('#paySender').value }); $('#paySt').textContent = 'Terima kasih — konfirmasi terkirim. Kode akses muncul di sini setelah pembayaran diperiksa.'; toast('Konfirmasi terkirim ke admin'); } catch (e) { toast(e.message); } };
+        const poll = async () => { try { const s = await api('order/st', { id: o.id }); if (s.code && !fin) { clearInterval(timer); $('#paySt').textContent = '✅ Pembayaran dikonfirmasi — mengaktifkan kode ' + s.code + '…'; const em = m.querySelector('#payEmail'); const r = await claimAccess(s.code, em && em.value.trim()); if (r) end(true); } else if (s.status == 'EXPIRED' || s.status == 'CANCELLED') { clearInterval(timer); $('#paySt').textContent = 'Tagihan sudah tidak berlaku. Buat tagihan baru.'; } } catch (e) { } };
         timer = setInterval(poll, 6000); track('pilih', { what: 'pro:order:' + kind });
       } catch (e) { prog(); toast('⚠️ ' + e.message, 6000); }
     };
@@ -919,12 +934,14 @@ function openPro(f) {
   const m = document.createElement('div'); m.className = 'mdl'; m.id = 'proM'; m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('.x')) m.remove(); });
   const names = PRO.feats.map((k) => PROF[k] || k);
   m.innerHTML = `<div class="box" role="dialog" aria-label="JPDF Pro"><div class="hd"><h3>💎 JPDF Pro</h3><button class="x" aria-label="Tutup">✕</button></div>
-  ${subActive() ? `<p class="note" style="background:#e9f8ef;color:#0b5d33;margin-top:0">✅ Paket bulanan aktif sampai <b>${new Date(SUB.until).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</b>. Semua fitur Pro & unduhan terbuka.</p>` : PROME && PROME.until > Date.now() ? `<p class="note" style="background:#e9f8ef;color:#0b5d33;margin-top:0">✅ Kode Pro aktif sampai <b>${new Date(PROME.until).toLocaleDateString('id-ID')}</b>.</p>` : ''}
+  ${subActive() ? `<p class="note" style="background:#e9f8ef;color:#0b5d33;margin-top:0">✅ Paket bulanan aktif sampai <b>${new Date(SUB.until).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</b>. Semua fitur Pro & unduhan terbuka.${SUB.code ? `<br>Kode paket: <b style="font-family:monospace;user-select:all">${esc(SUB.code)}</b> — masukkan di perangkat lain milik Anda (maks. 2).` : ''}</p>` : PROME && PROME.until > Date.now() ? `<p class="note" style="background:#e9f8ef;color:#0b5d33;margin-top:0">✅ Kode Pro aktif sampai <b>${new Date(PROME.until).toLocaleDateString('id-ID')}</b>.</p>` : ''}
   <div class="plans">${PRO.mode != 'monthly' ? `<div class="plan"><b>Per unduhan</b><span class="pr">Rp${fmtRp(PRO.dl)}</span><small>Bayar hanya saat mengunduh dokumen yang memakai fitur Pro</small></div>` : ''}${PRO.mode != 'download' ? `<div class="plan best"><em>Hemat</em><b>Paket bulanan</b><span class="pr">Rp${fmtRp(PRO.month)}</span><small>${PRO.days} hari tanpa batas unduhan</small></div>` : ''}</div>
   <h4>Fitur Pro</h4><div class="list">${names.map((n) => `<div class="li">💎 <span>${esc(n)}</span></div>`).join('')}</div>
-  <p class="note">Semua fitur Pro <b>bisa dicoba dulu</b>. Pembayaran hanya diminta saat mengunduh hasil yang memakai fitur Pro. Fitur dasar (halaman, tanda tangan, teks, coretan, stabilo, tutup putih, formulir, nomor & cap, sensor manual, kunci kata sandi, ukur) tetap gratis.</p>
-  ${PRO.mode != 'download' && !subActive() ? '<div class="foot" style="justify-content:flex-end"><button class="tb p" id="buyMonth">Aktifkan paket bulanan</button></div>' : ''}</div>`;
+  <p class="note">Semua fitur Pro <b>bisa dicoba dulu</b>. Pembayaran (transfer langsung, tanpa kartu kredit) hanya diminta saat mengunduh hasil yang memakai fitur Pro. Fitur dasar tetap gratis.</p>
+  <label class="l">Punya kode akses? (juga untuk memakai paket di perangkat kedua)</label><div style="display:flex;gap:8px"><input type="text" id="proCode" placeholder="JPDF-BLN-XXXXX" autocomplete="off" style="flex:1;text-transform:uppercase;padding:11px;border:1px solid #cfd4de;border-radius:10px;font-size:15px;min-width:0"><button class="tb" id="proGo">Aktifkan</button></div>
+  ${PRO.mode != 'download' && !subActive() ? '<div class="foot" style="justify-content:flex-end"><button class="tb p" id="buyMonth">Beli paket bulanan</button></div>' : ''}</div>`;
   document.body.appendChild(m); const b = m.querySelector('#buyMonth'); if (b) b.onclick = () => { m.remove(); payFlow('month'); };
+  m.querySelector('#proGo').onclick = async () => { const r = await claimAccess(m.querySelector('#proCode').value); if (r) m.remove(); };
 }
 // laporkan galat tak terduga ke Head Admin (tanpa isi dokumen)
 window.addEventListener('error', (e) => { try { if (!e.message || /ResizeObserver|Script error/.test(e.message)) return; track('gagal', { err: ('js: ' + e.message).slice(0, 80) }); } catch (x) { } });
