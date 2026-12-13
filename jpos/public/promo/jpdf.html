@@ -265,6 +265,8 @@ html[data-lay=m] .etools button.more{background:#f2f3f6}
 html[data-lay=m] .opts{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:0 8px 6px;scrollbar-width:none}
 html[data-lay=m] .opts::-webkit-scrollbar{display:none}html[data-lay=m] .opts>*{flex:0 0 auto}
 html[data-lay=m] .opts textarea{min-width:230px;max-width:72vw;min-height:36px;height:36px}
+/* HP: kolom ketik teks melebar penuh di atas saat diketik, agar seluruh kalimat terlihat */
+html[data-lay=m] .opts textarea#oTxt:focus{position:fixed;left:8px;right:8px;top:62px;width:auto;max-width:none;min-width:0;height:auto;min-height:104px;max-height:38dvh;z-index:70;font-size:16px;line-height:1.4;padding:10px 12px;background:#fff;border:2px solid #7a3cff;box-shadow:0 10px 30px rgba(20,20,40,.25)}
 html[data-lay=m] .opts .chipw,html[data-lay=m] .opts .chipi{white-space:nowrap}
 /* bar halaman/zoom ringkas & menyingkir saat sedang menggeser/menempel */
 html[data-lay=m] .pnav button{min-width:36px;height:36px;font-size:15px}html[data-lay=m] .pnav span{font-size:12px;padding:0 3px}html[data-lay=m] .pnav>div{padding:2px;border-radius:14px}
@@ -314,6 +316,8 @@ html[data-lay=m] .sfonts button{height:50px;font-size:22px}
 html[data-lay=m] .mdl .sigpad{height:150px}
 html[data-lay=m] .mdl label.l{margin:10px 0 5px}
 
+.drcard{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px auto;max-width:560px;padding:12px 14px;border:1.5px solid #f0c36d;background:#fff8e6;border-radius:14px;text-align:left}.drcard small{display:block;color:var(--mu);margin-top:2px}.drcard .row{display:flex;gap:8px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -381,7 +385,7 @@ async function openFiles(files, append) {
     const si = SRC.push({ name: f.name, bytes, pj, pw }) - 1;
     for (let i = 0; i < pj.numPages; i++) { if (i % 5 == 0) prog(`Membaca ${f.name} — halaman ${i + 1} dari ${pj.numPages}…`, (i + 1) / pj.numPages); const pg = await pj.getPage(i + 1), vp = pg.getViewport({ scale: 1, rotation: 0 }); PAGES.push({ id: UID++, s: si, i, rot: pg.rotate || 0, orot: pg.rotate || 0, w: vp.width, h: vp.height, ann: [], red: [] }); }
   }
-  prog(); if (!PAGES.length) return; $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (append) dirty(); track('buka', { files: list.length }); if (!append && TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; } render(); thumbs();
+  prog(); if (!PAGES.length) return; $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (append) dirty(); else draftSame(); guardOn(); track('buka', { files: list.length }); if (!append && TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; } render(); thumbs();
 }
 // ---------- render thumbnail ----------
 async function thumbs() { for (const p of PAGES) { if (p.th) continue; const pg = await SRC[p.s].pj.getPage(p.i + 1), vp = pg.getViewport({ scale: 220 / Math.max(p.w, p.h), rotation: 0 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; p.th = cv.toDataURL('image/jpeg', .75); THC.set(p.id, p.th); document.querySelectorAll(`[data-id="${p.id}"] canvas, [data-pid="${p.id}"] canvas`).forEach((el) => drawThumb(el, p)); await tick(); } }
@@ -425,7 +429,7 @@ function emptyUI() {
   <div class="acts"><button class="tb p" id="pickBtn">📂 Buka file</button><button class="tb" id="sampleBtn">✨ Coba dengan contoh PDF</button></div>
   <div class="trust"><span>✅ Diproses di perangkat Anda</span><span>📱 HP · tablet · laptop · PC</span><span>⚡ Tanpa pasang aplikasi</span></div>
   <div class="feat"><div><b>✍️ Tanda tangan</b>Ketik, gambar, atau unggah — simpan untuk dipakai lagi</div><div><b>✏️ Edit</b>Teks (ukuran, warna, tebal/miring), gambar, coretan, stabilo, tutup putih</div><div><b>🗂️ Halaman</b>Gabung, pisah, putar, hapus, urutkan, ubah ukuran</div><div><b>🔢 Nomor & cap</b>Nomor halaman, DRAFT / SALINAN / LUNAS, header/footer</div><div><b>🔄 Konversi</b>PDF → JPG/PNG, foto → PDF, tabel → Excel/CSV</div><div><b>🛡️ Keamanan</b>Sensor permanen, kunci & buka kata sandi</div><div><b>✨ AI</b>Tanya-jawab dengan rujukan halaman, ringkas, terjemah</div><div><b>⚖️ Bandingkan</b>Sorot perubahan kata & angka dua versi</div></div></div>`;
-  const d = $('#drop'); d.onclick = () => $('#fileIn').click(); $('#pickBtn').onclick = () => $('#fileIn').click(); $('#sampleBtn').onclick = sampleDoc;
+  setTimeout(() => typeof draftCard == 'function' && draftCard(), 0); const d = $('#drop'); d.onclick = () => $('#fileIn').click(); $('#pickBtn').onclick = () => $('#fileIn').click(); $('#sampleBtn').onclick = sampleDoc;
   ['dragenter', 'dragover'].forEach((ev) => d.addEventListener(ev, (e) => { e.preventDefault(); d.classList.add('on'); })); ['dragleave', 'drop'].forEach((ev) => d.addEventListener(ev, (e) => { e.preventDefault(); d.classList.remove('on'); })); d.addEventListener('drop', (e) => openFiles(e.dataTransfer.files));
 }
 // contoh dokumen untuk mencoba tanpa file sendiri
@@ -884,7 +888,7 @@ $('#pages').addEventListener('click', (e) => {
 });
 // ---------- nama file & status di bilah atas ----------
 let DIRTY = false, SAVED = false;
-function dirty() { DIRTY = true; docUI(); }
+function dirty() { DIRTY = true; docUI(); if (typeof draftSoon == 'function') draftSoon(); }
 function docUI() {
   const d = $('#docN'); if (!PAGES.length) { d.hidden = true; return; } d.hidden = false;
   $('#docName').textContent = (SRC[0] ? SRC[0].name : 'Dokumen') + (SRC.length > 1 ? ` + ${SRC.length - 1} file` : '');
@@ -925,7 +929,7 @@ async function readUI() {
   else { const lines = buildLines(T.items), hs = lines.map((l) => l.h).sort((a, b) => a - b), med = hs[hs.length >> 1]; let seg = [];
     const flush = () => { if (!seg.length) return; buildParas(seg, true).forEach((P) => { const L0 = P.lines[0], f = (L0.cells[0].items[0] || {}).f || {}; if (L0.cells.length > 1) body += `<p class="tb2">${L0.cells.map((c) => `<span>${esc(c.s)}</span>`).join('')}</p>`; else if (P.h > med * 1.25) body += `<h3>${esc(P.s)}</h3>`; else body += `<p${f.b ? ' style="font-weight:700"' : ''}>${esc(P.s)}</p>`; }); seg = []; };
     tableBlocks(lines).forEach((b) => { if (b.t == 'table') { flush(); body += `<div class="rtw"><table>${gridOf(b.rows).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`; } else seg.push(b.line); }); flush(); }
-  W.innerHTML = `<div class="etb"><div class="opts" style="padding-top:8px"><span class="chipi">📖 Mode baca — teks disusun ulang agar enak dibaca di layar kecil (tampilan saja, file tidak berubah)</span><span class="grp"><button class="tg" data-rz="-1">A−</button><b>${RSZ}px</b><button class="tg" data-rz="1">A+</button></span><button class="tg" data-read="0">✕ Kembali ke halaman</button></div></div><article class="read" style="font-size:${RSZ}px">${body}</article>
+  W.innerHTML = `<div class="etb"><div class="opts" style="padding-top:8px"><span class="chipi">${isM() ? '📖 Mode baca · tampilan saja' : '📖 Mode baca — teks disusun ulang agar enak dibaca di layar kecil (tampilan saja, file tidak berubah)'}</span><span class="grp"><button class="tg" data-rz="-1">A−</button><b>${RSZ}px</b><button class="tg" data-rz="1">A+</button></span><button class="tg" data-read="0">✕ Kembali ke halaman</button></div></div><article class="read" style="font-size:${RSZ}px">${body}</article>
   <div class="pnav${isM() ? '' : ' dn'}"><div><button data-nav="-1" ${CUR ? '' : 'disabled'}>‹</button><span>${CUR + 1} / ${PAGES.length}</span><button data-nav="1" ${CUR < PAGES.length - 1 ? '' : 'disabled'}>›</button></div></div>`;
 }
 $('#work').addEventListener('click', (e) => { const r = e.target.closest('[data-rz]'); if (r) { RSZ = Math.max(13, Math.min(28, RSZ + +r.dataset.rz)); LS.s('jp_rsz', RSZ); return readUI(); } });
@@ -1012,15 +1016,15 @@ function payFlow(kind0) {
         <p style="margin:0 0 4px;font-size:13px;color:var(--mu);text-align:center">Transfer ${j.auto || String(o.amount).slice(-3) != '000' ? '<b>tepat</b> ' : ''}sebesar</p><div class="proc"><b>Rp${fmtRp(o.amount)}</b></div>
         ${j.bank ? `<h4>Ke rekening / tujuan pembayaran</h4><div class="bankb">${esc(j.bank).replace(/\n/g, '<br>')}</div>` : '<p class="note warn">Rekening tujuan belum diatur. Hubungi CS HomeTech untuk cara pembayaran.</p>'}
         <p class="note">Tulis <b>JPDF #${o.id}</b> di berita/catatan transfer.</p>
-        <ol class="steps"><li>Transfer sesuai nominal di atas.</li><li>Tekan <b>Saya sudah transfer</b>.</li><li>Kode akses (<b>${kind == 'month' ? 'JPDF-BLN-…' : 'JPDF-DL-…'}</b>) muncul & aktif otomatis di sini setelah pembayaran dikonfirmasi — atau dikirim admin lewat chat/WhatsApp, lalu ketik di bawah.</li></ol>
+        <ol class="steps"><li>Transfer sesuai nominal di atas.</li><li>${PRO.trust ? 'Isi <b>nama pengirim</b>, lalu tekan' : 'Tekan'} <b>Saya sudah transfer</b>.</li><li>Kode akses (<b>${kind == 'month' ? 'JPDF-BLN-…' : 'JPDF-DL-…'}</b>) ${PRO.trust ? '<b>langsung aktif</b> & unduhan lanjut otomatis. Admin mencocokkan transfer belakangan — akses dicabut bila dana tidak ditemukan.' : 'muncul & aktif otomatis di sini setelah pembayaran dikonfirmasi — atau dikirim admin lewat chat/WhatsApp, lalu ketik di bawah.'}</li></ol>
         ${kind == 'month' ? '<label class="l">Email (opsional — untuk memulihkan paket bila ganti perangkat)</label><input type="email" id="payEmail" placeholder="nama@email.com" style="width:100%;padding:11px;border:1px solid #cfd4de;border-radius:10px;font-size:15px">' : ''}
         <div class="paywait"><span class="spin"></span><span id="paySt">${o.sent ? 'Konfirmasi transfer sudah dikirim — menunggu pembayaran diperiksa…' : 'Menunggu transfer…'}</span></div>
-        <div class="foot"><input type="text" id="paySender" placeholder="Nama pengirim di rekening (opsional)" style="flex:1;min-width:160px;padding:10px;border:1px solid #cfd4de;border-radius:10px"><button class="tb p" id="paySent">Saya sudah transfer</button></div>
+        <div class="foot"><input type="text" id="paySender" placeholder="${PRO.trust ? 'Nama pengirim di rekening (wajib)' : 'Nama pengirim di rekening (opsional)'}" style="flex:1;min-width:160px;padding:10px;border:1px solid #cfd4de;border-radius:10px"><button class="tb p" id="paySent">Saya sudah transfer</button></div>
         ${codeBox('payCode1')}
         <p class="note">Kode tagihan berlaku sampai ${new Date(exp).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Halaman ini boleh dibiarkan terbuka — unduhan lanjut otomatis setelah kode aktif.</p>
         <div class="foot"><button class="tb" id="payBack">← Pilihan lain</button><a class="tb" href="/promo/" target="_blank" rel="noopener">💬 Chat CS</a></div></div>`;
         fixMdl(m); m.querySelector('#payBack').onclick = () => { clearInterval(timer); choose(); }; bindClaim();
-        m.querySelector('#paySent').onclick = async () => { try { await api('order/sent', { id: o.id, sender: m.querySelector('#paySender').value }); $('#paySt').textContent = 'Terima kasih — konfirmasi terkirim. Kode akses muncul di sini setelah pembayaran diperiksa.'; toast('Konfirmasi terkirim ke admin'); } catch (e) { toast(e.message); } };
+        m.querySelector('#paySent').onclick = async () => { const sn = m.querySelector('#paySender'); if (PRO.trust && sn.value.replace(/[^a-z]/gi, '').length < 3) { sn.focus(); sn.style.borderColor = '#d92635'; toast('Isi nama pengirim sesuai rekening/e-wallet yang dipakai transfer', 5000); return; } try { const r = await api('order/sent', { id: o.id, sender: sn.value }); if (r.error) throw new Error(r.error); if (r.trust) { $('#paySt').textContent = 'Terima kasih — mengaktifkan kode akses…'; poll(); } else { $('#paySt').textContent = r.wait || 'Terima kasih — konfirmasi terkirim. Kode akses muncul di sini setelah pembayaran diperiksa.'; toast(r.wait ? 'Konfirmasi terkirim — menunggu pemeriksaan admin' : 'Konfirmasi terkirim ke admin', 5000); } } catch (e) { toast(e.message); } };
         const poll = async () => { try { const s = await api('order/st', { id: o.id }); if (s.code && !fin) { clearInterval(timer); $('#paySt').textContent = '✅ Pembayaran dikonfirmasi — mengaktifkan kode ' + s.code + '…'; const em = m.querySelector('#payEmail'); const r = await claimAccess(s.code, em && em.value.trim()); if (r) end(true); } else if (s.status == 'EXPIRED' || s.status == 'CANCELLED') { clearInterval(timer); $('#paySt').textContent = 'Tagihan sudah tidak berlaku. Buat tagihan baru.'; } } catch (e) { } };
         timer = setInterval(poll, 6000); track('pilih', { what: 'pro:order:' + kind });
       } catch (e) { prog(); toast('⚠️ ' + e.message, 6000); }
@@ -1163,7 +1167,7 @@ async function pageText(p) {
 async function pageFonts(p) {
   const T = await pageText(p); if (T.fonts || p.s < 0) return T; const pg = await SRC[p.s].pj.getPage(p.i + 1);
   try { await pg.getOperatorList(); } catch (e) { }
-  const info = {}; for (const it of T.items) { if (info[it.fn]) { it.f = info[it.fn]; continue; } let nm = '', o = {}; try { o = pg.commonObjs.get(it.fn) || {}; nm = String(o.name || o.loadedName || ''); } catch (e) { } const n = nm.replace(/^[A-Z]{6}\+/, ''); it.f = info[it.fn] = { name: n, b: !!o.bold || !!o.black || /bold|black|heavy|semibold|demi/i.test(n), i: !!o.italic || /italic|oblique/i.test(n), fam: /courier|mono|consol/i.test(n) || it.fam == 'monospace' ? 'cour' : /times|serif|georgia|garamond|cambria|book/i.test(n.replace(/sans/i, '')) || it.fam == 'serif' ? 'times' : 'helv' }; }
+  const info = {}; for (const it of T.items) { if (info[it.fn]) { it.f = info[it.fn]; continue; } let nm = '', o = {}; try { o = pg.commonObjs.get(it.fn) || {}; nm = String(o.name || o.loadedName || ''); } catch (e) { } const n = nm.replace(/^[A-Z]{6}\+/, ''); it.f = info[it.fn] = { name: n, b: !!o.bold || !!o.black || /bold|black|heavy|semibold|demi/i.test(n), i: !!o.italic || /italic|oblique/i.test(n), fam: /courier|mono|consol/i.test(n) || (!n && it.fam == 'monospace') ? 'cour' : /times|serif|georgia|garamond|cambria|book/i.test(n.replace(/sans/i, '')) || (!n && it.fam == 'serif') ? 'times' : 'helv' }; }
   T.fonts = 1; return T;
 }
 // susun potongan teks menjadi baris & sel (sel = kelompok kata yang berdekatan)
@@ -1381,7 +1385,7 @@ async function save(o) {
       dl(new Blob([b], { type: 'application/pdf' }), base + (o.unlock ? '_tanpa-sandi' : o.only ? '_terpilih' : '_JPDF') + '.pdf');
       toast((o.unlock ? '🔓 Salinan tanpa kata sandi' : '✅ PDF') + ` tersimpan · dicek: ${V.pages} halaman terbuka normal` + (V.checked ? ` · ${V.checked} data tersensor sudah tidak terbaca` : ''), 6500);
     }
-    DIRTY = false; SAVED = true; docUI(); if (TOOL != 'batch') sideUI(); track('simpan', { ms: Math.round(performance.now() - t0), red: PAGES.filter((p) => p.red.length).length, enc: OPT.enc.on ? 1 : 0, split: o.split || 0 });
+    DIRTY = false; SAVED = true; docUI(); draftDel(); if (TOOL != 'batch') sideUI(); track('simpan', { ms: Math.round(performance.now() - t0), red: PAGES.filter((p) => p.red.length).length, enc: OPT.enc.on ? 1 : 0, split: o.split || 0 });
   } catch (e) { prog(); toast('⚠️ Gagal menyimpan: ' + e.message, 6000); track('gagal', { err: String(e.message).slice(0, 80) }); }
 }
 $('#saveBtn').onclick = () => save();
@@ -1437,6 +1441,66 @@ async function batchXlsx() { if (!(await dlGate('batch'))) return; const X = awa
 window.addEventListener('resize', () => { if (PAGES.length && !['page', 'conv', 'compare', 'batch'].includes(TOOL) && !(TOOL == 'secure' && SECV == 'grid')) { clearTimeout(window._rz); window._rz = setTimeout(render, 200); } });
 document.addEventListener('keydown', (e) => { const inF = /TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName); if ((e.ctrlKey || e.metaKey) && !inF && ((e.key == 'z' && e.shiftKey) || e.key == 'y' || e.key == 'Z')) { e.preventDefault(); return redo(); } if ((e.ctrlKey || e.metaKey) && e.key == 'z' && !inF) { e.preventDefault(); undo(); } if (e.key == 'Escape') { closeSig(); if (ASEL != null) { ASEL = null; annUI(); optsUI(); } } if (e.key == 'Delete' && ASEL != null && PAGES[CUR] && document.activeElement.tagName != 'TEXTAREA' && document.activeElement.tagName != 'INPUT') { snap(); PAGES[CUR].ann.splice(ASEL, 1); ASEL = null; annUI(); optsUI(); } });
 const q0 = new URLSearchParams(location.search).get('alat'); if (q0 && RAIL.some((r) => r[0] == q0)) { TOOL = q0; ETOOL = DEFET[q0] || null; }
+
+// ---------- draf otomatis (IndexedDB, hanya di perangkat ini) ----------
+const IDB = (() => { let P = null; return () => (P = P || new Promise((ok, no) => { try { const r = indexedDB.open('jpdf', 1); r.onupgradeneeded = () => { r.result.createObjectStore('src'); r.result.createObjectStore('st'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } })); })();
+const idb = async (store, mode, fn) => { const d = await IDB(); return new Promise((ok, no) => { const t = d.transaction(store, mode), q = fn(t.objectStore(store)); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }); };
+let DRT = 0, DRLAST = '', DRJOB = '', LEAVING = false;
+async function draftSrc() { try { await idb('src', 'readwrite', (o) => o.put({ job: JOB, list: SRC.map((x) => ({ name: x.name, bytes: x.bytes, pw: x.pw || '' })) }, 'last')); await idb('st', 'readwrite', (o) => o.delete('last')); DRLAST = ''; } catch (e) { } }
+function draftSoon() { clearTimeout(DRT); DRT = setTimeout(draftPut, 1200); }
+async function draftPut() {
+  if (!PAGES.length || !DIRTY) return; const pages = stateStr(); if (pages == DRLAST) return;
+  try { if (DRJOB != JOB + ':' + SRC.length) { await idb('src', 'readwrite', (o) => o.put({ job: JOB, list: SRC.map((x) => ({ name: x.name, bytes: x.bytes, pw: x.pw || '' })) }, 'last')); DRJOB = JOB + ':' + SRC.length; }
+    await idb('st', 'readwrite', (o) => o.put({ job: JOB, t: Date.now(), pages, cur: CUR, formv: FORMV, opt: Object.assign({}, OPT, { enc: Object.assign({}, OPT.enc, { user: '', owner: '' }) }), n: UNDO.length, name: (SRC[0] || {}).name || 'Dokumen', size: SRC[0] ? SRC[0].bytes.length : 0 }, 'last')); DRLAST = pages;
+    const d = $('#docSt'); if (d && DIRTY) d.innerHTML = '<i style="color:#b7791f">●</i> Belum diunduh · draf tersimpan di HP ini';
+  } catch (e) { }
+}
+async function draftDel() { DRLAST = ''; DRJOB = ''; try { await idb('st', 'readwrite', (o) => o.delete('last')); await idb('src', 'readwrite', (o) => o.delete('last')); } catch (e) { } }
+async function draftGet() { try { const st = await idb('st', 'readonly', (o) => o.get('last')); if (!st) return null; const src = await idb('src', 'readonly', (o) => o.get('last')); return src && src.job == st.job ? { st, src } : null; } catch (e) { return null; } }
+setInterval(() => { if (DIRTY) draftPut(); }, 8000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && DIRTY) { clearTimeout(DRT); draftPut(); } });
+window.addEventListener('pagehide', () => { if (DIRTY) draftPut(); });
+const agoTxt = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'baru saja' : m < 60 ? m + ' menit lalu' : m < 1440 ? Math.round(m / 60) + ' jam lalu' : new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+async function draftRestore(D) {
+  prog('Memulihkan draf…'); try { const P = await PJS(); SRC = [];
+    for (const x of D.src.list) { const pj = await P.getDocument({ data: x.bytes.slice(), password: x.pw || undefined, cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/', cMapPacked: true, standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/', isEvalSupported: false }).promise; SRC.push({ name: x.name, bytes: x.bytes, pj, pw: x.pw || '' }); }
+    JOB = D.st.job; USEDPRO = new Set(); JOBOK = null; for (const k in PLDOC) delete PLDOC[k]; for (const k in TXT) delete TXT[k];
+    THC.clear(); PAGES = JSON.parse(D.st.pages); PAGES.forEach((p) => (p.th = p.s < 0 ? blankThumb(p.w, p.h) : '')); UID = Math.max(0, ...PAGES.map((p) => p.id)) + 1;
+    FORMV = D.st.formv || {}; if (D.st.opt) Object.assign(OPT, D.st.opt); CUR = Math.min(D.st.cur || 0, PAGES.length - 1); UNDO = []; REDO = []; SEL.clear(); ASEL = null; DIRTY = true; SAVED = false; DRLAST = D.st.pages; DRJOB = JOB + ':' + SRC.length;
+    prog(); $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; } render(); thumbs(); guardOn(); toast('✅ Draf dipulihkan — lanjutkan mengedit', 4000); track('pilih', { what: 'draf:pulih' });
+  } catch (e) { prog(); toast('⚠️ Draf tidak bisa dipulihkan: ' + e.message, 6000); draftDel(); }
+}
+// tawarkan draf di layar awal
+async function draftCard() {
+  const D = await draftGet(), w = $('#work'); if (!D || PAGES.length || !w || w.querySelector('#drCard')) return; const h = w.querySelector('.hero'); if (!h) return;
+  const c = document.createElement('div'); c.id = 'drCard'; c.className = 'drcard'; c.innerHTML = `<div><b>📝 Ada draf yang belum diunduh</b><small>${esc(D.st.name)} · ${D.src.list.length > 1 ? D.src.list.length + ' file · ' : ''}disimpan ${agoTxt(D.st.t)}</small></div><div class="row"><button class="tb p" id="drGo">Pulihkan draf</button><button class="tb" id="drNo">Buang</button></div>`;
+  h.insertBefore(c, h.children[1] || null); c.querySelector('#drGo').onclick = () => draftRestore(D); c.querySelector('#drNo').onclick = () => { if (confirm('Buang draf "' + D.st.name + '"? Editan di draf ini hilang.')) { draftDel(); c.remove(); } };
+}
+// file yang sama dibuka lagi → tawarkan lanjutkan dari draf
+async function draftSame() {
+  const D = await draftGet(); if (!D || D.st.job == JOB || !SRC[0]) return; const a = D.src.list[0]; if (!a || a.name != SRC[0].name || a.bytes.length != SRC[0].bytes.length) return;
+  const m = document.createElement('div'); m.className = 'mdl'; m.innerHTML = `<div class="box" role="dialog"><div class="hd"><h3>📝 Lanjutkan draf file ini?</h3><button class="x" aria-label="Tutup">✕</button></div><p>Ada editan "${esc(a.name)}" yang belum diunduh (disimpan ${agoTxt(D.st.t)}).</p><div class="foot stick"><button class="tb" id="dsNo">Mulai baru</button><button class="tb p" id="dsGo">Pulihkan draf</button></div></div>`;
+  document.body.appendChild(m); fixMdl(m); const end = () => m.remove();
+  m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('.x')) end(); }); m.querySelector('#dsNo').onclick = end; m.querySelector('#dsGo').onclick = () => { end(); draftRestore(D); };
+}
+// ---------- tombol Back HP: jangan keluar tanpa sengaja ----------
+let GUARD = false;
+function guardOn() { if (GUARD) return; GUARD = true; try { history.pushState({ jpdf: 1 }, ''); } catch (e) { } }
+window.addEventListener('popstate', () => {
+  if (!GUARD) return; GUARD = false;
+  const mdl = [...document.querySelectorAll('.mdl')].pop(); if (mdl) { const x = mdl.querySelector('.x'); x ? x.click() : mdl.remove(); return guardOn(); } // Back = tutup jendela yang terbuka
+  if (!$('#xMenu').hidden) { $('#xMenu').hidden = true; return guardOn(); }
+  if (isM() && $('#side').classList.contains('open')) { sheet(false); return guardOn(); }
+  if (READ) { READ = false; render(); return guardOn(); }
+  if (!PAGES.length) return history.back();
+  if (!DIRTY) { return history.back(); }
+  clearTimeout(DRT); draftPut(); guardOn();
+  const m = document.createElement('div'); m.className = 'mdl'; m.id = 'leaveM'; m.innerHTML = `<div class="box" role="dialog"><div class="hd"><h3>Perubahan belum diunduh</h3><button class="x" aria-label="Tutup">✕</button></div><p>Editan Anda <b>sudah tersimpan sebagai draf</b> di perangkat ini dan bisa dipulihkan saat membuka JPDF lagi. Tetapi file hasilnya belum diunduh.</p><div class="foot stick"><button class="tb" id="lvGo">Keluar</button><button class="tb" id="lvSave">⬇️ Simpan dulu</button><button class="tb p" id="lvStay">Tetap di editor</button></div></div>`;
+  document.body.appendChild(m); fixMdl(m); const end = () => m.remove();
+  m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('.x')) end(); }); m.querySelector('#lvStay').onclick = end; m.querySelector('#lvSave').onclick = () => { end(); $('#saveBtn').click(); };
+  m.querySelector('#lvGo').onclick = async () => { end(); await draftPut(); GUARD = false; LEAVING = true; history.go(-2); setTimeout(() => { if (document.visibilityState == 'visible') location.href = '/promo/'; }, 700); };
+});
+window.addEventListener('beforeunload', (e) => { if (DIRTY && PAGES.length && !LEAVING) { draftPut(); e.preventDefault(); e.returnValue = ''; } });
 newJob(); render(); track('kunjung'); proLoad();
 (window.requestIdleCallback || ((f) => setTimeout(f, 1200)))(() => { PJS().catch(() => { }); });
 if (/[?&]dbg/.test(location.search)) window.JPD = { get PAGES() { return PAGES; }, OPT, save, buildPdf, openFiles, set TOOL(v) { TOOL = v; render(); }, set CUR(v) { CUR = v; }, render, scanPII, applyPII };

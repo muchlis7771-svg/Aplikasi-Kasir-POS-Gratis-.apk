@@ -26,7 +26,7 @@ const ORDER_TTL = 24 * 36e5, TOKEN_TTL = 24 * 36e5;
 export const PRO_FEATS = { edtxt: 'Edit teks asli', pii: 'Deteksi data pribadi otomatis + OCR', conv: 'Ekspor Excel/Word/gambar/OCR', ai: 'Asisten AI dokumen', compare: 'Bandingkan dua versi', batch: 'Faktur massal → Excel' };
 export function proCfg(C) {
   const feats = String(C.jp_pro_feats || 'edtxt,pii,conv,ai,compare,batch').split(',').filter((x) => PRO_FEATS[x]), month = Math.max(1000, +C.monthly_pro_fee || 25000), plans = C.active_plans || C.billing_mode;
-  return { on: C.jp_pro_on == '1', dl: Math.max(500, +C.pro_download_fee || 2000), month, price: month, days: Math.max(1, Math.min(366, +C.monthly_duration_days || 30)), mode: ['both', 'download', 'monthly'].includes(plans) ? plans : 'both', feats, bank: C.bank_account_info || C.pay_bank || '', auto: !!(C.pay_moota || C.pay_key), uniq: C.jp_uniq == '1', buy: C.jp_pro_buy || 'Setelah transfer, tekan "Saya sudah transfer". Kode akses muncul otomatis di sini begitu pembayaran dikonfirmasi — atau dikirim admin lewat chat/WhatsApp.', link: C.jp_pro_link || '/promo/', ai: Math.max(5, +C.jp_ai_hr || 80) };
+  return { on: C.jp_pro_on == '1', dl: Math.max(500, +C.pro_download_fee || 2000), month, price: month, days: Math.max(1, Math.min(366, +C.monthly_duration_days || 30)), mode: ['both', 'download', 'monthly'].includes(plans) ? plans : 'both', feats, bank: C.bank_account_info || C.pay_bank || '', auto: !!(C.pay_moota || C.pay_key), uniq: C.jp_uniq == '1', trust: C.jp_trust == '1', buy: C.jp_pro_buy || 'Setelah transfer, tekan "Saya sudah transfer". Kode akses muncul otomatis di sini begitu pembayaran dikonfirmasi — atau dikirim admin lewat chat/WhatsApp.', link: C.jp_pro_link || '/promo/', ai: Math.max(5, +C.jp_ai_hr || 80) };
 }
 // ---------- kode akses otomatis & pembayaran langsung ke rekening (tanpa payment gateway) ----------
 const CODE_TTL = 7 * 864e5; // kode yang belum dibayar/dipakai kedaluwarsa setelah 7 hari
@@ -40,17 +40,29 @@ async function uniqAmount(env, base) {
 }
 // tandai dibayar (webhook mutasi bila ada, atau konfirmasi Head Admin) → kode boleh diperlihatkan ke pembeli
 export async function jpPay(env, id, via, ref) { const r = await env.DB.prepare("UPDATE jp_code SET status='PAID',paid_at=?,paid_via=?,ref=? WHERE id=? AND status='PENDING'").bind(Date.now(), c(via, 30), c(ref, 80), id).run(); return r.meta.changes ? { id } : null; }
+// batasan mode percaya: 1 transaksi belum dicek per perangkat, perangkat yang pernah dicabut harus menunggu admin, maks. 3 per IP per jam
+async function trustBlock(env, dev, ip, id) {
+  if (await env.DB.prepare("SELECT 1 FROM jp_code WHERE dev=? AND status='REVOKED'").bind(dev).first()) return 'Transaksi sebelumnya dari perangkat ini dibatalkan, jadi kali ini kode aktif setelah pembayaran diperiksa admin.';
+  if (await env.DB.prepare("SELECT 1 FROM jp_code WHERE dev=? AND paid_via='percaya' AND status IN ('PAID','USED') AND id<>?").bind(dev, id).first()) return 'Masih ada transaksi sebelumnya yang sedang diperiksa, jadi kali ini kode aktif setelah pembayaran diperiksa admin.';
+  const n = (await env.DB.prepare('SELECT COUNT(*) n FROM rl WHERE k=? AND t>?').bind('jpt:' + ip, Date.now() - 36e5).first().catch(() => null)) || { n: 0 };
+  if (n.n >= 3) return 'Kode aktif setelah pembayaran diperiksa admin.';
+  return '';
+}
 export async function jpPayMatch(env, amt, via, ref) {
   if (await env.DB.prepare('SELECT 1 FROM jp_code WHERE ref=?').bind(ref).first().catch(() => null)) return { dup: 1 };
   const L = (await env.DB.prepare("SELECT id FROM jp_code WHERE status='PENDING' AND amount=? AND created_at>?").bind(amt, Date.now() - CODE_TTL).all().catch(() => ({ results: [] }))).results;
-  if (L.length != 1) return null; return (await jpPay(env, L[0].id, via, ref)) ? { jp: L[0].id, ok: 1 } : null;
+  if (L.length == 1) return (await jpPay(env, L[0].id, via, ref)) ? { jp: L[0].id, ok: 1 } : null;
+  if (L.length) return null;
+  // mode percaya: kode sudah aktif lebih dulu — tandai sudah terverifikasi oleh mutasi
+  const T = (await env.DB.prepare("SELECT id FROM jp_code WHERE paid_via='percaya' AND amount=? AND created_at>?").bind(amt, Date.now() - CODE_TTL).all().catch(() => ({ results: [] }))).results;
+  if (T.length != 1) return null; await env.DB.prepare("UPDATE jp_code SET paid_via=?,ref=? WHERE id=?").bind(c(via, 30), c(ref, 80), T[0].id).run(); return { jp: T[0].id, ok: 1 };
 }
 // validasi & aktifkan kode: is_used=0 → is_used=1 (+used_at, used_by). Kode paket bulanan yang sudah dipakai
 // boleh dimasukkan lagi di perangkat kedua milik pembeli yang sama selama paketnya aktif (maks. 2 perangkat).
 async function claimCode(env, code, dev, job, email) {
   code = normCode(code); const now = Date.now(); if (!/^JPDF-(DL|BLN)-[A-Z0-9]{5}$/.test(code)) return { error: 'Format kode salah. Contoh: JPDF-DL-8K4M2 atau JPDF-BLN-5P9R3' };
   const k = await env.DB.prepare('SELECT * FROM jp_code WHERE code=?').bind(code).first(); if (!k) return { error: 'Kode tidak ditemukan. Periksa lagi penulisannya.' };
-  if (k.status == 'CANCELLED') return { error: 'Kode ini sudah dibatalkan.' };
+  if (k.status == 'CANCELLED' || k.status == 'REVOKED') return { error: k.status == 'REVOKED' ? 'Kode ini dicabut karena pembayarannya tidak ditemukan. Hubungi CS HomeTech bila sudah transfer.' : 'Kode ini sudah dibatalkan.' };
   if (k.kind == 'month') {
     if (k.is_used) { const pl = await env.DB.prepare('SELECT * FROM jp_plan WHERE code=?').bind(code).first(); if (!pl || pl.expires_at < now || pl.status != 'ACTIVE') return { error: 'Paket dari kode ini sudah berakhir. Silakan perpanjang.' }; const devs = (pl.devs || '').split(',').filter(Boolean); if (!devs.includes(dev)) { if (devs.length >= 2) return { error: 'Kode paket ini sudah dipakai di 2 perangkat.' }; await env.DB.prepare('UPDATE jp_plan SET devs=? WHERE code=?').bind(devs.concat(dev).join(','), code).run(); } return { ok: 1, kind: 'month', until: pl.expires_at, started: pl.pro_started_at, code, again: 1 }; }
     if (k.created_at < now - CODE_TTL && k.status != 'PAID') return { error: 'Kode sudah kedaluwarsa. Buat tagihan baru.' };
@@ -114,7 +126,17 @@ export async function jpdfPublic({ env, p, M, b, ip, J, limited, C }) {
     return pub({ id: r.meta.last_row_id, amount, duration_days: kind == 'month' ? P.days : null, created_at: now, status: 'PENDING' });
   }
   // pembeli menekan "Saya sudah transfer" (memberi tahu admin; tidak membuka akses)
-  if (p == '/api/hs/jpdf/order/sent' && M == 'POST') { await env.DB.prepare('UPDATE jp_code SET sent_at=?,sender=? WHERE id=? AND dev=? AND is_used=0').bind(Date.now(), c(b.sender, 60), +b.id || 0, DEVID).run(); return J({ ok: 1 }); }
+  if (p == '/api/hs/jpdf/order/sent' && M == 'POST') {
+    const P = proCfg(C || {}), id = +b.id || 0, sender = c(b.sender, 60).trim();
+    const o = await env.DB.prepare('SELECT * FROM jp_code WHERE id=? AND dev=? AND is_used=0').bind(id, DEVID).first(); if (!o) return J({ error: 'Tagihan tidak ditemukan' }, 404);
+    if (P.trust && sender.replace(/[^a-z]/gi, '').length < 3) return J({ error: 'Isi nama pengirim sesuai rekening/e-wallet yang dipakai transfer.', need: 'sender' }, 400);
+    await env.DB.prepare('UPDATE jp_code SET sent_at=?,sender=? WHERE id=?').bind(Date.now(), sender, id).run();
+    if (!P.trust || o.status != 'PENDING') return J({ ok: 1 });
+    // mode percaya: kode langsung aktif, admin cukup memeriksa rekening belakangan & bisa mencabut
+    const why = await trustBlock(env, DEVID, ip, id); if (why) return J({ ok: 1, wait: why });
+    await jpPay(env, id, 'percaya', 'percaya:' + sender); await env.DB.prepare('INSERT INTO rl(k,t) VALUES(?,?)').bind('jpt:' + ip, Date.now()).run().catch(() => { });
+    return J({ ok: 1, trust: 1 });
+  }
   // status (dicek berkala): begitu dibayar, kode diberikan ke perangkat pembeli saja → JPDF langsung mengaktifkannya
   if (p == '/api/hs/jpdf/order/st' && M == 'POST') { const o = await env.DB.prepare('SELECT * FROM jp_code WHERE id=? AND dev=?').bind(+b.id || 0, DEVID).first(); if (!o) return J({ error: 'tidak ada' }, 404); const exp = o.status == 'PENDING' && Date.now() - o.created_at > CODE_TTL; return J({ status: exp ? 'EXPIRED' : o.status, kind: o.kind, code: o.status == 'PAID' && !o.is_used ? o.code : undefined, used: !!o.is_used }); }
   // masukkan / klaim kode akses
@@ -172,7 +194,8 @@ export async function jpStats(env) {
     const q = (w, ...a) => env.DB.prepare("SELECT COUNT(DISTINCT dev) dev, SUM(ev='simpan') sv, SUM(ev='ai') ai FROM jp_log" + w).bind(...a).first();
     const tot = await q(''), day = await q(' WHERE t>?', d1), wk = await q(' WHERE t>?', d7);
     const w = await env.DB.prepare("SELECT COUNT(*) n FROM jp_code WHERE status='PENDING' AND sent_at IS NOT NULL AND created_at>?").bind(Date.now() - 7 * 864e5).first().catch(() => null);
-    return { wait: (w && w.n) || 0, dev: tot.dev || 0, sv: tot.sv || 0, ai: tot.ai || 0, dev1: day.dev || 0, sv1: day.sv || 0, ai1: day.ai || 0, dev7: wk.dev || 0, sv7: wk.sv || 0 };
+    const tv = await env.DB.prepare("SELECT COUNT(*) n FROM jp_code WHERE paid_via='percaya' AND status IN ('PAID','USED')").first().catch(() => null);
+    return { wait: ((w && w.n) || 0) + ((tv && tv.n) || 0), check: (tv && tv.n) || 0, dev: tot.dev || 0, sv: tot.sv || 0, ai: tot.ai || 0, dev1: day.dev || 0, sv1: day.sv || 0, ai1: day.ai || 0, dev7: wk.dev || 0, sv7: wk.sv || 0 };
   } catch (e) { return null; }
 }
 
@@ -183,7 +206,7 @@ export async function jpAdmin({ env, p, M, J, u, b, C, cfgSet }) {
   if (p == '/api/admin/jpdf/cfg' && M == 'POST') {
     const f = (b.feats || []).filter((x) => PRO_FEATS[x]).join(',');
     await cfgSet(env, 'jp_pro_on', b.on ? '1' : '0'); await cfgSet(env, 'jp_pro_feats', f);
-    if (b.bank != null) await cfgSet(env, 'bank_account_info', c(b.bank, 400)); await cfgSet(env, 'jp_uniq', b.uniq ? '1' : '0'); await cfgSet(env, 'active_plans', ['both', 'download', 'monthly'].includes(b.mode) ? b.mode : 'both');
+    if (b.bank != null) await cfgSet(env, 'bank_account_info', c(b.bank, 400)); await cfgSet(env, 'jp_uniq', b.uniq ? '1' : '0'); await cfgSet(env, 'jp_trust', b.trust ? '1' : '0'); await cfgSet(env, 'active_plans', ['both', 'download', 'monthly'].includes(b.mode) ? b.mode : 'both');
     await cfgSet(env, 'pro_download_fee', Math.max(500, Math.round(+b.dl || 2000))); await cfgSet(env, 'monthly_pro_fee', Math.max(1000, Math.round(+b.month || 25000))); await cfgSet(env, 'monthly_duration_days', Math.max(1, Math.min(366, Math.round(+b.days || 30)))); await cfgSet(env, 'billing_mode', ['both', 'download', 'monthly'].includes(b.mode) ? b.mode : 'both');
     await cfgSet(env, 'jp_pro_buy', c(b.buy, 600)); await cfgSet(env, 'jp_pro_link', c(b.link, 200)); await cfgSet(env, 'jp_ai_hr', Math.max(5, Math.min(500, Math.round(+b.ai || 80))));
     if (b.on && !(C || {}).jp_pro_since) await cfgSet(env, 'jp_pro_since', Date.now());
@@ -199,7 +222,8 @@ export async function jpAdmin({ env, p, M, J, u, b, C, cfgSet }) {
   }
   if (p == '/api/admin/jpdf/order' && M == 'POST') {
     const id = +b.id || 0, now = Date.now();
-    if (b.act == 'paid') { const r = await jpPay(env, id, 'manual', 'admin:' + now); return J(r ? { ok: 1 } : { error: 'Tagihan tidak ditemukan / sudah diproses' }); }
+    if (b.act == 'paid') { const v = await env.DB.prepare("UPDATE jp_code SET paid_via='manual',ref=? WHERE id=? AND paid_via='percaya'").bind('admin:' + now, id).run(); if (v.meta.changes) return J({ ok: 1 }); const r = await jpPay(env, id, 'manual', 'admin:' + now); return J(r ? { ok: 1 } : { error: 'Tagihan tidak ditemukan / sudah diproses' }); }
+    if (b.act == 'revoke') { const k = await env.DB.prepare('SELECT code, kind FROM jp_code WHERE id=?').bind(id).first(); if (!k) return J({ error: 'tidak ada' }, 404); await env.DB.prepare("UPDATE jp_code SET status='REVOKED' WHERE id=?").bind(id).run(); await env.DB.prepare('DELETE FROM jp_tok WHERE code=?').bind(k.code).run(); await env.DB.prepare("UPDATE jp_plan SET status='REVOKED',expires_at=? WHERE code=?").bind(now, k.code).run(); return J({ ok: 1 }); }
     if (b.act == 'cancel') { await env.DB.prepare("UPDATE jp_code SET status='CANCELLED' WHERE id=? AND is_used=0").bind(id).run(); return J({ ok: 1 }); }
     if (b.act == 'endplan') { await env.DB.prepare("UPDATE jp_plan SET status='CANCELLED',expires_at=? WHERE code=?").bind(now, c(b.code, 24)).run(); await env.DB.prepare("UPDATE jp_sub SET status='CANCELLED',pro_expires_at=? WHERE dev=?").bind(now, c(b.dev, 24)).run().catch(() => { }); return J({ ok: 1 }); }
     if (b.act == 'resetdev') { await env.DB.prepare("UPDATE jp_plan SET devs='' WHERE code=?").bind(c(b.code, 24)).run(); return J({ ok: 1 }); }
@@ -233,7 +257,7 @@ export async function jpAdmin({ env, p, M, J, u, b, C, cfgSet }) {
   const act30 = (await env.DB.prepare('SELECT COUNT(*) n FROM (SELECT dev FROM jp_log WHERE t>? AND dev<>\'\' GROUP BY dev HAVING COUNT(DISTINCT CAST((t+28800000)/86400000 AS INT))>=2)').bind(d30).first().catch(() => null)) || { n: 0 };
   const proUse = await q("SELECT tool, COUNT(DISTINCT dev) u FROM jp_log WHERE t>? AND ((ev='pilih' AND tool IN ('ai','compare','batch','conv')) OR ev IN ('ai','pii','banding','batch')) GROUP BY tool", d30);
   const codes = await q('SELECT code, name, contact, dev, created, until, note, used, last FROM jp_pro ORDER BY created DESC LIMIT 300');
-  const orders = await q('SELECT id, code, kind, amount, duration_days, dev, file_job_id, status, is_used, used_at, used_by, created_at, paid_at, paid_via, sent_at, sender, email FROM jp_code ORDER BY (sent_at IS NOT NULL AND status=\'PENDING\') DESC, id DESC LIMIT 200');
+  const orders = await q('SELECT id, code, kind, amount, duration_days, dev, file_job_id, status, is_used, used_at, used_by, created_at, paid_at, paid_via, sent_at, sender, email FROM jp_code ORDER BY (paid_via=\'percaya\' AND status IN (\'PAID\',\'USED\')) DESC, (sent_at IS NOT NULL AND status=\'PENDING\') DESC, id DESC LIMIT 200');
   const plans = await q('SELECT code, devs, email, status, pro_started_at, expires_at FROM jp_plan ORDER BY expires_at DESC LIMIT 200');
   const m30 = Date.now() - 30 * 864e5, inc = (await env.DB.prepare("SELECT SUM(amount) s, COUNT(*) n, SUM(kind='dl') ndl, SUM(kind='month') nm FROM jp_code WHERE status IN ('PAID','USED') AND COALESCE(paid_at,used_at)>?").bind(m30).first().catch(() => null)) || {};
   return J(Object.assign(st, { tools, used, dv, errs, days, devs: devs.map((x) => Object.assign(x, { ip: maskIp(x.ip) })), log, act30: act30.n, proUse, pro: proCfg(C || {}), feats: PRO_FEATS, codes: codes.map((x) => Object.assign(x, { devs: x.dev ? x.dev.split(',').length : 0, dev: undefined })), orders: orders.map((o) => Object.assign(o, { expired: o.status == 'PENDING' && Date.now() - o.created_at > CODE_TTL })), plans, inc30: { sum: inc.s || 0, n: inc.n || 0, dl: inc.ndl || 0, month: inc.nm || 0 }, bankSet: !!(C || {}).pay_bank, autoPay: !!((C || {}).pay_moota || (C || {}).pay_key) }));
