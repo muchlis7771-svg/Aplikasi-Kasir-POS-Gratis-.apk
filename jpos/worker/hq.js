@@ -1,4 +1,5 @@
 import { csReply } from './cs.js';
+import { jpPayMatch } from './jpdf.js';
 // ============ PUSAT (HEAD ADMIN): PERPANJANGAN OTOMATIS & KOMPLAIN ============
 // Perpanjangan: pemilik toko memilih paket & lama → tagihan dengan KODE UNIK (nominal + 1–999 rupiah).
 // Begitu transfer masuk ke rekening Head Admin, layanan cek mutasi (Moota / sejenis) memanggil webhook → nominal cocok
@@ -122,7 +123,7 @@ export async function payHook(env, req, u, J, C) {
     const ref = clip(m.mutation_id || m.id || m.reference || (m.date || '') + ':' + amt, 80);
     if (await env.DB.prepare('SELECT 1 FROM inv WHERE ref=?').bind(ref).first()) { res.push({ amt, dup: 1 }); continue; }
     const L = (await env.DB.prepare("SELECT id FROM inv WHERE status='tunggu' AND amount=?").bind(amt).all()).results;
-    if (L.length == 1) { const r = await invPay(env, L[0].id, okSig ? 'moota' : 'webhook', ref); res.push({ amt, inv: L[0].id, ok: !!r }); } else res.push({ amt, match: L.length });
+    if (L.length == 1) { const r = await invPay(env, L[0].id, okSig ? 'moota' : 'webhook', ref); res.push({ amt, inv: L[0].id, ok: !!r }); } else { const jr = L.length == 0 ? await jpPayMatch(env, amt, okSig ? 'moota' : 'webhook', ref).catch(() => null) : null; res.push(jr ? Object.assign({ amt }, jr) : { amt, match: L.length }); }
   }
   return J({ ok: 1, res });
 }

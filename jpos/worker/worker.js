@@ -215,7 +215,7 @@ export default {
       if (p == '/api/apk/dl' && M == 'POST') return apkDlCount(env, ip, J, limited);
       if (p == '/api/dl/lead' && M == 'POST') return dlLead(env, b, ip, J, limited, await cfgAll(env)); // pengunduh APK mengisi nama & WA (HomeTech)
       if (p == '/api/pesan' && M == 'POST') return leadPost(env, b, ip, J, await cfgAll(env), pkgAll, limited); // pemesanan dari website promo
-      if (p == '/api/hs/jpdf' || p == '/api/hs/jpdf/ai') { const r = await jpdfPublic({ env, p, M, b, ip, J, limited, C: await cfgAll(env) }); if (r) return r; }
+      if (p == '/api/hs/jpdf' || p.startsWith('/api/hs/jpdf/')) { const r = await jpdfPublic({ env, p, M, b, ip, J, limited, C: await cfgAll(env) }); if (r) return r; }
       if (p == '/api/hs/kv') { const r = await kvPublic({ env, p, M, b, ip, J, limited }); if (r) return r; }
       if (p == '/api/hs/jt') { const r = await jtPublic({ env, p, M, b, ip, J, limited }); if (r) return r; }
       if (p == '/api/hs/vid' || p == '/api/hs/vscript' || p == '/api/hs/tts') { const r = await vidPublic({ env, p, M, b, ip, J, limited, C: await cfgAll(env) }); if (r) return r; }

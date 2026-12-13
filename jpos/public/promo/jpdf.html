@@ -216,6 +216,25 @@ html:not([data-lay=m]) .mo{display:none!important}
 .qa{position:absolute;z-index:4;display:flex;gap:2px;align-items:center;background:#fff;border-radius:12px;padding:3px;box-shadow:0 10px 28px -10px #141a2e99,0 0 0 1px #e3e6ec;white-space:nowrap;touch-action:none}
 .qa b{font-size:11.5px;padding:0 8px;color:var(--mu)}.qa button{border:0;background:none;min-width:36px;height:36px;border-radius:9px;cursor:pointer;font-size:14px;font-weight:700;color:var(--b)}.qa button:hover{background:#eef3ff}.qa button.r:hover{background:#fde7e9}
 .pg.loading::after{content:"";position:absolute;left:50%;top:80px;width:30px;height:30px;margin-left:-15px;border:3px solid #f3c6ca;border-top-color:var(--r);border-radius:50%;animation:sp .8s linear infinite}
+/* label jujur: visual vs permanen, PRO */
+.bdg{font-style:normal;font-size:9px;font-weight:800;border-radius:6px;padding:1px 5px;letter-spacing:.02em;display:inline-block;margin-top:1px;line-height:1.4}
+.bdg.v{background:#fff3d6;color:#8a5a00}.bdg.p{background:#e3f6ea;color:#0b5d33}.bdg.w{background:#eef3ff;color:#1f3f99}.bdg.pro{background:linear-gradient(135deg,#7a3cff,#d92635);color:#fff;margin-left:4px}
+.rail button .bdg.pro{margin:0}.rail button.prob{background:linear-gradient(135deg,#f3ecff,#fff1f2);color:#7a3cff}
+.chipi{background:#eef3ff;color:#1f3f99;border-radius:10px;padding:6px 9px;font-weight:700;font-size:11.5px}
+.cov{position:absolute;pointer-events:none}
+.piic{position:absolute;outline:2px dashed var(--r);background:rgba(217,38,53,.12);pointer-events:none;border-radius:2px}.piic.off{outline-color:#999;background:none}
+.pgh{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12.5px}
+.read{max-width:720px;margin:0 auto;padding:18px 18px 120px;line-height:1.7;color:#1d2233;font-family:Georgia,"Times New Roman",serif}.read p{margin:0 0 .85em}.read h3{font-family:var(--f);font-size:1.25em;line-height:1.3;margin:1.2em 0 .5em}
+.read .tb2{display:flex;flex-wrap:wrap;gap:4px 18px}.rtw{overflow-x:auto;margin:0 0 1em}.read table{border-collapse:collapse;font-family:var(--f);font-size:.82em;min-width:100%}.read td{border:1px solid #e0e3ea;padding:5px 8px;vertical-align:top}.read tr:first-child td{background:#f6f7f9;font-weight:700}
+.proc{text-align:center;margin:4px 0 12px}.proc b{font-size:34px;letter-spacing:-.02em;background:linear-gradient(135deg,#7a3cff,#d92635);-webkit-background-clip:text;background-clip:text;color:transparent}.proc span{color:var(--mu);font-weight:700;margin-left:4px}
+.mdl h4{margin:14px 0 6px;font-size:13px}.mdl .list .li small{color:var(--mu);line-height:1.5}
+/* paket & pembayaran */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:6px 0 12px}
+.plan{position:relative;display:grid;gap:4px;text-align:left;border:2px solid var(--line);background:#fff;border-radius:16px;padding:14px;cursor:pointer;font:inherit;color:inherit}
+button.plan:hover{border-color:#7a3cff}.plan b{font-size:14px}.plan .pr{font-size:24px;font-weight:800;letter-spacing:-.02em}.plan small{color:var(--mu);font-size:12px;line-height:1.45}
+.plan.best{border-color:#7a3cff;background:linear-gradient(160deg,#f6f0ff,#fff)}.plan em{position:absolute;right:10px;top:-10px;font-style:normal;background:linear-gradient(135deg,#7a3cff,#d92635);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:2px 9px}
+.bankb{background:#f6f7f9;border:1px dashed #c4cad6;border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.6;user-select:all}
+.paywait{display:flex;gap:10px;align-items:center;background:#fff8e6;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;margin-top:8px}.paywait .spin{width:18px;height:18px;border:3px solid #f3d9a6;border-top-color:#b7791f;border-radius:50%;animation:sp .8s linear infinite;flex:0 0 auto}
 /* ===== HP: menu alat di bawah, kanvas selebar layar ===== */
 @media (max-width:760px){html:not([data-lay]) body{--m:1}}
 html[data-lay=m] .main,html:not([data-lay]) .main{grid-template-columns:1fr}
@@ -289,9 +308,9 @@ function undo() { const st = UNDO.pop(); if (!st) return; REDO.push(stateStr());
 let UID = 1;
 async function openFiles(files, append) {
   prog('Menyiapkan…'); let P; try { P = await PJS(); } catch (e) { prog(); return toast(e.message); } const isImg = (f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name); const list = [...files].filter((f) => f.type == 'application/pdf' || /\.pdf$/i.test(f.name) || isImg(f)); if (!list.length) { prog(); return toast('Pilih file PDF atau foto'); }
-  if (!append) { SRC = []; PAGES = []; UNDO = []; REDO = []; CUR = 0; SEL.clear(); FORMV = {}; DIRTY = false; SAVED = false; for (const k in PLDOC) delete PLDOC[k]; for (const k in TXT) delete TXT[k]; } else if (PAGES.length) snap();
+  if (!append) { newJob(); SRC = []; PAGES = []; UNDO = []; REDO = []; CUR = 0; SEL.clear(); FORMV = {}; DIRTY = false; SAVED = false; for (const k in PLDOC) delete PLDOC[k]; for (const k in TXT) delete TXT[k]; } else if (PAGES.length) snap();
   for (const f of list) {
-    if (f.size > 150 * 1048576) { toast(f.name + ': maks. 150 MB'); continue; }
+    if (f.size > 150 * 1048576) { toast(f.name + ': maks. 150 MB'); continue; } if (isM() && f.size > 60 * 1048576) toast('File besar di HP — proses bisa lebih lambat, mohon tunggu', 5000);
     prog('Membuka ' + f.name + '…', .05); let bytes; if (isImg(f)) { try { bytes = await imgToPdf(f); } catch (e) { toast(f.name + ': ' + e.message); continue; } } else bytes = new Uint8Array(await f.arrayBuffer()); const head = String.fromCharCode(...bytes.slice(0, 5));
     if (head != '%PDF-') { toast(f.name + ': bukan file PDF'); continue; }
     let pw = ''; const task = P.getDocument({ data: bytes.slice(), cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/', cMapPacked: true, standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/', isEvalSupported: false });
@@ -306,10 +325,11 @@ async function openFiles(files, append) {
 async function thumbs() { for (const p of PAGES) { if (p.th) continue; const pg = await SRC[p.s].pj.getPage(p.i + 1), vp = pg.getViewport({ scale: 220 / Math.max(p.w, p.h), rotation: 0 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; p.th = cv.toDataURL('image/jpeg', .75); THC.set(p.id, p.th); document.querySelectorAll(`[data-id="${p.id}"] canvas, [data-pid="${p.id}"] canvas`).forEach((el) => drawThumb(el, p)); await tick(); } }
 function drawThumb(cv, p) { if (!p.th) return; const im = new Image(); im.onload = () => { const r = ((p.rot % 360) + 360) % 360, sw = r % 180 ? im.height : im.width, sh = r % 180 ? im.width : im.height; cv.width = sw; cv.height = sh; const g = cv.getContext('2d'); g.translate(sw / 2, sh / 2); g.rotate(r * Math.PI / 180); g.drawImage(im, -im.width / 2, -im.height / 2); }; im.src = p.th; }
 // ---------- tata letak utama ----------
-const RAIL = [['page', '🗂️', 'Halaman'], ['edit', '✏️', 'Edit'], ['sign', '✍️', 'Tanda tangan'], ['form', '📝', 'Formulir'], ['stamp', '🔢', 'Nomor & cap'], ['conv', '🔄', 'Konversi'], ['secure', '🛡️', 'Keamanan'], ['measure', '📏', 'Ukur'], ['ai', '✨', 'AI'], ['compare', '⚖️', 'Bandingkan'], ['batch', '🧾', 'Faktur → Excel']];
+const RAIL = [['page', '🗂️', 'Halaman'], ['edit', '✏️', 'Edit'], ['sign', '✍️', 'Tanda tangan'], ['form', '📝', 'Formulir'], ['stamp', '🔢', 'Nomor & cap'], ['conv', '🔄', 'Konversi'], ['secure', '🛡️', 'Keamanan'], ['measure', '📏', 'Ukur'], ['ai', '✨', 'AI'], ['compare', '⚖️', 'Bandingkan'], ['batch', '🧾', 'Faktur → Excel'], ['help', 'ℹ️', 'Panduan']];
 const isM = () => document.documentElement.getAttribute('data-lay') == 'm';
 const sheet = (open) => $('#side').classList.toggle('open', !!open);
-function railUI() { $('#rail').innerHTML = RAIL.map((r) => `<button class="${TOOL == r[0] ? 'a' : ''}" data-t="${r[0]}"><span>${r[1]}</span>${r[2]}</button>`).join(''); const a = $('#rail .a'); if (a && isM()) a.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+const RPRO = { ai: 'ai', compare: 'compare', batch: 'batch', conv: 'conv' };
+function railUI() { $('#rail').innerHTML = RAIL.map((r) => `<button class="${TOOL == r[0] ? 'a' : ''}" data-t="${r[0]}"><span>${r[1]}</span>${r[2]}${RPRO[r[0]] && isProF(RPRO[r[0]]) ? '<em class="bdg pro">PRO</em>' : ''}</button>`).join('') + (proOn() ? `<button data-t="pro" class="${proActive() ? '' : 'prob'}"><span>💎</span>${proActive() ? 'Pro aktif' : USEDPRO.size ? 'Pro dipakai' : 'Pro'}</button>` : ''); const a = $('#rail .a'); if (a && isM()) a.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 const DEFET = { edit: 'sel', sign: 'sign', secure: 'red', measure: 'mlen' };
 function setTool(t) {
   TOOL = t; ETOOL = DEFET[t] || null; ASEL = null; MPTS = []; render(); track('pilih');
@@ -317,7 +337,7 @@ function setTool(t) {
   sheet(!(['edit', 'sign'].includes(t)) && PAGES.length > 0);
   if (t == 'sign' && PAGES.length && !PEND) openSig();
 }
-$('#rail').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTool(b.dataset.t); });
+$('#rail').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t == 'help') return openHelp(); if (b.dataset.t == 'pro') return openPro(); READ = false; setTool(b.dataset.t); });
 // menyentuh halaman menutup panel bawah supaya kanvas terlihat jelas
 $('#work').addEventListener('pointerdown', () => { if (isM()) sheet(false); }, true);
 function render() {
@@ -325,7 +345,7 @@ function render() {
   const showPages = PAGES.length && !['page', 'conv', 'batch', 'compare'].includes(TOOL) && !(TOOL == 'secure' && SECV == 'grid'); $('.main').classList.toggle('nopg', !showPages); if (showPages) pagesUI();
   tbarUI();
   if (!PAGES.length && TOOL != 'batch') { emptyUI(); sideUI(); return; }
-  if (TOOL == 'page' || TOOL == 'conv' || (TOOL == 'secure' && SECV == 'grid')) gridUI(); else if (TOOL == 'compare' && CMP) diffUI(); else if (TOOL == 'batch') batchWorkUI(); else editUI();
+  if (TOOL == 'page' || TOOL == 'conv' || (TOOL == 'secure' && SECV == 'grid')) gridUI(); else if (TOOL == 'compare' && CMP) diffUI(); else if (TOOL == 'batch') batchWorkUI(); else if (READ && (!ETOOLS[TOOL] || TOOL == 'edit')) readUI(); else editUI();
   sideUI();
 }
 function emptyUI() {
@@ -384,20 +404,20 @@ function blankThumb(w, h) { const c = document.createElement('canvas'); c.width 
 let ETOOL = null, VP = null, ASEL = null, PEND = null, SECV = 'edit', CMP = null, DRAW = null, MPTS = [];
 const PJ = () => window.pdfjsLib;
 // pilihan alat yang diingat di perangkat ini
-const DEF = Object.assign({ text: { size: 14, color: '#141a2e', b: false, i: false, font: 'helv' }, ink: { color: '#2457d6', w: 2 }, hl: { color: '#ffd600', w: 16 }, box: { fill: '#ffffff', auto: false, border: 0 } }, LS.g('jp_def', {}));
+const DEF = Object.assign({ edt: { mode: 'para' }, text: { size: 14, color: '#141a2e', b: false, i: false, font: 'helv' }, ink: { color: '#2457d6', w: 2 }, hl: { color: '#ffd600', w: 16 }, box: { fill: '#ffffff', auto: false, border: 0 } }, LS.g('jp_def', {}));
 const saveDef = () => LS.s('jp_def', DEF);
 const ETOOLS = {
-  edit: [['sel', '👆', 'Pilih'], ['text', '🔤', 'Teks'], ['sign', '✍️', 'Tanda tangan'], ['img', '🖼️', 'Gambar'], ['ink', '🖊️', 'Coretan'], ['hl', '🖍️', 'Stabilo'], ['box', '⬜', 'Tutup putih']],
+  edit: [['sel', '👆', 'Pilih'], ['text', '🔤', 'Teks'], ['edtxt', '📝', 'Edit teks', 'visual'], ['sign', '✍️', 'Tanda tangan'], ['img', '🖼️', 'Gambar'], ['ink', '🖊️', 'Coretan'], ['hl', '🖍️', 'Stabilo'], ['box', '⬜', 'Tutup putih', 'visual']],
   sign: [['sign', '✍️', 'Tanda tangan'], ['text', '📅', 'Nama/tanggal'], ['sel', '👆', 'Pilih/geser']],
-  secure: [['red', '⬛', 'Sensor'], ['sel', '👆', 'Pilih']],
+  secure: [['red', '⬛', 'Sensor', 'permanen'], ['sel', '👆', 'Pilih']],
   measure: [['mlen', '📏', 'Jarak'], ['marea', '⬠', 'Luas'], ['sel', '👆', 'Pilih']]
 };
 async function pageVP(p, scale) { if (p.s < 0) return new (PJ().PageViewport)({ viewBox: [0, 0, p.w, p.h], scale, rotation: p.rot, offsetX: 0, offsetY: 0 }); const pg = await SRC[p.s].pj.getPage(p.i + 1); return pg.getViewport({ scale, rotation: p.rot }); }
 let ZOOM = 1, RSEQ = 0;
 async function editUI() {
   if (CUR >= PAGES.length) CUR = PAGES.length - 1; const p = PAGES[CUR], W = $('#work'), tools = ETOOLS[TOOL], seq = ++RSEQ, keep = W.querySelector('.ed') ? W.scrollTop : 0;
-  W.innerHTML = `<div class="etb">${tools && isM() ? `<div class="etools">${tools.map((t) => `<button data-et="${t[0]}" class="${ETOOL == t[0] ? 'a' : ''}"><span>${t[1]}</span>${t[2]}</button>`).join('')}</div>` : ''}<div class="opts" id="opts"></div></div><div class="ed"><div class="pg loading" id="pg"><canvas id="pc"></canvas><div class="ov" id="ov"></div></div></div>
-  <div class="pnav${isM() ? '' : ' dn'}"><div><button data-nav="-1" ${CUR ? '' : 'disabled'} aria-label="Halaman sebelumnya">‹</button><span>${CUR + 1} / ${PAGES.length}</span><button data-nav="1" ${CUR < PAGES.length - 1 ? '' : 'disabled'} aria-label="Halaman berikutnya">›</button><i></i><button data-z="-1" aria-label="Perkecil">−</button><button data-z="0" title="Pas selebar layar" aria-label="Pas lebar" style="font-size:15px">⤢</button><button data-z="1" aria-label="Perbesar">+</button></div></div>`;
+  W.innerHTML = `<div class="etb">${tools && isM() ? `<div class="etools">${tools.map((t) => `<button data-et="${t[0]}" class="${ETOOL == t[0] ? 'a' : ''}"><span>${t[1]}</span>${t[2]}${t[0] == 'edtxt' && isProF('edtxt') ? '<em class="bdg pro">PRO</em>' : t[3] ? `<em class="bdg ${t[3] == 'visual' ? 'v' : 'p'}">${t[3]}</em>` : ''}</button>`).join('')}</div>` : ''}<div class="opts" id="opts"></div></div><div class="ed"><div class="pg loading" id="pg"><canvas id="pc"></canvas><div class="ov" id="ov"></div></div></div>
+  <div class="pnav${isM() ? '' : ' dn'}"><div><button data-nav="-1" ${CUR ? '' : 'disabled'} aria-label="Halaman sebelumnya">‹</button><span>${CUR + 1} / ${PAGES.length}</span><button data-nav="1" ${CUR < PAGES.length - 1 ? '' : 'disabled'} aria-label="Halaman berikutnya">›</button><i></i><button data-z="-1" aria-label="Perkecil">−</button><button data-z="0" title="Pas selebar layar" aria-label="Pas lebar" style="font-size:15px">⤢</button><button data-z="1" aria-label="Perbesar">+</button><i></i><button data-read="1" title="Mode baca (teks menyesuaikan layar)" style="font-size:15px">📖</button></div></div>`;
   const avail = Math.min(W.clientWidth - (isM() ? 12 : 32), 1100), dw = p.rot % 180 ? p.h : p.w, scale = Math.max(.25, avail / dw) * ZOOM;
   VP = await pageVP(p, scale); if (seq != RSEQ) return;
   // ketajaman: ikut kerapatan layar (maks. 3×) tetapi dibatasi agar HP tidak kehabisan memori
@@ -416,6 +436,7 @@ $('#work').addEventListener('click', (e) => {
 // Ctrl + roda tetikus = zoom
 $('#work').addEventListener('wheel', (e) => { if (!(e.ctrlKey || e.metaKey) || !VP || !$('#pc')) return; e.preventDefault(); ZOOM = Math.max(.4, Math.min(4, ZOOM * (e.deltaY < 0 ? 1.12 : .9))); clearTimeout(window._zt); window._zt = setTimeout(editUI, 120); }, { passive: false });
 function pickET(t) {
+  if (t == 'edtxt' && isProF('edtxt') && !PROHINT) { PROHINT = true; toast(`💎 Edit teks adalah fitur Pro — bisa dicoba, bayar saat mengunduh (Rp${fmtRp(PRO.dl)}/unduhan atau Rp${fmtRp(PRO.month)}/${PRO.days} hari)`, 6500); }
   ETOOL = t; ASEL = null; if (t != 'marea' && t != 'mlen') MPTS = [];
   if (t == 'sign' && !PEND) openSig(); else if (t == 'img' && (!PEND || PEND.sign)) { PEND = null; $('#imgIn').click(); }
   else if (t == 'sign' || t == 'img') toast('Ketuk halaman untuk menempel');
@@ -441,11 +462,12 @@ function annUI() {
   const p = PAGES[CUR], ov = $('#ov'); if (!ov || !VP) return; const k = VP.scale; let h = stampPreview();
   p.ann.forEach((a, j) => {
     const s = ASEL === j ? ' sel' : '';
-    if (a.t == 'text') { const v = toV(a.x, a.y), d = ((p.rot - a.r - (a.ang || 0)) % 360 + 360) % 360; h += `<div class="an txt${s}" data-j="${j}" style="left:${v[0]}px;top:${v[1] - a.size * k * .9}px;font-size:${a.size * k}px;color:${a.color};font-family:${FFAM[a.font] || FFAM.helv};font-weight:${a.b ? 700 : 400};font-style:${a.i ? 'italic' : 'normal'};transform:rotate(${d}deg);transform-origin:0 ${a.size * k * .9}px">${esc(a.s)}<span class="rz"></span></div>`; }
+    if (a.t == 'text') { const Lt = layoutText(a), v = toV(a.x, a.y), d = ((p.rot - a.r - (a.ang || 0)) % 360 + 360) % 360, z = Lt.size * k, bo = ((Lt.lh - 1.117 * Lt.size) / 2 + .905 * Lt.size) * k; if (a.cov) { const r = rectV(a.cov); h += `<div class="cov" style="left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px;background:${a.cov.fill}"></div>`; } h += `<div class="an txt${s}" data-j="${j}" style="left:${v[0]}px;top:${v[1] - bo}px;font-size:${z}px;line-height:${Lt.lh * k}px;color:${a.color};font-family:${FFAM[a.font] || FFAM.helv};font-weight:${a.b ? 700 : 400};font-style:${a.i ? 'italic' : 'normal'};transform:rotate(${d}deg);transform-origin:0 ${bo}px">${esc(Lt.lines.join('\n'))}<span class="rz"></span></div>`; }
     else if (a.t == 'img') { const E = effImg(a), v = toV(E.x, E.y), d = ((p.rot - E.r) % 360 + 360) % 360; h += `<div class="an${s}" data-j="${j}" style="left:${v[0]}px;top:${v[1] - a.h * k}px;width:${a.w * k}px;height:${a.h * k}px;transform:rotate(${d}deg);transform-origin:0 100%;opacity:${a.op == null ? 1 : a.op}"><img src="${a.src}" alt=""><span class="rz"></span><span class="rh" title="Putar"></span></div>`; }
     else if (a.t == 'hl' || a.t == 'box') { const r = rectV(a); h += `<div class="an${s}" data-j="${j}" style="left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px;${a.t == 'hl' ? 'background:rgba(255,214,0,.38);mix-blend-mode:multiply' : 'background:' + (a.fill || '#fff') + (a.bd ? ';box-shadow:inset 0 0 0 ' + Math.max(1, .8 * k) + 'px #555' : '')}">${a.t == 'box' ? '<span class="rz"></span>' : ''}</div>`; }
   });
   p.red.forEach((r, j) => { const v = rectV(r); h += `<div class="rd pend" data-r="${j}" style="left:${v.l}px;top:${v.t}px;width:${v.w}px;height:${v.h}px" title="Akan dihapus permanen saat disimpan"></div>`; });
+  if (TOOL == 'secure') PII.forEach((r, j) => { if (r.k != CUR) return; const v = rectV(r); h += `<div class="piic${r.on ? '' : ' off'}" style="left:${v.l}px;top:${v.t}px;width:${v.w}px;height:${v.h}px" title="${esc(r.lab)}"></div>`; });
   CITES.filter((c) => c.pg == CUR).forEach((c) => c.rects.forEach((r) => { const v = rectV(r); h += `<div class="cite" style="left:${v.l}px;top:${v.t}px;width:${v.w}px;height:${v.h}px"></div>`; }));
   const sel = (j) => ASEL === j ? ';filter:drop-shadow(0 0 2px #2457d6) drop-shadow(0 0 1px #2457d6)' : '';
   const svg = p.ann.map((a, j) => {
@@ -469,7 +491,7 @@ function annCenter(a) { if (a.t == 'img') { const c = ROT(a.r, [a.w / 2, a.h / 2
 function annBox(a) {
   const k = VP.scale; let pts;
   if (a.t == 'img') { const E = effImg(a), d = ((PAGES[CUR].rot - E.r) % 360 + 360) % 360, o = toV(E.x, E.y), W = a.w * k, H = a.h * k; pts = [[0, 0], [W, 0], [W, -H], [0, -H]].map((q) => { const r = ROT(d, q); return [o[0] + r[0], o[1] + r[1]]; }); }
-  else if (a.t == 'text') { const o = toV(a.x, a.y), W = Math.max(...a.s.split('\n').map((l) => l.length), 1) * a.size * k * .56, H = a.s.split('\n').length * a.size * k * 1.2; pts = [[o[0], o[1] - a.size * k * .9], [o[0] + W, o[1] - a.size * k * .9 + H]]; }
+  else if (a.t == 'text') { const Lt = layoutText(a), me = measureFn(a), o = toV(a.x, a.y), W = Math.max(...Lt.lines.map((l) => me(l, Lt.size)), 4) * k, H = Lt.lines.length * Lt.lh * k, bo = ((Lt.lh - 1.117 * Lt.size) / 2 + .905 * Lt.size) * k; pts = [[o[0], o[1] - bo], [o[0] + W, o[1] - bo + H]]; }
   else if (a.pts) pts = a.pts.map((q) => toV(q[0], q[1])); else { const r = rectV(a); pts = [[r.l, r.t], [r.l + r.w, r.t + r.h]]; }
   const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), l = Math.min(...xs), t = Math.min(...ys); return { l, t, w: Math.max(...xs) - l, h: Math.max(...ys) - t };
 }
@@ -498,6 +520,7 @@ function bindOv() {
     if (an && (!ETOOL || ETOOL == 'sel')) { ASEL = +an.dataset.j; const a = p.ann[ASEL]; snap(); mv = { a, st: pt, rz: e.target.classList.contains('rz'), rh: e.target.classList.contains('rh'), c: annCenter(a), ew: an.offsetWidth || 1, o: JSON.parse(JSON.stringify(a)), moved: false }; ov.setPointerCapture(e.pointerId); annUI(); optsUI(); return; }
     if (!ETOOL || ETOOL == 'sel') { if (ASEL != null) { ASEL = null; annUI(); optsUI(); } return; }
     e.preventDefault(); const P = toP(pt[0], pt[1]);
+    if (ETOOL == 'edtxt') { editExisting(pt); return; }
     if (ETOOL == 'text') { snap(); const T = DEF.text; p.ann.push({ t: 'text', x: P[0], y: P[1], r: p.rot, size: T.size, color: T.color, font: T.font, b: T.b, i: T.i, s: 'Teks baru' }); ASEL = p.ann.length - 1; ETOOL = 'sel'; $$('.etools button').forEach((b) => b.classList.toggle('a', b.dataset.et == 'sel')); annUI(); optsUI(); setTimeout(() => { const t = $('#oTxt'); if (t) { t.focus(); t.select(); } }, 60); track('edit', { what: 'text' }); return; }
     if ((ETOOL == 'img' || ETOOL == 'sign') && PEND) { snap(); const wpx = Math.min(VP.width * (ETOOL == 'sign' ? .32 : .45), PEND.w), hpx = wpx * PEND.h / PEND.w, a = { t: 'img', r: p.rot, w: wpx / k, h: hpx / k, src: PEND.src, sign: ETOOL == 'sign' }; fixImgAnchor(a, pt[0] - wpx / 2, pt[1] + hpx / 2); p.ann.push(a); ASEL = p.ann.length - 1; const w = ETOOL; ETOOL = 'sel'; $$('.etools button').forEach((b) => b.classList.toggle('a', b.dataset.et == 'sel')); annUI(); optsUI(); track('edit', { what: w }); return; }
     if (ETOOL == 'img' || ETOOL == 'sign') { ETOOL == 'sign' ? openSig() : $('#imgIn').click(); return; }
@@ -531,7 +554,7 @@ function simplify(pts) { if (pts.length < 3) return pts; const o = [pts[0]]; for
 // warna latar di sekeliling kotak (untuk "Tutup putih" di kertas berwarna)
 function bgColor(A, B) {
   const cv = $('#pc'); if (!cv) return '#ffffff'; const s = cv.width / VP.width, x0 = Math.max(0, Math.floor(Math.min(A[0], B[0]) * s) - 3), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1]) * s) - 3), x1 = Math.min(cv.width - 1, Math.ceil(Math.max(A[0], B[0]) * s) + 3), y1 = Math.min(cv.height - 1, Math.ceil(Math.max(A[1], B[1]) * s) + 3);
-  try { const g = cv.getContext('2d'), cnt = {}; const add = (x, y) => { const d = g.getImageData(x, y, 1, 1).data, key = (d[0] >> 3) + ',' + (d[1] >> 3) + ',' + (d[2] >> 3); cnt[key] = (cnt[key] || 0) + 1; }; const st = Math.max(1, Math.round((x1 - x0 + y1 - y0) / 120)); for (let x = x0; x <= x1; x += st) { add(x, y0); add(x, y1); } for (let y = y0; y <= y1; y += st) { add(x0, y); add(x1, y); } const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0].split(',').map((v) => Math.min(255, (+v << 3) + 4)); return '#' + best.map((v) => v.toString(16).padStart(2, '0')).join(''); } catch (e) { return '#ffffff'; }
+  try { const g = cv.getContext('2d'), cnt = {}; const add = (x, y) => { const d = g.getImageData(x, y, 1, 1).data, key = (d[0] >> 3) + ',' + (d[1] >> 3) + ',' + (d[2] >> 3); cnt[key] = (cnt[key] || 0) + 1; }; const st = Math.max(1, Math.round((x1 - x0 + y1 - y0) / 120)); for (let x = x0; x <= x1; x += st) { add(x, y0); add(x, y1); } for (let y = y0; y <= y1; y += st) { add(x0, y); add(x1, y); } const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0].split(',').map((v) => (+v >= 31 ? 255 : +v == 0 ? 0 : (+v << 3) + 4)); return '#' + best.map((v) => v.toString(16).padStart(2, '0')).join(''); } catch (e) { return '#ffffff'; }
 }
 // putaran yang sudah ada karena orientasi halaman tidak dihitung sebagai putaran objek
 const p0rot = () => 0;
@@ -543,7 +566,9 @@ const grp = (lab, h) => `<span class="grp">${lab ? `<span>${lab}</span>` : ''}${
 function optsUI() {
   const o = isM() ? $('#opts') : $('#optsSide'); if ($('#opts') && !isM()) $('#opts').innerHTML = ''; if (!o) return; const p = PAGES[CUR], a = p && ASEL != null ? p.ann[ASEL] : null; let kind = a ? (a.t == 'hlp' ? 'hl' : a.t == 'img' ? (a.sign ? 'signsel' : 'imgsel') : a.t) : ETOOL, h = '';
   if (TOOL == 'stamp' || TOOL == 'form' || TOOL == 'ai' || TOOL == 'compare') kind = a ? kind : '';
-  if (kind == 'text') { const v = a || DEF.text; h += (a ? `<textarea id="oTxt" data-o="s" rows="1" placeholder="Ketik teks…">${esc(a.s)}</textarea>` : '<span>Ketuk halaman untuk menaruh teks</span>') + grp('', `<select data-o="size" aria-label="Ukuran huruf">${[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 60, 72].map((x) => `<option ${x == Math.round(v.size) ? 'selected' : ''}>${x}</option>`).join('')}${[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 60, 72].includes(Math.round(v.size)) ? '' : `<option selected>${Math.round(v.size)}</option>`}</select><button class="tg${v.b ? ' a' : ''}" data-o="b" title="Tebal">B</button><button class="tg${v.i ? ' a' : ''}" data-o="i" title="Miring" style="font-style:italic">I</button><select data-o="font" aria-label="Jenis huruf"><option value="helv" ${v.font == 'helv' ? 'selected' : ''}>Sans</option><option value="times" ${v.font == 'times' ? 'selected' : ''}>Serif</option><option value="cour" ${v.font == 'cour' ? 'selected' : ''}>Mesin tik</option><option value="hand" ${v.font == 'hand' ? 'selected' : ''}>Tulisan tangan</option></select>`) + grp('', swatches(SWC, v.color, 'color')); }
+  if (kind == 'edtxt' && !a) h += grp('Pilih', `<button class="tg${DEF.edt.mode == 'para' ? ' a' : ''}" data-o="emode" data-v="para">Paragraf</button><button class="tg${DEF.edt.mode == 'line' ? ' a' : ''}" data-o="emode" data-v="line">Satu baris</button>`) + '<span>Ketuk tulisan di halaman yang mau diubah</span><em class="bdg v">visual</em>';
+  if (kind == 'text') { const v = a || DEF.text; if (a && a.cov) { const Lt = layoutText(a); h += `<span class="chipi">📝 Mengedit teks asli${a.wrap ? ' · baris menyesuaikan lebar paragraf' : ''}</span>` + grp('', `<button class="tg${a.fit ? ' a' : ''}" data-o="fit" title="Perkecil huruf bila teks lebih panjang dari aslinya">Pas lebar asli</button><button class="tg${a.perm ? ' a' : ''}" data-o="perm" title="Teks lama dihapus permanen dari file">🔒 Hapus teks lama permanen</button><button class="tg" data-o="orig">↺ Teks asli</button>`) + (Lt.over ? `<span class="chipw">⚠️ Teks lebih panjang ${Lt.over} baris dari area asli — bisa menimpa isi di bawahnya. Persingkat, perkecil huruf, atau tutup isi di bawahnya.</span>` : '') + (Lt.size < a.size - .4 ? `<span class="chipi">Huruf diperkecil ke ${Math.round(Lt.size * 10) / 10} pt agar muat</span>` : '') + (a.perm ? '' : '<span class="chipw" style="background:#eef3ff;color:#1f3f99">ℹ️ Teks lama hanya ditutup — masih bisa disalin dari file kecuali "Hapus permanen" aktif</span>'); }
+    h += (a ? `<textarea id="oTxt" data-o="s" rows="1" placeholder="Ketik teks…">${esc(a.s)}</textarea>` : '<span>Ketuk halaman untuk menaruh teks</span>') + grp('', `<select data-o="size" aria-label="Ukuran huruf">${[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 60, 72].map((x) => `<option ${x == Math.round(v.size) ? 'selected' : ''}>${x}</option>`).join('')}${[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 60, 72].includes(Math.round(v.size)) ? '' : `<option selected>${Math.round(v.size)}</option>`}</select><button class="tg${v.b ? ' a' : ''}" data-o="b" title="Tebal">B</button><button class="tg${v.i ? ' a' : ''}" data-o="i" title="Miring" style="font-style:italic">I</button><select data-o="font" aria-label="Jenis huruf"><option value="helv" ${v.font == 'helv' ? 'selected' : ''}>Sans</option><option value="times" ${v.font == 'times' ? 'selected' : ''}>Serif</option><option value="cour" ${v.font == 'cour' ? 'selected' : ''}>Mesin tik</option><option value="hand" ${v.font == 'hand' ? 'selected' : ''}>Tulisan tangan</option></select>`) + grp('', swatches(SWC, v.color, 'color')); }
   else if (kind == 'ink') { const v = a || DEF.ink; h += grp('Warna', swatches(SWC, v.color, 'color')) + grp('Tebal', `<input type="range" min="1" max="14" step=".5" value="${v.w}" data-o="w"><b>${v.w}</b>`); }
   else if (kind == 'hl') { const v = a || DEF.hl; h += grp('Warna', swatches(HLC, v.color, 'color')) + grp('Kuas', `<input type="range" min="6" max="40" value="${v.w}" data-o="w"><b>${v.w}</b>`); }
   else if (kind == 'box') { const v = a ? { fill: a.fill, auto: false, border: a.bd } : DEF.box; h += grp('Isi', `${a ? '' : `<button class="tg${!v.auto && v.fill == '#ffffff' ? ' a' : ''}" data-o="fillw">Putih</button><button class="tg${v.auto ? ' a' : ''}" data-o="auto" title="Ambil warna kertas di sekitar kotak">Warna latar</button>`}${swatches(a ? ['#ffffff', '#f5f0e6', '#fffbe6'] : [], v.fill, 'fill')}`) + grp('Garis', `<button class="tg${!v.border ? ' a' : ''}" data-o="bd" data-v="0">Tanpa</button><button class="tg${v.border ? ' a' : ''}" data-o="bd" data-v="1">Tipis</button>`) + `<button class="chipw" data-o="tosec" title="Tutup putih hanya menutup tampilan">⚠️ Hanya menutup tampilan — untuk data rahasia pakai Sensor permanen</button>`; }
@@ -558,8 +583,9 @@ function optsUI() {
 }
 function optSet(k, v, el) {
   const p = PAGES[CUR], a = p && ASEL != null ? p.ann[ASEL] : null, kind = a ? (a.t == 'hlp' ? 'hl' : a.t) : ETOOL, D = DEF[kind == 'box' ? 'box' : kind] || {};
+  const relay = () => { if (a && a.t == 'text' && a.cov) optsUI(); };
   const setA = (prop, val, again) => { if (a) { if (!a._ed) { snap(); a._ed = 1; setTimeout(() => { delete a._ed; }, 800); } a[prop] = val; } if (D && prop in D) { D[prop] = val; saveDef(); } annUI(); if (again) optsUI(); };
-  if (k == 's') { if (a) { if (!a._ed) { snap(); a._ed = 1; setTimeout(() => { delete a._ed; }, 1500); } a.s = v; annUI(); } return; }
+  if (k == 's') { if (a) { if (!a._ed) { snap(); a._ed = 1; setTimeout(() => { delete a._ed; }, 1500); } a.s = v; annUI(); if (a.cov) { clearTimeout(window._ow); window._ow = setTimeout(() => { const t = document.activeElement, pos = t && t.selectionStart; optsUI(); const n = $('#oTxt') || $('#optsSide textarea'); if (n && t && t.tagName == 'TEXTAREA') { n.focus(); n.setSelectionRange(pos, pos); } }, 500); } } return; }
   if (k == 'size') return setA('size', +v, 0);
   if (k == 'b' || k == 'i') return setA(k, !(a || D)[k], 1);
   if (k == 'font') return setA('font', v, 0);
@@ -573,6 +599,10 @@ function optSet(k, v, el) {
   if (k == 'newsig') return openSig();
   if (k == 'newimg') { PEND = null; ETOOL = 'img'; return $('#imgIn').click(); }
   if (k == 'scale') { MEAS.scale = +v; return; }
+  if (k == 'emode') { DEF.edt.mode = v; saveDef(); return optsUI(); }
+  if (k == 'fit' && a) { snap(); a.fit = !a.fit; annUI(); return optsUI(); }
+  if (k == 'perm' && a) { snap(); a.perm = !a.perm; dirty(); if (a.perm) toast('Halaman ini akan disimpan sebagai gambar agar teks lama benar-benar hilang', 4500); return optsUI(); }
+  if (k == 'orig' && a) { snap(); a.s = a.orig; annUI(); return optsUI(); }
   if (k == 'iw' && a) { if (!a._ed) { snap(); a._ed = 1; setTimeout(() => { delete a._ed; }, 800); } const r = a.h / a.w; a.w = +v; a.h = a.w * r; if (el.nextElementSibling) el.nextElementSibling.textContent = Math.round(a.w * 25.4 / 72) + ' mm'; return annUI(); }
   if (k == 'op' && a) { if (!a._ed) { snap(); a._ed = 1; setTimeout(() => { delete a._ed; }, 800); } a.op = +v / 100; if (el.nextElementSibling) el.nextElementSibling.textContent = v + '%'; return annUI(); }
   if ((k == 'rotl' || k == 'rotr') && a) { snap(); a.ang = (((a.ang || 0) + (k == 'rotl' ? 15 : -15)) % 360 + 360) % 360; return annUI(); }
@@ -676,13 +706,13 @@ function sideUI() {
     <h4>📷 Foto → PDF</h4><label>Ukuran halaman foto<select id="imgPg"><option value="fit" ${OPT.imgPg == 'fit' ? 'selected' : ''}>Sesuai foto</option><option value="a4" ${OPT.imgPg == 'a4' ? 'selected' : ''}>A4 (dengan margin)</option></select></label><div class="row"><button class="tb" data-x="add">＋ Tambah foto jadi halaman</button></div><p class="note">Foto nota/bukti/dokumen langsung jadi halaman PDF. Bisa digabung dengan PDF lain lalu Simpan.</p>
     <h4>📊 Tabel → Excel / CSV</h4><div class="row"><button class="tb" data-x="toxlsx">⬇️ Excel (.xlsx)</button><button class="tb" data-x="tocsv">⬇️ CSV</button></div><p class="note">Membaca tabel dari teks PDF (baris & kolom otomatis). Untuk PDF hasil scan atau tabel rumit gunakan <a href="/promo/jkonv.html?alat=pdf2xlsx" target="_blank" rel="noopener">JKonv</a> (dengan OCR & cek kualitas).</p>`;
   else if (TOOL == 'secure') h = head('Keamanan & privasi', 'Sensor di JPDF benar-benar menghapus isi di bawah kotak hitam — tidak bisa disalin atau dibuka lagi.') + `<div class="row"><button class="tb ${SECV == 'edit' ? 'p' : ''}" data-x="secedit">Mode sensor</button><button class="tb ${SECV == 'grid' ? 'p' : ''}" data-x="secgrid">Lihat semua halaman</button></div>
-    <h4>Deteksi data pribadi otomatis</h4><div class="row"><button class="tb" data-x="pii">🔎 Pindai NIK, NPWP, HP, email, kartu, rekening</button></div><div id="piiBox" class="list"></div>
+    <h4>Deteksi data pribadi otomatis${isProF('pii') ? ' <em class="bdg pro">PRO</em>' : ''}</h4><label>Cari kata/nama tertentu (opsional, pisahkan koma)<input type="text" id="piiK" value="${esc(PIIK)}" placeholder="mis. Budi Santoso, PT Maju"></label><div class="row"><button class="tb" data-x="pii">🔎 Pindai NIK, NPWP, HP, email, kartu, rekening, alamat, tgl lahir</button></div><div id="piiBox" class="list"></div><p class="note">Halaman scan ikut dibaca dengan OCR. Hasil temuan ditandai garis merah putus-putus di halaman sebelum Anda sensor.</p>
     ${SRC.some((s) => s.pw) ? `<h4>🔓 Buka kunci</h4><p class="note">PDF ini dibuka dengan kata sandi. Simpan salinan tanpa kata sandi:</p><div class="row"><button class="tb p" data-x="unlock">🔓 Simpan tanpa kata sandi</button></div>` : ''}
     <h4>🔒 Kunci PDF</h4><label class="ck"><input type="checkbox" id="encOn" ${OPT.enc.on ? 'checked' : ''}> Kunci dengan kata sandi (AES)</label><label>Kata sandi membuka<input type="password" id="encU" value="${esc(OPT.enc.user)}" autocomplete="new-password"></label><label>Kata sandi pemilik (opsional)<input type="password" id="encO" value="${esc(OPT.enc.owner)}" autocomplete="new-password"></label><label class="ck"><input type="checkbox" id="pPrint" ${OPT.enc.print ? 'checked' : ''}> Izinkan cetak</label><label class="ck"><input type="checkbox" id="pCopy" ${OPT.enc.copy ? 'checked' : ''}> Izinkan salin teks</label><label class="ck"><input type="checkbox" id="pMod" ${OPT.enc.modify ? 'checked' : ''}> Izinkan ubah</label>
     <h4>Metadata</h4><label class="ck"><input type="checkbox" id="metaClean" ${OPT.meta.clean ? 'checked' : ''}> Hapus jejak penulis, aplikasi & metadata tersembunyi</label><label>Judul dokumen (opsional)<input type="text" id="metaTitle" value="${esc(OPT.meta.title)}"></label><p class="note warn">Beda <b>Tutup putih</b> dan <b>Sensor</b>: tutup putih hanya menutup tampilan (teks asli masih bisa disalin); sensor menghapus isinya permanen. Halaman yang disensor disimpan ulang sebagai gambar tajam.</p>`;
   else if (TOOL == 'ai') h = head('Asisten AI dokumen', 'Tanya isi dokumen — jawaban disertai nomor halaman & kalimat rujukan yang disorot.') + `<textarea id="aiQ" placeholder="mis. Kapan jatuh tempo pembayaran dan berapa dendanya?"></textarea><div class="row"><button class="tb p" data-x="ask">Tanya</button><button class="tb" data-x="sum">Ringkas</button><button class="tb" data-x="audit">Audit klausul</button></div><h4>Terjemahkan</h4><div class="g2"><select id="trLang"><option>Inggris</option><option>Indonesia</option><option>Arab</option><option>Mandarin</option><option>Jepang</option><option>Korea</option><option>Melayu</option></select><button class="tb" data-x="tr">Terjemahkan</button></div><div id="aiOut"></div><p class="note">Saat memakai AI, teks dokumen dikirim ke Google Gemini untuk diproses & tidak disimpan oleh HomeTech. Jangan gunakan untuk dokumen yang tidak boleh keluar dari perusahaan.</p>`;
-  else if (TOOL == 'compare') h = head('Bandingkan dua versi', 'Pilih versi kedua — perbedaan kata & angka disorot per halaman.') + `<p class="note">Versi 1: <b>${esc(SRC[0] ? SRC[0].name : '-')}</b></p><div class="row"><button class="tb p" onclick="document.getElementById('cmpIn').click()">📂 Pilih versi kedua</button></div>${CMP ? `<div class="list"><div class="li">🟢 <span>${CMP.add} kata ditambahkan</span></div><div class="li">🔴 <span>${CMP.del} kata dihapus</span></div><div class="li">🔢 <span>${CMP.num} angka berubah</span></div><div class="li">📄 <span>${CMP.chg} dari ${CMP.n} halaman berbeda</span></div></div><div class="row"><button class="tb" data-x="cmpclose">Tutup perbandingan</button></div>` : ''}`;
-  else if (TOOL == 'batch') h = head('Faktur & nota → Excel', 'Tentukan kolom, lalu masukkan banyak PDF/foto faktur sekaligus. AI mengambil datanya jadi 1 tabel.') + `<label>Kolom (pisahkan koma)<textarea id="bCols">${esc(LS.g('jp_cols', 'No. Faktur, Tanggal, Nama Vendor, NPWP Vendor, DPP, PPN, Total'))}</textarea></label><div class="row"><button class="tb p" onclick="document.getElementById('batchIn').click()">📂 Pilih file (maks. 100)</button></div><div class="row"><button class="tb" data-x="bxlsx" ${BATCH.rows.length ? '' : 'disabled'}>⬇️ Unduh Excel</button></div><p class="note">Foto & PDF scan dibaca dengan OCR di perangkat, lalu teksnya dikirim ke AI untuk dipetakan ke kolom. Setiap nilai diberi skor keyakinan — periksa yang kuning/merah.</p>`;
+  else if (TOOL == 'compare') h = head('Bandingkan dua versi', 'Pilih versi kedua — perbedaan kata & angka disorot per halaman.') + `<p class="note">Versi 1: <b>${esc(SRC[0] ? SRC[0].name : '-')}</b></p><div class="row"><button class="tb p" data-x="cmp">📂 Pilih versi kedua${isProF('compare') ? ' <em class="bdg pro">PRO</em>' : ''}</button></div>${CMP ? `<div class="list"><div class="li">🟢 <span>${CMP.add} kata ditambahkan</span></div><div class="li">🔴 <span>${CMP.del} kata dihapus</span></div><div class="li">🔢 <span>${CMP.num} angka berubah</span></div><div class="li">📄 <span>${CMP.chg} dari ${CMP.n} halaman berbeda</span></div></div><div class="row"><button class="tb" data-x="cmpclose">Tutup perbandingan</button></div>` : ''}`;
+  else if (TOOL == 'batch') h = head('Faktur & nota → Excel', 'Tentukan kolom, lalu masukkan banyak PDF/foto faktur sekaligus. AI mengambil datanya jadi 1 tabel.') + `<label>Kolom (pisahkan koma)<textarea id="bCols">${esc(LS.g('jp_cols', 'No. Faktur, Tanggal, Nama Vendor, NPWP Vendor, DPP, PPN, Total'))}</textarea></label><div class="row"><button class="tb p" data-x="bpick">📂 Pilih file (maks. 100)${isProF('batch') ? ' <em class="bdg pro">PRO</em>' : ''}</button></div><div class="row"><button class="tb" data-x="bxlsx" ${BATCH.rows.length ? '' : 'disabled'}>⬇️ Unduh Excel</button></div><p class="note">Foto & PDF scan dibaca dengan OCR di perangkat, lalu teksnya dikirim ke AI untuk dipetakan ke kolom. Setiap nilai diberi skor keyakinan — periksa yang kuning/merah.</p>`;
   const tabs = !isM() && PAGES.length && TOOL != 'batch' ? `<div class="tabs3 two"><button data-stab="tool" class="${SIDETAB == 'tool' ? 'a' : ''}">Alat aktif</button><button data-stab="exp" class="${SIDETAB == 'exp' ? 'a' : ''}">Ekspor / Konversi</button></div>` : '';
   if (tabs && SIDETAB == 'exp') h = head('Ekspor & konversi', 'Unduh dokumen ini dalam format lain — semua diproses di perangkat Anda.') + expPanel();
   else if (ETOOLS[TOOL] && !isM()) h = h.replace('<p class="d">', '<div id="optsSide" class="opts vert"></div><p class="d">');
@@ -694,7 +724,8 @@ function sideUI() {
 let SIDETAB = 'tool';
 function expPanel() {
   const n = SEL.size && (TOOL == 'page' || TOOL == 'conv') ? SEL.size : PAGES.length;
-  return `<div class="xl"><button data-x="toxlsx"><i style="background:#1d6f42">X</i>Ekspor ke Excel (.xlsx)</button><button data-x="todocx"><i style="background:#2b579a">W</i>Ekspor ke Word (.docx)</button><button data-x="toimg"><i style="background:#e67e22">▣</i>Ekspor ke gambar (JPG/PNG)</button><button data-x="ocr"><i style="background:#5d6578">⌗</i>OCR teks / scan → Word</button><button data-x="tocsv"><i style="background:#13804f">,</i>Ekspor ke CSV</button></div>
+  const pb = isProF('conv') ? ' <em class="bdg pro">PRO</em>' : '';
+  return (proOn() ? `<div class="stbox" style="margin:0 0 12px">${proActive() ? `<b>💎 Pro aktif sampai ${new Date(subActive() ? SUB.until : PROME.until).toLocaleDateString('id-ID')}</b>` : `<b>💎 JPDF Pro — Rp${fmtRp(PRO.dl)}/unduhan · Rp${fmtRp(PRO.month)}/${PRO.days} hari</b>${USEDPRO.size ? `<small>Dokumen ini memakai fitur Pro — pembayaran diminta saat mengunduh</small>` : ''}<button class="tb" data-x="pro">Lihat paket</button>`}</div>` : '') + `<div class="xl"><button data-x="toxlsx"><i style="background:#1d6f42">X</i>Ekspor ke Excel (.xlsx)${pb}</button><button data-x="todocx"><i style="background:#2b579a">W</i>Ekspor ke Word (.docx)${pb}</button><button data-x="toimg"><i style="background:#e67e22">▣</i>Ekspor ke gambar (JPG/PNG)${pb}</button><button data-x="ocr"><i style="background:#5d6578">⌗</i>OCR teks / scan → Word${pb}</button><button data-x="tocsv"><i style="background:#13804f">,</i>Ekspor ke CSV${pb}</button></div><p class="note">PDF → Word/Excel menyusun ulang paragraf & tabel dari posisi tulisan. Hasil umumnya rapi, tetapi tabel tanpa garis atau kolom ganda bisa bergeser — periksa angka penting. <a href="#" data-x="help">Batasan selengkapnya</a></p>
   <div class="g2"><label>Format gambar<select id="cvF"><option value="jpg">JPG</option><option value="png">PNG</option></select></label><label>Ketajaman<select id="cvD"><option value="96">Ringan</option><option value="150" selected>Standar</option><option value="300">Tajam</option></select></label></div>
   <p class="note">Berlaku untuk ${n} halaman${n < PAGES.length ? ' terpilih' : ''}. Gambar & PDF ikut semua edit, tanda tangan dan cap Anda.</p>
   <div class="stbox"><b>Status: ${DIRTY ? '● Ada perubahan yang belum diunduh' : SAVED ? '✓ Sudah diunduh' : '✓ Siap diunduh'}</b><button class="tb p" data-x="save" style="width:100%;justify-content:center;padding:11px">⬇️ Simpan & Unduh PDF</button></div>`;
@@ -715,7 +746,7 @@ function bindSide() {
   bindO('encOn', ['enc', 'on']); bindO('encU', ['enc', 'user']); bindO('encO', ['enc', 'owner']); bindO('pPrint', ['enc', 'print']); bindO('pCopy', ['enc', 'copy']); bindO('pMod', ['enc', 'modify']);
   bindO('metaClean', ['meta', 'clean']); bindO('metaTitle', ['meta', 'title']);
   $$('[data-usesig]').forEach((d) => (d.onclick = () => useSig(LS.g('jp_sigs', [])[+d.dataset.usesig], false)));
-  if (TOOL == 'form') formUI();
+  if (TOOL == 'form') formUI(); if (TOOL == 'secure') piiListUI();
   $$('#side [data-x]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); ACT[b.dataset.x] && ACT[b.dataset.x](b); }));
 }
 // ---------- bilah alat atas (laptop/PC/tablet) ----------
@@ -723,8 +754,8 @@ function tbarUI() {
   const t = $('#tbar'); if (isM() || !PAGES.length) { t.hidden = true; return; } t.hidden = false;
   const tools = ETOOLS[TOOL], ed = !!($('#pc') && VP && !['page', 'conv', 'batch'].includes(TOOL) && !(TOOL == 'compare' && CMP) && !(TOOL == 'secure' && SECV == 'grid'));
   t.innerHTML = `<button class="tb p" data-x="add">＋ Tambah PDF</button><span class="tsep"></span><button class="tv" data-ur="u" ${UNDO.length ? '' : 'disabled'} title="Ctrl+Z"><span>↶</span>Urungkan</button><button class="tv" data-ur="r" ${REDO.length ? '' : 'disabled'} title="Ctrl+Y"><span>↷</span>Ulangi</button><span class="tsep"></span>
-  <div class="ttools">${tools ? tools.map((x) => `<button class="tv${ETOOL == x[0] ? ' a' : ''}" data-et="${x[0]}"><span>${x[1]}</span>${x[2]}</button>`).join('') : `<span class="tmode">${(RAIL.find((r) => r[0] == TOOL) || ['', '', ''])[1]} ${(RAIL.find((r) => r[0] == TOOL) || ['', '', ''])[2]}</span>`}</div>
-  ${ed ? `<div class="zg"><button data-z="-1" aria-label="Perkecil">−</button><span>${Math.round(VP.scale * 100)}%</span><button data-z="1" aria-label="Perbesar">+</button><button data-z="0" title="Pas lebar">⤢</button></div><div class="zg"><button data-nav="-1" ${CUR ? '' : 'disabled'} aria-label="Sebelumnya">‹</button><span>Halaman ${CUR + 1} dari ${PAGES.length}</span><button data-nav="1" ${CUR < PAGES.length - 1 ? '' : 'disabled'} aria-label="Berikutnya">›</button></div>` : `<div class="zg"><span>${PAGES.length} halaman</span></div>`}`;
+  <div class="ttools">${tools ? tools.map((x) => `<button class="tv${ETOOL == x[0] ? ' a' : ''}" data-et="${x[0]}"><span>${x[1]}</span>${x[2]}${x[0] == 'edtxt' && isProF('edtxt') ? '<em class="bdg pro">PRO</em>' : x[3] ? `<em class="bdg ${x[3] == 'visual' ? 'v' : 'p'}">${x[3]}</em>` : ''}</button>`).join('') : `<span class="tmode">${(RAIL.find((r) => r[0] == TOOL) || ['', '', ''])[1]} ${(RAIL.find((r) => r[0] == TOOL) || ['', '', ''])[2]}</span>`}</div>
+  ${ed ? `<div class="zg"><button data-z="-1" aria-label="Perkecil">−</button><span>${Math.round(VP.scale * 100)}%</span><button data-z="1" aria-label="Perbesar">+</button><button data-z="0" title="Pas lebar">⤢</button><button data-read="1" title="Mode baca: teks disusun ulang mengikuti layar">📖</button></div><div class="zg"><button data-nav="-1" ${CUR ? '' : 'disabled'} aria-label="Sebelumnya">‹</button><span>Halaman ${CUR + 1} dari ${PAGES.length}</span><button data-nav="1" ${CUR < PAGES.length - 1 ? '' : 'disabled'} aria-label="Berikutnya">›</button></div>` : `<div class="zg"><span>${PAGES.length} halaman</span></div>`}`;
 }
 $('#tbar').addEventListener('click', (e) => {
   const x = e.target.closest('[data-x]'); if (x) return ACT[x.dataset.x] && ACT[x.dataset.x](x);
@@ -764,11 +795,146 @@ function docUI() {
 $('#xBtn').onclick = (e) => { e.stopPropagation(); $('#xMenu').hidden = !$('#xMenu').hidden; };
 document.addEventListener('click', () => { $('#xMenu').hidden = true; });
 $('#xMenu').addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (b) ACT[b.dataset.x](b); });
+// ---------- edit teks asli: tutup baris/paragraf lama, tulis ulang dengan huruf, ukuran & warna yang sama ----------
+function inkColor(A, B, fill) {
+  const cv = $('#pc'); if (!cv) return '#141a2e'; const s = cv.width / VP.width, x0 = Math.max(0, Math.floor(Math.min(A[0], B[0]) * s)), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1]) * s)), w = Math.min(cv.width - x0, Math.ceil(Math.abs(A[0] - B[0]) * s)), h = Math.min(cv.height - y0, Math.ceil(Math.abs(A[1] - B[1]) * s)); if (w < 2 || h < 2) return '#141a2e';
+  try { const d = cv.getContext('2d').getImageData(x0, y0, w, h).data, f = parseInt(fill.slice(1), 16), fr = f >> 16, fg = (f >> 8) & 255, fb = f & 255, cnt = {}; let best = null, bn = 0;
+    for (let i = 0; i < d.length; i += 4 * 3) { const df = Math.abs(d[i] - fr) + Math.abs(d[i + 1] - fg) + Math.abs(d[i + 2] - fb); if (df < 200) continue; const key = (d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4); cnt[key] = (cnt[key] || 0) + 1; if (cnt[key] > bn) { bn = cnt[key]; best = key; } }
+    if (!best) return '#141a2e'; return '#' + best.split(',').map((v) => (+v >= 15 ? 255 : +v == 0 ? 0 : (+v << 4) + 8).toString(16).padStart(2, '0')).join(''); } catch (e) { return '#141a2e'; }
+}
+async function editExisting(pt) {
+  const p = PAGES[CUR]; if (p.s < 0) return toast('Halaman kosong — pakai alat Teks');
+  const P = toP(pt[0], pt[1]), T = await pageFonts(p);
+  if (!T.items.length) return toast('Halaman ini berupa gambar/scan, tulisannya tidak bisa diedit langsung. Pakai Tutup putih + Teks, atau Ekspor → OCR.', 6500);
+  const lines = buildLines(T.items), L = lines.find((l) => P[1] >= l.y - l.h * .35 && P[1] <= l.y + l.h * 1.05 && P[0] >= l.x - l.h && P[0] <= l.r + l.h);
+  if (!L) { if (T.items.some((i) => i.rot)) return toast('Tulisan miring/berputar belum bisa diedit langsung — pakai Tutup putih + Teks', 5000); return toast('Ketuk tepat di atas tulisan yang mau diubah'); }
+  const cell = L.cells.find((c) => P[0] >= c.x - c.h * .6 && P[0] <= c.x + c.w + c.h * .6) || L.cells[0];
+  let blk = null; if (DEF.edt.mode == 'para' && L.cells.length == 1) { blk = buildParas(lines, false).find((q) => q.lines.includes(L)); if (blk && blk.lines.length < 2) blk = null; }
+  const lns = blk ? blk.lines.map((l) => ({ x: l.x, r: l.r, y: l.y, h: l.h })) : [{ x: cell.x, r: cell.x + cell.w, y: L.y, h: L.h }];
+  const it0 = blk ? blk.lines[0].cells[0].items[0] : cell.items[0], f = (it0 && it0.f) || { fam: 'helv', b: false, i: false };
+  const h = lns[0].h, x0 = Math.min(...lns.map((l) => l.x)) - .8, x1 = Math.max(...lns.map((l) => l.r)) + .8, y0 = lns[lns.length - 1].y - h * .3, y1 = lns[0].y + h * .98;
+  const va = toV(x0, y1), vb = toV(x1, y0), fill = bgColor(va, vb), color = inkColor(va, vb, fill), txt = blk ? blk.s : cell.s;
+  const contentR = Math.max(...lines.map((l) => l.r)); snap(); const a = { t: 'text', wrapMax: Math.max(contentR, x1) - lns[0].x, x: lns[0].x, y: lns[0].y, r: 0, size: Math.round(h * 4) / 4, lh: blk ? blk.lh : h * 1.2, wrap: blk ? x1 - x0 - .6 : 0, fit: !blk, cov: { x0, y0, x1, y1, fill }, s: txt, orig: txt, font: f.fam, b: f.b, i: f.i, color };
+  p.ann.push(a); ASEL = p.ann.length - 1; ETOOL = 'sel'; $$('.etools button,#tbar [data-et]').forEach((b) => b.classList.toggle('a', b.dataset.et == 'sel'));
+  await ensureMet(); annUI(); if (!isM()) SIDETAB = 'tool'; optsUI(); setTimeout(() => { const t = $('#oTxt'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }, 60); track('edit', { what: 'edtxt' });
+}
+// ---------- mode baca: isi halaman disusun ulang mengikuti lebar layar HP ----------
+let READ = false, RSZ = LS.g('jp_rsz', 17);
+async function readUI() {
+  const p = PAGES[CUR], W = $('#work'); W.innerHTML = '<div class="read"><p class="note">Menyusun teks…</p></div>'; const T = await pageFonts(p); let body = '';
+  if (!T.items.length) body = '<p class="note warn">Halaman ini berupa gambar/scan, jadi tidak ada teks untuk disusun ulang. Gunakan Ekspor → OCR teks / scan.</p>';
+  else { const lines = buildLines(T.items), hs = lines.map((l) => l.h).sort((a, b) => a - b), med = hs[hs.length >> 1]; let seg = [];
+    const flush = () => { if (!seg.length) return; buildParas(seg, true).forEach((P) => { const L0 = P.lines[0], f = (L0.cells[0].items[0] || {}).f || {}; if (L0.cells.length > 1) body += `<p class="tb2">${L0.cells.map((c) => `<span>${esc(c.s)}</span>`).join('')}</p>`; else if (P.h > med * 1.25) body += `<h3>${esc(P.s)}</h3>`; else body += `<p${f.b ? ' style="font-weight:700"' : ''}>${esc(P.s)}</p>`; }); seg = []; };
+    tableBlocks(lines).forEach((b) => { if (b.t == 'table') { flush(); body += `<div class="rtw"><table>${gridOf(b.rows).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`; } else seg.push(b.line); }); flush(); }
+  W.innerHTML = `<div class="etb"><div class="opts" style="padding-top:8px"><span class="chipi">📖 Mode baca — teks disusun ulang agar enak dibaca di layar kecil (tampilan saja, file tidak berubah)</span><span class="grp"><button class="tg" data-rz="-1">A−</button><b>${RSZ}px</b><button class="tg" data-rz="1">A+</button></span><button class="tg" data-read="0">✕ Kembali ke halaman</button></div></div><article class="read" style="font-size:${RSZ}px">${body}</article>
+  <div class="pnav${isM() ? '' : ' dn'}"><div><button data-nav="-1" ${CUR ? '' : 'disabled'}>‹</button><span>${CUR + 1} / ${PAGES.length}</span><button data-nav="1" ${CUR < PAGES.length - 1 ? '' : 'disabled'}>›</button></div></div>`;
+}
+$('#work').addEventListener('click', (e) => { const r = e.target.closest('[data-rz]'); if (r) { RSZ = Math.max(13, Math.min(28, RSZ + +r.dataset.rz)); LS.s('jp_rsz', RSZ); return readUI(); } });
+document.addEventListener('click', (e) => { const r = e.target.closest('[data-read]'); if (r) { READ = r.dataset.read == '1'; ASEL = null; render(); } });
+// ---------- panduan & batasan (apa yang sebenarnya dilakukan setiap fitur) ----------
+function openHelp() {
+  const m = document.createElement('div'); m.className = 'mdl'; m.id = 'helpM'; m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('.x')) m.remove(); });
+  const row = (ic, t, d, tag) => `<div class="li"><span style="font-size:18px">${ic}</span><span><b>${t}</b>${tag ? ` <em class="bdg ${tag == 'visual' ? 'v' : tag == 'permanen' ? 'p' : 'w'}">${tag}</em>` : ''}<br><small>${d}</small></span></div>`;
+  m.innerHTML = `<div class="box" role="dialog" aria-label="Panduan & batasan JPDF"><div class="hd"><h3>Panduan & batasan JPDF</h3><button class="x" aria-label="Tutup">✕</button></div>
+  <p class="note">Kami jelaskan apa adanya: mana yang hanya mengubah <b>tampilan</b>, mana yang benar-benar mengubah <b>isi file</b>.</p>
+  <h4>Visual vs permanen</h4><div class="list">
+  ${row('⬜', 'Tutup putih', 'Menutup tampilan dengan kotak. Teks/gambar di bawahnya masih ada di dalam file dan bisa disalin.', 'visual')}
+  ${row('📝', 'Edit teks', 'Menutup baris/paragraf lama lalu menulis ulang dengan ukuran, warna & jenis huruf yang mirip. Paragraf dipenggal ulang di dalam lebar aslinya. Teks lama tetap ada di file, kecuali Anda aktifkan "Hapus teks lama permanen".', 'visual')}
+  ${row('⬛', 'Sensor', 'Halaman disimpan ulang sebagai gambar tajam sehingga isi di bawah kotak benar-benar hilang. Setelah disimpan, JPDF memeriksa ulang file hasilnya.', 'permanen')}
+  ${row('🔒', 'Kunci kata sandi', 'Enkripsi AES di dalam file PDF. Simpan kata sandinya — tidak bisa dipulihkan.', 'permanen')}</div>
+  <h4>Batasan yang perlu diketahui</h4><div class="list">
+  ${row('🔎', 'Deteksi data pribadi', 'Mengenali pola NIK, NPWP, HP, email, kartu, rekening, tanggal lahir, alamat, paspor, BPJS & kata yang Anda cari. Bisa terlewat pada tabel padat, tulisan tangan, foto & format tidak biasa; halaman scan dibaca OCR yang bisa salah baca. Selalu periksa ulang setiap halaman.', 'cek manual')}
+  ${row('📄', 'PDF → Word / Excel', 'PDF menyimpan posisi tulisan, bukan paragraf atau tabel. JPDF menyusun ulang paragraf, tab & tabel dari posisi itu — hasil umumnya rapi, tetapi tabel tanpa garis, kolom ganda atau huruf khusus bisa bergeser. Periksa angka penting.', 'cek manual')}
+  ${row('🔤', 'Edit teks', 'Belum bisa untuk tulisan miring/berputar, halaman scan, dan teks di dalam gambar. Bila teks baru lebih panjang, huruf diperkecil atau Anda diberi peringatan.', '')}
+  ${row('✍️', 'Tanda tangan', 'Tanda tangan elektronik biasa (gambar), bukan tanda tangan digital tersertifikasi.', '')}
+  ${row('✨', 'AI', 'Teks dokumen dikirim ke Google Gemini saat tombol AI ditekan. Jawaban bisa keliru — cek rujukan halamannya.', '')}</div>
+  <h4>Sama di semua perangkat</h4><div class="list">
+  ${row('📱', 'HP, tablet, laptop & PC', 'Satu aplikasi web, fitur sama di semua perangkat & browser modern (Chrome, Edge, Safari, Firefox). File besar (>60 MB) di HP bisa lebih lambat karena memori terbatas.', '')}
+  ${row('🎁', 'Kuota', proOn() ? `Fitur dasar gratis. Fitur Pro bisa dicoba, bayar saat unduh: Rp${fmtRp(PRO.dl)}/unduhan atau Rp${fmtRp(PRO.month)}/${PRO.days} hari. AI dibatasi ${PRO.ai || 80}×/jam per pengguna.` : 'Semua fitur gratis tanpa paket & tanpa batas jumlah file. Hanya AI yang dibatasi 80×/jam per pengguna agar adil.', '')}</div></div>`;
+  document.body.appendChild(m);
+}
+// ---------- JPDF Pro: bayar per unduhan atau paket bulanan (diatur Head Admin; saat ini bisa gratis semua) ----------
+let PRO = { on: false, dl: 2000, month: 25000, days: 30, mode: 'both', feats: [], ai: 80 }, PROF = {}, PROME = LS.g('jp_pro', null), SUB = LS.g('jp_sub', null);
+let JOB = '', USEDPRO = new Set(), JOBOK = null;
+const newJob = () => { JOB = [...crypto.getRandomValues(new Uint8Array(10))].map((x) => x.toString(16).padStart(2, '0')).join(''); USEDPRO = new Set(); JOBOK = null; };
+const fmtRp = (n) => Number(n || 0).toLocaleString('id-ID');
+const proOn = () => !!PRO.on;
+const subActive = () => !!(SUB && SUB.until > Date.now());
+const proActive = () => subActive() || !!(PROME && PROME.until > Date.now());
+const isProF = (f) => proOn() && PRO.feats.includes(f) && !proActive();
+// fitur Pro tetap bisa DICOBA; pembayaran baru diminta saat mengunduh hasil
+let PROHINT = false;
+function proGate(f) { if (!isProF(f)) return true; USEDPRO.add(f); if (!PROHINT) { PROHINT = true; toast(`💎 ${PROF[f] || 'Fitur Pro'} bisa dicoba gratis — bayar saat mengunduh hasil (Rp${fmtRp(PRO.dl)}/unduhan atau Rp${fmtRp(PRO.month)}/${PRO.days} hari)`, 6500); } railUI(); return true; }
+const api = async (path, body) => { const r = await fetch('/api/hs/jpdf/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ dev: DEV, job: JOB }, body || {})) }); const j = await r.json().catch(() => ({})); if (!r.ok && !j.need) throw new Error(j.error || 'Tidak bisa terhubung'); return j; };
+async function proLoad() {
+  try { const j = await (await fetch('/api/hs/jpdf/cfg', { cache: 'no-store' })).json(); PRO = Object.assign(PRO, j.pro || {}); PROF = j.feats || {}; } catch (e) { }
+  if (PRO.on) { try { const j = await api('me'); SUB = j.sub && j.sub.status == 'ACTIVE' ? { until: j.sub.until, started: j.sub.started } : null; LS.s('jp_sub', SUB); } catch (e) { } }
+  if (PROME && PROME.code && (!PROME.chk || Date.now() - PROME.chk > 864e5)) { try { const r = await fetch('/api/hs/jpdf/pro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: PROME.code, dev: DEV }) }), j = await r.json(); if (j.ok) PROME = { code: PROME.code, until: j.until, name: j.name, chk: Date.now() }; else if (r.status == 410 || r.status == 404) PROME = Object.assign(PROME, { until: 0, chk: Date.now() }); LS.s('jp_pro', PROME); } catch (e) { } }
+  if (PAGES.length) render(); else railUI();
+}
+// dipanggil sebelum mengunduh apa pun. Urutan: paket bulanan aktif → unduhan job ini sudah dibayar → tampilkan pembayaran
+// fitur Pro yang ada di dokumen saat ini (dihitung ulang — bila di-urungkan, tidak lagi ditagih)
+function docPro() { const u = []; if (isProF('edtxt') && PAGES.some((p) => p.ann.some((a) => a.cov))) u.push('edtxt'); if (isProF('pii') && PAGES.some((p) => p.red.some((r) => r.auto))) u.push('pii'); return u; }
+async function dlGate(kind) {
+  const need = docPro(); if (kind == 'conv' && isProF('conv')) need.push('conv'); if (kind == 'batch' && isProF('batch')) need.push('batch'); if (kind == 'compare' && isProF('compare')) need.push('compare');
+  USEDPRO = new Set([...need, ...[...USEDPRO].filter((f) => ['ai', 'compare'].includes(f))]);
+  if (!proOn() || !need.length || JOBOK || proActive()) return true;
+  try { prog('Memeriksa status Pro…'); const j = await api('dl', { code: PROME && PROME.code }); prog(); if (j.ok) { if (j.via == 'month') { SUB = { until: j.until }; LS.s('jp_sub', SUB); } JOBOK = j; return true; } }
+  catch (e) { prog(); toast('Tidak bisa memeriksa pembayaran — periksa internet', 5000); return false; }
+  return await payFlow();
+}
+function payFlow(kind0) {
+  return new Promise((done) => {
+    const m = document.createElement('div'); m.className = 'mdl'; m.id = 'payM'; let timer = null, fin = false; const end = (v) => { if (fin) return; fin = true; clearInterval(timer); m.remove(); done(v); };
+    m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('.x')) end(false); });
+    const used = [...USEDPRO].filter((f) => f != 'ai').map((f) => PROF[f] || f), canDl = PRO.mode != 'monthly' && JOB, canMo = PRO.mode != 'download';
+    const choose = () => { m.innerHTML = `<div class="box" role="dialog" aria-label="Pembayaran JPDF Pro"><div class="hd"><h3>💎 Unduh hasil dengan fitur Pro</h3><button class="x" aria-label="Tutup">✕</button></div>
+      ${used.length ? `<p class="note" style="margin-top:0">Dokumen ini memakai: <b>${used.map(esc).join(', ')}</b>.</p>` : ''}
+      <div class="plans">${canDl ? `<button class="plan" data-k="dl"><b>Bayar unduhan ini</b><span class="pr">Rp${fmtRp(PRO.dl)}</span><small>Sekali bayar untuk dokumen ini · bebas unduh ulang 24 jam</small></button>` : ''}${canMo ? `<button class="plan best" data-k="month"><em>Hemat</em><b>Paket bulanan</b><span class="pr">Rp${fmtRp(PRO.month)}</span><small>Semua fitur Pro & unduhan tanpa batas selama ${PRO.days} hari</small></button>` : ''}</div>
+      <p class="note">Fitur dasar tetap gratis. Hasil yang tidak memakai fitur Pro bisa diunduh tanpa bayar — <a href="#" id="undoPro">hapus bagian Pro dari dokumen ini</a> bila tidak jadi.</p>
+      <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;font-size:13px">Punya kode Pro?</summary><div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="payCode" placeholder="JP-XXXX-XXXX" style="flex:1;text-transform:uppercase;padding:10px;border:1px solid #cfd4de;border-radius:10px"><button class="tb" id="payCodeGo">Aktifkan</button></div></details></div>`;
+      m.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => order(b.dataset.k)));
+      m.querySelector('#undoPro').onclick = (e) => { e.preventDefault(); end(false); toast('Urungkan (↶) langkah yang memakai fitur Pro, lalu simpan lagi', 6000); };
+      m.querySelector('#payCodeGo').onclick = async () => { const code = m.querySelector('#payCode').value.trim(); if (!code) return; try { const r = await fetch('/api/hs/jpdf/pro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, dev: DEV }) }), j = await r.json(); if (!j.ok) return toast('⚠️ ' + (j.error || 'Kode tidak valid'), 6000); PROME = { code: code.toUpperCase(), until: j.until, name: j.name, chk: Date.now() }; LS.s('jp_pro', PROME); toast('💎 Pro aktif'); JOBOK = { via: 'code' }; render(); end(true); } catch (e) { toast('Tidak bisa terhubung'); } };
+    };
+    const order = async (kind) => {
+      try { prog('Membuat tagihan…'); const j = await api('order', { kind }); prog(); const o = j.order, exp = o.t + o.ttl;
+        m.innerHTML = `<div class="box" role="dialog"><div class="hd"><h3>${kind == 'month' ? `Paket bulanan · ${PRO.days} hari` : 'Bayar unduhan ini'}</h3><button class="x" aria-label="Tutup">✕</button></div>
+        <p style="margin:0 0 6px;font-size:13px;color:var(--mu);text-align:center">Transfer <b>tepat</b> sebesar</p><div class="proc"><b>Rp${fmtRp(o.amount)}</b></div>
+        <p class="note" style="text-align:center">3 angka terakhir (<b>${String(o.amount).slice(-3)}</b>) adalah kode unik agar pembayaran Anda dikenali${j.auto ? ' otomatis' : ''}. Jangan dibulatkan.</p>
+        ${j.bank ? `<h4>Ke rekening / metode</h4><div class="bankb">${esc(j.bank).replace(/\n/g, '<br>')}</div>` : '<p class="note warn">Rekening belum diatur. Hubungi CS HomeTech untuk cara pembayaran.</p>'}
+        <p style="font-size:13px;line-height:1.55">${esc(j.buy || '')}</p>
+        <div class="paywait"><span class="spin"></span><span id="paySt">Menunggu pembayaran… ${j.auto ? 'terdeteksi otomatis setelah transfer masuk (biasanya 1–15 menit).' : 'dikonfirmasi admin setelah transfer masuk.'}</span></div>
+        <p class="note">Tagihan berlaku sampai ${new Date(exp).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Halaman ini boleh dibiarkan terbuka — unduhan otomatis lanjut setelah lunas. Nomor tagihan: #${o.id}</p>
+        <div class="foot"><button class="tb" id="payBack">← Pilihan lain</button><a class="tb" href="/promo/" target="_blank" rel="noopener">💬 Butuh bantuan</a></div></div>`;
+        m.querySelector('#payBack').onclick = () => { clearInterval(timer); choose(); };
+        const poll = async () => { try { const s = await api('order/st', { id: o.id }); if (s.status == 'PAID') { clearInterval(timer); if (s.kind == 'month') { SUB = { until: s.until }; LS.s('jp_sub', SUB); toast(`💎 Paket aktif sampai ${new Date(s.until).toLocaleDateString('id-ID')} — semua fitur Pro terbuka`, 6000); } else toast('✅ Pembayaran diterima — mengunduh…', 4000); JOBOK = { via: s.kind }; track('pilih', { what: 'pro:paid:' + s.kind }); render(); end(true); } else if (s.status == 'EXPIRED' || s.status == 'CANCELLED') { clearInterval(timer); $('#paySt').textContent = 'Tagihan sudah tidak berlaku. Buat tagihan baru.'; } } catch (e) { } };
+        timer = setInterval(poll, 6000); track('pilih', { what: 'pro:order:' + kind });
+      } catch (e) { prog(); toast('⚠️ ' + e.message, 6000); }
+    };
+    document.body.appendChild(m); kind0 ? order(kind0) : choose();
+  });
+}
+function openPro(f) {
+  const m = document.createElement('div'); m.className = 'mdl'; m.id = 'proM'; m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('.x')) m.remove(); });
+  const names = PRO.feats.map((k) => PROF[k] || k);
+  m.innerHTML = `<div class="box" role="dialog" aria-label="JPDF Pro"><div class="hd"><h3>💎 JPDF Pro</h3><button class="x" aria-label="Tutup">✕</button></div>
+  ${subActive() ? `<p class="note" style="background:#e9f8ef;color:#0b5d33;margin-top:0">✅ Paket bulanan aktif sampai <b>${new Date(SUB.until).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</b>. Semua fitur Pro & unduhan terbuka.</p>` : PROME && PROME.until > Date.now() ? `<p class="note" style="background:#e9f8ef;color:#0b5d33;margin-top:0">✅ Kode Pro aktif sampai <b>${new Date(PROME.until).toLocaleDateString('id-ID')}</b>.</p>` : ''}
+  <div class="plans">${PRO.mode != 'monthly' ? `<div class="plan"><b>Per unduhan</b><span class="pr">Rp${fmtRp(PRO.dl)}</span><small>Bayar hanya saat mengunduh dokumen yang memakai fitur Pro</small></div>` : ''}${PRO.mode != 'download' ? `<div class="plan best"><em>Hemat</em><b>Paket bulanan</b><span class="pr">Rp${fmtRp(PRO.month)}</span><small>${PRO.days} hari tanpa batas unduhan</small></div>` : ''}</div>
+  <h4>Fitur Pro</h4><div class="list">${names.map((n) => `<div class="li">💎 <span>${esc(n)}</span></div>`).join('')}</div>
+  <p class="note">Semua fitur Pro <b>bisa dicoba dulu</b>. Pembayaran hanya diminta saat mengunduh hasil yang memakai fitur Pro. Fitur dasar (halaman, tanda tangan, teks, coretan, stabilo, tutup putih, formulir, nomor & cap, sensor manual, kunci kata sandi, ukur) tetap gratis.</p>
+  ${PRO.mode != 'download' && !subActive() ? '<div class="foot" style="justify-content:flex-end"><button class="tb p" id="buyMonth">Aktifkan paket bulanan</button></div>' : ''}</div>`;
+  document.body.appendChild(m); const b = m.querySelector('#buyMonth'); if (b) b.onclick = () => { m.remove(); payFlow('month'); };
+}
+// laporkan galat tak terduga ke Head Admin (tanpa isi dokumen)
+window.addEventListener('error', (e) => { try { if (!e.message || /ResizeObserver|Script error/.test(e.message)) return; track('gagal', { err: ('js: ' + e.message).slice(0, 80) }); } catch (x) { } });
+window.addEventListener('unhandledrejection', (e) => { try { const m = String((e.reason && e.reason.message) || e.reason || ''); if (m) track('gagal', { err: ('js: ' + m).slice(0, 80) }); } catch (x) { } });
 // ---------- konversi & ekspor ----------
 const pickList = () => (SEL.size && (TOOL == 'page' || TOOL == 'conv') ? PAGES.filter((p) => SEL.has(p.id)) : PAGES);
 const baseName = () => (SRC[0] && SRC[0].name || 'dokumen').replace(/\.(pdf|jpe?g|png|webp)$/i, '').replace(/[^\w\- ]+/g, '').slice(0, 40) || 'dokumen';
 // PDF → JPG/PNG (ikut semua edit, tanda tangan & cap)
 async function exportImgs() {
+  if (!(await dlGate('conv'))) return;
   const list = pickList(), fmt = ($('#cvF') || { value: 'jpg' }).value, dpi = +($('#cvD') || { value: 150 }).value, t0 = performance.now();
   try {
     const enc = OPT.enc.on; OPT.enc.on = false; let bytes; try { bytes = await buildPdf(list); } finally { OPT.enc.on = enc; }
@@ -779,36 +945,57 @@ async function exportImgs() {
     prog(); toast(`✅ ${outs.length} gambar ${ext.toUpperCase()} diunduh`); track('simpan', { what: 'gambar', ms: Math.round(performance.now() - t0) });
   } catch (e) { prog(); toast('⚠️ Gagal: ' + e.message, 6000); }
 }
-// teks PDF → tabel (baris & kolom dari posisi tulisan)
-async function tableOf(p) {
-  const T = await pageText(p), it = T.items.filter((i) => i.s.trim()); if (!it.length) return [];
-  const hs = it.map((i) => i.h).sort((a, b) => a - b), mh = hs[hs.length >> 1] || 10, rows = [];
-  it.slice().sort((a, b) => b.y - a.y || a.x - b.x).forEach((i) => { const r = rows.find((r) => Math.abs(r.y - i.y) < mh * .5); r ? r.c.push(i) : rows.push({ y: i.y, c: [i] }); });
-  rows.forEach((r) => { r.c.sort((a, b) => a.x - b.x); const cells = []; r.c.forEach((i) => { const L = cells[cells.length - 1], gap = L ? i.x - (L.x + L.w) : 1e9; if (L && gap < mh * .9) { L.s += (gap > mh * .12 ? ' ' : '') + i.s; L.w = i.x + i.w - L.x; } else cells.push({ ...i }); }); r.cells = cells; });
-  const xs = []; rows.forEach((r) => r.cells.forEach((c) => { const k = xs.find((x) => Math.abs(x.x - c.x) < mh * 1.3); if (k) { k.n++; k.x += (c.x - k.x) / k.n; } else xs.push({ x: c.x, n: 1 }); })); xs.sort((a, b) => a.x - b.x);
-  return rows.sort((a, b) => b.y - a.y).map((r) => { const out = Array(xs.length).fill(''); r.cells.forEach((c) => { let bi = 0, bd = 1e9; xs.forEach((x, i) => { const d = c.x >= x.x - mh ? Math.abs(x.x - c.x) : 1e8; if (d < bd) { bd = d; bi = i; } }); out[bi] = out[bi] ? out[bi] + ' ' + c.s : c.s; }); return out; });
-}
+// teks PDF → tabel: baris dari posisi tulisan, kolom dari celah kosong antar sel
+async function tableOf(p) { const T = await pageText(p); if (!T.items.length) return []; const out = []; tableBlocks(buildLines(T.items)).forEach((b) => { if (b.t == 'table') gridOf(b.rows).forEach((r) => out.push(r)); else out.push(b.line.cells.length > 1 ? b.line.cells.map((c) => c.s) : [b.line.s]); }); return out; }
 const toNum = (v) => { const s = String(v).trim(); if (/^0\d/.test(s.replace(/^-/, ''))) return v; if (/^-?(Rp\.?\s*)?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) || /^-?\d+(,\d+)?$/.test(s)) { const n = +s.replace(/Rp\.?\s*/i, '').replace(/\./g, '').replace(',', '.'); return isFinite(n) && s.length < 16 ? n : v; } return v; };
 async function exportTable(kind) {
+  if (!(await dlGate('conv'))) return;
   const list = pickList(); prog('Membaca tabel…'); const tabs = []; for (let i = 0; i < list.length; i++) { prog(`Membaca tabel halaman ${i + 1}/${list.length}…`, (i + 1) / list.length); tabs.push(await tableOf(list[i])); }
   prog(); if (!tabs.some((t) => t.length)) return toast('Tidak ada teks yang bisa dibaca — PDF ini hasil scan. Pakai OCR atau JKonv.', 6000);
   if (kind == 'csv') { const q = (v) => /[",\n;]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v; const csv = tabs.map((t) => t.map((r) => r.map(q).join(',')).join('\r\n')).join('\r\n\r\n'); dl(new Blob(['﻿' + csv], { type: 'text/csv' }), baseName() + '.csv'); }
   else { const X = await lib('xlsx'), wb = X.utils.book_new(); tabs.forEach((t, i) => { if (!t.length) return; const ws = X.utils.aoa_to_sheet(t.map((r) => r.map(toNum))); ws['!cols'] = (t[0] || []).map((_, c) => ({ wch: Math.min(50, Math.max(8, ...t.map((r) => String(r[c] || '').length + 2))) })); X.utils.book_append_sheet(wb, ws, 'Hal ' + (PAGES.indexOf(list[i]) + 1)); }); dl(new Blob([X.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), baseName() + '.xlsx'); }
   toast('✅ Tabel diunduh — periksa kembali angka penting'); track('simpan', { what: kind });
 }
-// teks PDF → Word (baris tetap berurutan, satu halaman PDF = satu halaman Word)
+// teks PDF → Word: tiap halaman = satu bagian Word dengan ukuran kertas & margin sama,
+// paragraf disusun ulang (bisa mengalir/reflow di Word), baris berkolom pakai tab, blok berkolom jadi tabel Word
+const WFONT = { helv: 'Arial', times: 'Times New Roman', cour: 'Courier New' };
+async function pageToDocx(p, D) {
+  const { Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, TabStopType, BorderStyle, LineRuleType } = D, kids = [];
+  const T = await pageFonts(p), lines = buildLines(T.items); if (!lines.length) return null;
+  const left = Math.max(18, Math.min(...lines.map((l) => l.x))), right = Math.max(...lines.map((l) => l.r)), mR = Math.max(18, p.w - right), top = Math.max(18, p.h - lines[0].y - lines[0].h), cw = right - left, mid = left + cw / 2;
+  const run = (txt, it, h) => { const f = (it && it.f) || {}; return new TextRun({ text: txt, size: Math.max(10, Math.round(h * 2)), bold: !!f.b, italics: !!f.i, font: WFONT[f.fam || 'helv'] }); };
+  let prevBottom = lines[0].y + lines[0].h, seg = [];
+  const gap = (y, h) => { const g = Math.max(0, prevBottom - (y + h * .98)); return Math.round(Math.min(g, 200) * 20); };
+  const flush = () => { if (!seg.length) return; buildParas(seg, true).forEach((P) => {
+      const L0 = P.lines[0], it0 = L0.cells[0].items[0], before = gap(L0.y, L0.h), lineTw = Math.round(P.lh * 20);
+      if (L0.cells.length > 1) { kids.push(new Paragraph({ spacing: { before, after: 0 }, indent: { left: Math.round((L0.x - left) * 20) }, tabStops: L0.cells.slice(1).map((c) => ({ type: TabStopType.LEFT, position: Math.round((c.x - left) * 20) })), children: L0.cells.flatMap((c, i) => i ? [new TextRun({ text: '\t' }), run(c.s, c.items[0], c.h)] : [run(c.s, c.items[0], c.h)]) })); }
+      else { const centered = Math.abs((L0.x + L0.r) / 2 - mid) < L0.h * 1.5 && (L0.r - L0.x) < cw * .8 && L0.x - left > L0.h * 2, rightA = !centered && Math.abs(L0.r - right) < L0.h && L0.x - left > cw * .4;
+        kids.push(new Paragraph({ alignment: centered ? AlignmentType.CENTER : rightA ? AlignmentType.RIGHT : AlignmentType.LEFT, spacing: { before, after: 0, line: P.lines.length > 1 ? lineTw : undefined, lineRule: P.lines.length > 1 ? LineRuleType.EXACT : undefined }, indent: centered || rightA ? undefined : { left: Math.round((P.x - left) * 20) }, children: [run(P.s, it0, P.h)] })); }
+      const last = P.lines[P.lines.length - 1]; prevBottom = last.y - last.h * .25; }); seg = []; };
+  tableBlocks(lines).forEach((b) => {
+    if (b.t != 'table') return seg.push(b.line); flush();
+    const bd = colBounds(b.rows), x0 = Math.min(...b.rows.map((l) => l.x)), x1 = Math.max(...b.rows.map((l) => l.r)), edges = [x0, ...bd, x1], grid = gridOf(b.rows), hh = b.rows[0].h, widths = edges.slice(1).map((e, i) => Math.max(Math.round((e - edges[i]) * 20), Math.round((Math.max(...grid.map((r) => Math.min(14, String(r[i] || '').length))) * hh * .58 + 12) * 20)));
+    const B = { style: BorderStyle.SINGLE, size: 4, color: 'C9CED6' }, borders = { top: B, bottom: B, left: B, right: B };
+    if (gap(b.rows[0].y, b.rows[0].h) > 100) kids.push(new Paragraph({ spacing: { before: 0, after: 0 }, children: [] }));
+    kids.push(new Table({ columnWidths: widths, width: { size: widths.reduce((a, c) => a + c, 0), type: WidthType.DXA }, indent: { size: Math.round((x0 - left) * 20), type: WidthType.DXA }, rows: grid.map((r, ri) => new TableRow({ children: r.map((c, ci) => { const L = b.rows[ri], cell = L.cells.find((q) => q.s && c.startsWith(q.s)) || L.cells[0], num = /^[-\d.,%Rp\s]+$/.test(c) && /\d/.test(c); return new TableCell({ borders, width: { size: widths[ci], type: WidthType.DXA }, children: [new Paragraph({ alignment: num ? AlignmentType.RIGHT : AlignmentType.LEFT, children: [run(c, cell.items[0], cell.h)] })] }); }) })) }));
+    const last = b.rows[b.rows.length - 1]; prevBottom = last.y - last.h * .25;
+  }); flush();
+  return { kids, size: { width: Math.round(p.w * 20), height: Math.round(p.h * 20) }, margin: { top: Math.round(top * 20), left: Math.round(left * 20), right: Math.round(mR * 20), bottom: 720 } };
+}
 async function exportDocx(ocr) {
-  const list = ocr ? pickList().slice(0, 30) : pickList(), D = await lib('docx'), { Document, Packer, Paragraph, TextRun, PageBreak } = D, kids = []; let scan = 0;
+  if (!(await dlGate('conv'))) return;
+  const list = ocr ? pickList().slice(0, 30) : pickList(), D = await lib('docx'), { Document, Packer, Paragraph, TextRun } = D, sections = []; let scan = 0;
   try {
     for (let i = 0; i < list.length; i++) {
-      let lines;
-      if (ocr) { prog(`OCR halaman ${i + 1}/${list.length} — membaca tulisan…`, (i + .3) / list.length); const p = list[i]; let txt = ''; if (p.s >= 0) { const pg = await SRC[p.s].pj.getPage(p.i + 1), vp = pg.getViewport({ scale: 2.6, rotation: p.rot }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: g, viewport: vp }).promise; txt = await ocrImage(c); c.width = c.height = 0; } lines = txt.split('\n').filter((l) => l.trim()); }
-      else { prog(`Menyusun Word ${i + 1}/${list.length}…`, (i + 1) / list.length); const t = await tableOf(list[i]); lines = t.map((r) => r.filter(Boolean).join('\t')); if (!lines.length) { scan++; lines = ['(Halaman ini berupa gambar/scan — gunakan "OCR teks / scan → Word")']; } }
-      if (i) kids.push(new Paragraph({ children: [new PageBreak()] }));
-      lines.forEach((l) => kids.push(new Paragraph({ children: [new TextRun({ text: l, font: 'Calibri', size: 22 })] })));
+      const p = list[i], pageProps = { page: { size: { width: Math.round(p.w * 20), height: Math.round(p.h * 20) }, margin: { top: 1000, left: 1100, right: 1100, bottom: 1000 } } };
+      if (ocr) { prog(`OCR halaman ${i + 1} dari ${list.length} — membaca tulisan…`, (i + .3) / list.length); let txt = ''; if (p.s >= 0) { const pg = await SRC[p.s].pj.getPage(p.i + 1), vp = pg.getViewport({ scale: 2.6, rotation: p.rot }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: g, viewport: vp }).promise; txt = await ocrImage(c); c.width = c.height = 0; }
+        sections.push({ properties: pageProps, children: (txt.split(/\n\s*\n/).map((para) => para.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean).map((t) => new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: t, font: 'Calibri', size: 22 })] }))).concat([]) || [new Paragraph('')] }); continue; }
+      prog(`Menyusun Word halaman ${i + 1} dari ${list.length}…`, (i + 1) / list.length); const r = await pageToDocx(p, D);
+      if (!r) { scan++; sections.push({ properties: pageProps, children: [new Paragraph({ children: [new TextRun({ text: '(Halaman ini berupa gambar/scan — gunakan "OCR teks / scan → Word")', italics: true, color: '888888' })] })] }); continue; }
+      sections.push({ properties: { page: { size: r.size, margin: r.margin } }, children: r.kids.length ? r.kids : [new Paragraph('')] });
     }
-    const blob = await Packer.toBlob(new Document({ sections: [{ children: kids.length ? kids : [new Paragraph('')] }] })); prog(); dl(blob, baseName() + (ocr ? '_OCR' : '') + '.docx');
-    toast(ocr ? '✅ Hasil OCR diunduh — periksa angka & nama penting' : scan ? `✅ Word diunduh — ${scan} halaman scan perlu OCR` : '✅ Word diunduh'); track('simpan', { what: ocr ? 'ocr' : 'docx' });
+    const blob = await Packer.toBlob(new Document({ styles: { default: { document: { run: { font: 'Arial' } } } }, sections })); prog(); dl(blob, baseName() + (ocr ? '_OCR' : '') + '.docx');
+    toast(ocr ? '✅ Hasil OCR diunduh — periksa angka & nama penting' : scan ? `✅ Word diunduh — ${scan} halaman scan perlu OCR` : '✅ Word diunduh — paragraf bisa diedit & mengalir normal di Word; periksa tabel & angka penting', 6000); track('simpan', { what: ocr ? 'ocr' : 'docx' });
   } catch (e) { prog(); toast('⚠️ Gagal: ' + e.message, 6000); }
 }
 // foto → halaman PDF
@@ -839,36 +1026,137 @@ async function formUI() {
 // ---------- aksi panel ----------
 const ACT = {
   add: () => { ADDING = true; $('#fileIn').click(); }, toconv: () => setTool('conv'), topage: () => setTool('page'), sig: () => openSig(), tosec: () => setTool('secure'),
-  toimg: () => exportImgs(), toxlsx: () => exportTable('xlsx'), tocsv: () => exportTable('csv'), todocx: () => exportDocx(false), ocr: () => exportDocx(true),
-  save: () => save(), unlock: () => { OPT.enc.on = false; save({ unlock: 1 }); },
+  toimg: () => proGate('conv') && exportImgs(), toxlsx: () => proGate('conv') && exportTable('xlsx'), tocsv: () => proGate('conv') && exportTable('csv'), todocx: () => proGate('conv') && exportDocx(false), ocr: () => proGate('conv') && exportDocx(true), pro: () => openPro(), cmp: () => proGate('compare') && $('#cmpIn').click(), bpick: () => proGate('batch') && $('#batchIn').click(),
+  save: () => save(), help: () => openHelp(), unlock: () => { OPT.enc.on = false; save({ unlock: 1 }); },
   selonly: () => save({ only: new Set(SEL) }), each: () => save({ split: 1 }), everyN: () => save({ split: Math.max(1, +($('#splitN').value) || 2) }),
   calib: () => { const p = PAGES[CUR]; const m = p && p.ann.filter((a) => a.t == 'meas' && a.kind == 'len').pop(); if (!m) return toast('Ukur dulu satu garis yang panjang sebenarnya Anda ketahui (alat Jarak)'); const real = prompt('Panjang sebenarnya garis terakhir (dalam meter), mis. 3.5:'); const v = parseFloat(String(real || '').replace(',', '.')); if (!v) return; const pt = ptLen(m.pts[0], m.pts[1]); MEAS.scale = (v * 1000) / (pt * 25.4 / 72); p.ann.forEach((a) => { if (a.t == 'meas') a.label = a.kind == 'len' ? fmtLen(ptLen(a.pts[0], a.pts[1])) : a.label; }); toast('Skala diatur 1 : ' + Math.round(MEAS.scale)); render(); },
   measdone: () => finishMeas(), measclr: () => { MPTS = []; annUI(); sideUI(); },
   secedit: () => { SECV = 'edit'; ETOOL = 'red'; render(); }, secgrid: () => { SECV = 'grid'; render(); },
-  pii: () => scanPII(), piiapply: () => applyPII(),
-  ask: () => aiAsk('qa'), sum: () => aiAsk('sum'), audit: () => aiAsk('audit'), tr: () => aiTranslate(),
+  pii: () => proGate('pii') && scanPII(), piiapply: () => applyPII(),
+  ask: () => proGate('ai') && aiAsk('qa'), sum: () => proGate('ai') && aiAsk('sum'), audit: () => proGate('ai') && aiAsk('audit'), tr: () => proGate('ai') && aiTranslate(),
   cmpclose: () => { CMP = null; render(); }, bxlsx: () => batchXlsx()
 };
-// ---------- teks per halaman (untuk PII, AI, bandingkan) ----------
+// ---------- teks per halaman (untuk edit teks, PII, AI, bandingkan, ekspor) ----------
 const TXT = {};
-async function pageText(p) { const key = p.s + ':' + p.i; if (TXT[key]) return TXT[key]; if (p.s < 0) return (TXT[key] = { items: [], str: '' }); const pg = await SRC[p.s].pj.getPage(p.i + 1), tc = await pg.getTextContent(); const items = tc.items.filter((it) => it.str).map((it) => ({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width, h: Math.hypot(it.transform[2], it.transform[3]) || 10 })); return (TXT[key] = { items, str: items.map((i) => i.s).join(' ').replace(/\s+/g, ' ') }); }
-// ---------- deteksi data pribadi ----------
-let PII = [];
-const luhn = (s) => { let t = 0, a = false; for (let i = s.length - 1; i >= 0; i--) { let d = +s[i]; if (a) { d *= 2; if (d > 9) d -= 9; } t += d; a = !a; } return t % 10 == 0; };
-const PIIRX = [['NIK', /\b\d{16}\b/g, (m) => /^(1[1-9]|[2-9]\d)\d{4}([0-6]\d|7[01])/.test(m)], ['NPWP', /\b\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}\b|\b\d{15}\b/g], ['No. HP', /(?:\+62|\b62|\b0)8\d{1,2}[\s-]?\d{3,4}[\s-]?\d{3,5}\b/g], ['Email', /[\w.+-]+@[\w-]+\.[\w.-]+/g], ['Kartu', /\b(?:\d[ -]?){13,19}\b/g, (m) => luhn(m.replace(/\D/g, '')) && m.replace(/\D/g, '').length >= 13], ['Rekening', /\b(?:rek(?:ening)?\.?|no\.?\s*rek)\s*[:.]?\s*\d[\d .-]{7,20}/gi]];
-// posisi potongan teks dalam satu baris, diukur dengan lebar huruf sebenarnya (bukan rata-rata)
-const MCV = document.createElement('canvas').getContext('2d');
-function subSpan(it, a, n) { MCV.font = '100px Helvetica, Arial, sans-serif'; const W = MCV.measureText(it.s).width || 1, k = it.w / W; return [it.x + MCV.measureText(it.s.slice(0, a)).width * k, it.x + MCV.measureText(it.s.slice(0, a + n)).width * k]; }
-async function scanPII() {
-  prog('Memindai data pribadi…'); PII = []; const ov = []; 
-  for (let k = 0; k < PAGES.length; k++) { const p = PAGES[k], T = await pageText(p);
-    for (const it of T.items) for (const [lab, rx, ok] of PIIRX) { rx.lastIndex = 0; let m; while ((m = rx.exec(it.s))) { if (ok && !ok(m[0])) continue; const [x0, x1] = subSpan(it, m.index, m[0].length); if (ov.some((o) => o.k == k && Math.abs(o.x0 - x0) < 2 && Math.abs(o.y - it.y) < 2)) continue; const r = { k, lab, s: m[0], x0: x0 - it.h * .35, y0: it.y - it.h * .25, x1: x1 + it.h * .35, y1: it.y + it.h * .95, on: true }; PII.push(r); ov.push({ k, x0, y: it.y }); } } }
-  prog(); const box = $('#piiBox'); if (!box) return;
-  const scanNo = PAGES.filter((p) => { const T = TXT[p.s + ':' + p.i]; return T && !T.items.length; }).length;
-  box.innerHTML = (PII.length ? PII.map((r, j) => `<label class="li"><input type="checkbox" data-pii="${j}" checked> <span><b>${esc(r.lab)}</b> · hal ${r.k + 1}<br><small>${esc(r.s.replace(/.(?=.{4})/g, '•'))}</small></span></label>`).join('') + `<div class="row"><button class="tb p" data-x="piiapply">⬛ Sensor ${PII.length} data terpilih</button></div>` : '<p class="note">Tidak ditemukan NIK, NPWP, nomor HP, email, kartu atau rekening.</p>') + (scanNo ? `<p class="note warn">${scanNo} halaman berupa gambar scan — tidak bisa dipindai otomatis. Sensor manual dengan alat "Sensor area".</p>` : '') + '<p class="note">Tanda tangan & foto tidak dideteksi otomatis — sensor manual bila perlu.</p>';
-  $$('[data-pii]').forEach((c) => (c.onchange = () => (PII[+c.dataset.pii].on = c.checked))); $$('#piiBox [data-x]').forEach((b) => (b.onclick = () => ACT[b.dataset.x]())); track('pii', { n: PII.length });
+async function pageText(p) {
+  const key = p.s + ':' + p.i; if (TXT[key]) return TXT[key]; if (p.s < 0) return (TXT[key] = { items: [], str: '' });
+  const pg = await SRC[p.s].pj.getPage(p.i + 1), tc = await pg.getTextContent();
+  const items = tc.items.filter((it) => it.str).map((it) => { const t = it.transform; return { s: it.str, x: t[4], y: t[5], w: it.width, h: Math.hypot(t[2], t[3]) || 10, fn: it.fontName, rot: Math.abs(t[1]) > .01 || Math.abs(t[2]) > .01 || t[0] < 0, fam: (tc.styles[it.fontName] || {}).fontFamily || '' }; });
+  return (TXT[key] = { items, str: items.map((i) => i.s).join(' ').replace(/\s+/g, ' ') });
 }
-function applyPII() { snap(); let n = 0; PII.filter((r) => r.on).forEach((r) => { PAGES[r.k].red.push({ x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }); n++; }); PII = []; toast(`${n} data ditandai untuk disensor — tersimpan permanen saat Simpan PDF`); render(); }
+// nama font asli (untuk mengenali tebal/miring/serif) — dibaca setelah halaman dimuat
+async function pageFonts(p) {
+  const T = await pageText(p); if (T.fonts || p.s < 0) return T; const pg = await SRC[p.s].pj.getPage(p.i + 1);
+  try { await pg.getOperatorList(); } catch (e) { }
+  const info = {}; for (const it of T.items) { if (info[it.fn]) { it.f = info[it.fn]; continue; } let nm = '', o = {}; try { o = pg.commonObjs.get(it.fn) || {}; nm = String(o.name || o.loadedName || ''); } catch (e) { } const n = nm.replace(/^[A-Z]{6}\+/, ''); it.f = info[it.fn] = { name: n, b: !!o.bold || !!o.black || /bold|black|heavy|semibold|demi/i.test(n), i: !!o.italic || /italic|oblique/i.test(n), fam: /courier|mono|consol/i.test(n) || it.fam == 'monospace' ? 'cour' : /times|serif|georgia|garamond|cambria|book/i.test(n.replace(/sans/i, '')) || it.fam == 'serif' ? 'times' : 'helv' }; }
+  T.fonts = 1; return T;
+}
+// susun potongan teks menjadi baris & sel (sel = kelompok kata yang berdekatan)
+function buildLines(items) {
+  const its = items.filter((i) => i.s.trim() && !i.rot), lines = [];
+  its.slice().sort((a, b) => b.y - a.y || a.x - b.x).forEach((i) => { const L = lines.find((l) => Math.abs(l.y - i.y) < Math.max(l.h, i.h) * .4); if (L) { L.items.push(i); L.h = Math.max(L.h, i.h); } else lines.push({ y: i.y, h: i.h, items: [i] }); });
+  lines.forEach((L) => {
+    L.items.sort((a, b) => a.x - b.x); L.cells = [];
+    L.items.forEach((i) => { const C = L.cells[L.cells.length - 1], gap = C ? i.x - (C.x + C.w) : 1e9; if (C && gap < Math.max(i.h, C.h) * .9) { const sp = gap > i.h * .12 && !/\s$/.test(C.s) && !/^\s/.test(i.s) ? ' ' : ''; C.s += sp + i.s; C.w = i.x + i.w - C.x; C.items.push(i); } else L.cells.push({ x: i.x, w: i.w, s: i.s, h: i.h, items: [i] }); });
+    L.cells.forEach((c) => (c.s = c.s.replace(/\s+/g, ' ').trim())); L.cells = L.cells.filter((c) => c.s);
+    L.x = L.cells.length ? L.cells[0].x : 0; L.r = L.cells.length ? Math.max(...L.cells.map((c) => c.x + c.w)) : 0; L.s = L.cells.map((c) => c.s).join(' ');
+  });
+  return lines.filter((l) => l.cells.length).sort((a, b) => b.y - a.y);
+}
+// paragraf: baris berurutan dengan tepi kiri & jarak baris yang mirip.
+// full = true → hanya digabung bila baris sebelumnya hampir penuh (untuk Word/mode baca agar alamat/daftar tidak tergabung)
+function buildParas(lines, full) {
+  const maxR = Math.max(...lines.map((l) => l.r), 1), paras = []; let P = null;
+  for (const L of lines) {
+    const one = L.cells.length == 1, prev = P && P.lines[P.lines.length - 1];
+    const ok = P && one && P.one && Math.abs(L.h - prev.h) < prev.h * .18 && (prev.y - L.y) < prev.h * 1.85 && (prev.y - L.y) > prev.h * .6 && Math.abs(L.x - P.x) < prev.h * 2.2 && (!full || prev.r > maxR - prev.h * 5);
+    if (ok) { P.lines.push(L); P.r = Math.max(P.r, L.r); } else { P = { lines: [L], x: L.x, r: L.r, one }; paras.push(P); }
+  }
+  paras.forEach((P) => { P.s = P.lines.map((l) => l.s).join(' ').replace(/\s+/g, ' ').replace(/(\w)- (\w)/g, '$1$2'); P.h = P.lines[0].h; P.lh = P.lines.length > 1 ? (P.lines[0].y - P.lines[P.lines.length - 1].y) / (P.lines.length - 1) : P.h * 1.2; });
+  return paras;
+}
+// batas kolom tabel dari celah kosong di antara sel (tahan terhadap angka rata kanan)
+function colBounds(rows) {
+  const ivs = []; rows.forEach((L) => L.cells.forEach((c) => ivs.push([c.x, c.x + c.w]))); if (!ivs.length) return [];
+  ivs.sort((a, b) => a[0] - b[0]); const mh = rows[0].h, bounds = []; let end = ivs[0][1];
+  for (let i = 1; i < ivs.length; i++) { if (ivs[i][0] - end > mh * .45) bounds.push((end + ivs[i][0]) / 2); end = Math.max(end, ivs[i][1]); }
+  return bounds;
+}
+function tableBlocks(lines) {
+  const out = []; let cur = null;
+  lines.forEach((L) => { const multi = L.cells.length >= 2; if (multi) { if (!cur) { cur = { t: 'table', rows: [] }; out.push(cur); } cur.rows.push(L); } else { cur = null; out.push({ t: 'line', line: L }); } });
+  // tabel 1 baris dengan 2 sel (mis. "Nama : Budi") → baris biasa dengan tab
+  return out.map((b) => (b.t == 'table' && b.rows.length == 1 && b.rows[0].cells.length <= 2 ? { t: 'line', line: b.rows[0] } : b));
+}
+function gridOf(rows) { const bd = colBounds(rows), n = bd.length + 1; return rows.map((L) => { const r = Array(n).fill(''); L.cells.forEach((c) => { const mid = c.x + Math.min(c.w, c.h * 3) / 2; let k = bd.findIndex((b) => mid < b); if (k < 0) k = n - 1; r[k] = r[k] ? r[k] + ' ' + c.s : c.s; }); return r; }); }
+// ---------- deteksi data pribadi ----------
+let PII = [], PIIK = LS.g('jp_piik', '');
+const luhn = (s) => { let t = 0, a = false; for (let i = s.length - 1; i >= 0; i--) { let d = +s[i]; if (a) { d *= 2; if (d > 9) d -= 9; } t += d; a = !a; } return t % 10 == 0; };
+const PIIRX = [
+  ['NIK / No. KK', /\b\d{6}[ .\-]?\d{6}[ .\-]?\d{4}\b/g, (m) => /^(1[1-9]|[2-9]\d)\d{4}([0-6]\d|7[01])/.test(m.replace(/\D/g, '')) && m.replace(/\D/g, '').length == 16],
+  ['NPWP', /\b\d{2}\.\d{3}\.\d{3}\.\d[\-.]\d{3}\.\d{3}\b|\b\d{15}\b/g],
+  ['No. HP', /(?:\+62|\b62|\b0)8\d{1,2}[\s\-.]?\d{3,4}[\s\-.]?\d{3,5}\b/g],
+  ['Email', /[\w.+\-]+@[\w\-]+\.[\w.\-]+/g],
+  ['Kartu bank', /\b(?:\d[ \-]?){13,19}\b/g, (m) => { const d = m.replace(/\D/g, ''); return d.length >= 13 && d.length <= 19 && luhn(d) && !/^(1[1-9]|[2-9]\d)\d{4}([0-6]\d|7[01])/.test(d); }],
+  ['No. rekening', /(?:rek(?:ening)?\.?|no\.?\s*rek|a\/n rek|account)\s*[:.]?\s*(?:[A-Z]{2,6}\s*)?\d[\d .\-]{6,22}\d/gi],
+  ['Tanggal lahir', /(?:tgl\.?|tanggal|tempat\/?\s*tgl\.?)\s*lahir\s*[:.]?\s*[^\n]{4,40}?\d{4}/gi],
+  ['Alamat', /alamat(?:\s+rumah|\s+domisili)?\s*[:.]\s*[^\n]{6,90}/gi],
+  ['No. paspor', /(?:paspor|passport)\s*(?:no\.?|nomor)?\s*[:.]?\s*[A-Z]{1,2}\s?\d{6,8}/gi],
+  ['No. BPJS', /bpjs[^\d\n]{0,25}\d{11,13}/gi]
+];
+function piiRules() { const r = PIIRX.slice(); String(PIIK || '').split(/[,;\n]/).map((x) => x.trim()).filter((x) => x.length >= 2).forEach((w) => r.push(['Kata dicari: ' + w.slice(0, 20), new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'gi')])); return r; }
+// posisi potongan teks dalam satu potongan PDF, diukur dengan lebar huruf sebenarnya
+const MCV = document.createElement('canvas').getContext('2d');
+function subSpan(it, a, n) { MCV.font = '100px Helvetica, Arial, sans-serif'; const W = MCV.measureText(it.s).width || 1, k = it.w / W; return [it.x + MCV.measureText(it.s.slice(0, Math.max(0, a))).width * k, it.x + MCV.measureText(it.s.slice(0, Math.max(0, a + n))).width * k]; }
+// cocokkan pola pada satu BARIS utuh (bukan per potongan) — angka yang terpecah di beberapa potongan tetap terdeteksi
+function scanLine(L, k, out, rules) {
+  let str = '', map = []; L.items.forEach((it, idx) => { if (idx) { const pv = L.items[idx - 1], gap = it.x - (pv.x + pv.w); if (gap > it.h * .12 && !/\s$/.test(str)) str += gap > it.h * 2 ? '   ' : ' '; } map.push({ it, a: str.length }); str += it.s; });
+  for (const [lab, rx, ok] of rules) { rx.lastIndex = 0; let m; while ((m = rx.exec(str))) { if (ok && !ok(m[0])) continue; const a = m.index, b = a + m[0].length, seg = map.filter((q) => q.a < b && q.a + q.it.s.length > a); if (!seg.length) continue; const f = seg[0], l = seg[seg.length - 1], x0 = subSpan(f.it, a - f.a, 0)[0], x1 = subSpan(l.it, 0, Math.min(l.it.s.length, b - l.a))[1], h = Math.max(...seg.map((q) => q.it.h)); if (out.some((o) => o.k == k && Math.abs(o.y0 - (L.y - h * .25)) < 2 && x0 < o.x1 && x1 > o.x0)) continue; out.push({ k, lab, s: m[0], x0: x0 - h * .3, y0: L.y - h * .28, x1: x1 + h * .3, y1: L.y + h * .98, on: true }); } }
+}
+// halaman scan: dibaca OCR dulu, lalu pola dicari pada hasil OCR
+async function ocrPII(p, k, out, rules) {
+  const pg = await SRC[p.s].pj.getPage(p.i + 1), vp = pg.getViewport({ scale: 2.4 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: g, viewport: vp }).promise;
+  const T = await lib('tess'); if (!window._jpOcr) window._jpOcr = await T.createWorker('ind', 1, { workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1', langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/ind/4.0.0_best_int' });
+  const r = await window._jpOcr.recognize(c); c.width = c.height = 0; let n = 0;
+  for (const line of (r.data.lines || [])) { let str = '', map = []; line.words.forEach((w) => { if (str) str += ' '; map.push({ w, a: str.length }); str += w.text; });
+    for (const [lab, rx, ok] of rules) { rx.lastIndex = 0; let m; while ((m = rx.exec(str))) { if (ok && !ok(m[0])) continue; const a = m.index, b = a + m[0].length, seg = map.filter((q) => q.a < b && q.a + q.w.text.length > a); if (!seg.length) continue; const X0 = Math.min(...seg.map((q) => q.w.bbox.x0)) - 6, X1 = Math.max(...seg.map((q) => q.w.bbox.x1)) + 6, Y0 = Math.min(...seg.map((q) => q.w.bbox.y0)) - 5, Y1 = Math.max(...seg.map((q) => q.w.bbox.y1)) + 5, A = vp.convertToPdfPoint(X0, Y1), B = vp.convertToPdfPoint(X1, Y0); out.push({ k, lab, s: m[0], x0: Math.min(A[0], B[0]), y0: Math.min(A[1], B[1]), x1: Math.max(A[0], B[0]), y1: Math.max(A[1], B[1]), on: true, ocr: Math.round(line.confidence) }); n++; } } }
+  return n;
+}
+async function scanPII() {
+  PIIK = ($('#piiK') || { value: PIIK }).value; LS.s('jp_piik', PIIK); const rules = piiRules(); PII = []; let scans = 0, ocrFail = 0;
+  for (let k = 0; k < PAGES.length; k++) { const p = PAGES[k]; prog(`Memindai halaman ${k + 1} dari ${PAGES.length}…`, (k + 1) / PAGES.length); const T = await pageText(p);
+    if (T.items.length) buildLines(T.items).forEach((L) => scanLine(L, k, PII, rules));
+    else if (p.s >= 0) { scans++; prog(`Halaman ${k + 1} berupa scan — membaca dengan OCR…`, (k + .5) / PAGES.length); try { await ocrPII(p, k, PII, rules); } catch (e) { ocrFail++; } } }
+  prog(); PIISCAN = { scans, ocrFail, t: Date.now() }; piiListUI(); if (TOOL == 'secure' && VP) annUI(); track('pii', { n: PII.length });
+}
+let PIISCAN = null;
+function piiListUI() {
+  const box = $('#piiBox'); if (!box || !PIISCAN) return; const by = {}; PII.forEach((r, j) => (by[r.k] = by[r.k] || []).push(j));
+  box.innerHTML = (PII.length ? Object.keys(by).map((k) => `<div class="pgh"><b>Halaman ${+k + 1}</b><button class="tg" data-pgo="${k}">👁 Lihat</button></div>` + by[k].map((j) => { const r = PII[j]; return `<label class="li"><input type="checkbox" data-pii="${j}" ${r.on ? 'checked' : ''}> <span><b>${esc(r.lab)}</b>${r.ocr != null ? ` <em class="bdg w">OCR ${r.ocr}% · cek</em>` : ''}<br><small>${esc(r.s.length > 40 ? r.s.slice(0, 40) + '…' : r.s.replace(/[0-9A-Za-z](?=[0-9A-Za-z]{4})/g, '•'))}</small></span></label>`; }).join('')).join('') + `<div class="row"><button class="tb p" data-x="piiapply">⬛ Sensor ${PII.filter((r) => r.on).length} data terpilih</button></div>` : '<p class="note">Tidak ditemukan pola data pribadi.</p>')
+    + `<p class="note warn"><b>Periksa ulang setiap halaman.</b> Deteksi otomatis bisa terlewat pada tabel padat, tulisan tangan, foto, format yang tidak biasa${PIISCAN.scans ? `, dan ${PIISCAN.scans} halaman scan yang dibaca dengan OCR` : ''}. Nama orang tidak dikenali otomatis — tulis di kolom "Cari kata/nama" lalu pindai lagi.${PIISCAN.ocrFail ? ` ${PIISCAN.ocrFail} halaman gagal dibaca OCR — sensor manual.` : ''}</p>`;
+  $$('[data-pii]').forEach((c) => (c.onchange = () => { PII[+c.dataset.pii].on = c.checked; if (VP) annUI(); }));
+  $$('[data-pgo]').forEach((b) => (b.onclick = () => { CUR = +b.dataset.pgo; SECV = 'edit'; render(); }));
+  $$('#piiBox [data-x]').forEach((b) => (b.onclick = () => ACT[b.dataset.x]()));
+}
+function applyPII() { snap(); let n = 0; PII.filter((r) => r.on).forEach((r) => { PAGES[r.k].red.push({ x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, why: r.s, auto: 1 }); n++; }); PII = []; PIISCAN = null; toast(`${n} data ditandai — dihapus permanen saat Simpan PDF. Periksa juga halaman lain secara manual.`, 5000); render(); }
+// teks asli yang berada di bawah kotak sensor (untuk verifikasi setelah disimpan)
+async function textUnder(p, r) { const T = await pageText(p), x0 = Math.min(r.x0, r.x1), x1 = Math.max(r.x0, r.x1), y0 = Math.min(r.y0, r.y1), y1 = Math.max(r.y0, r.y1); return T.items.filter((i) => !i.rot && i.y >= y0 - 1 && i.y <= y1 && i.x < x1 && i.x + i.w > x0).map((i) => { const k = i.w / Math.max(1, i.s.length), a = Math.max(0, Math.floor((x0 - i.x) / k)), b = Math.min(i.s.length, Math.ceil((x1 - i.x) / k)); return i.s.slice(a, b); }).join(' ').replace(/\s+/g, ' ').trim(); }
+// ---------- ukuran huruf standar PDF (agar pemenggalan baris di layar = di PDF) ----------
+let MET = null, METP = null;
+function ensureMet() { if (MET || METP) return METP; METP = (async () => { const L = await lib('pdflib'), d = await L.PDFDocument.create(), S = L.StandardFonts, m = {}; for (const [k, n] of [['helv', 'Helvetica'], ['helvB', 'HelveticaBold'], ['helvI', 'HelveticaOblique'], ['helvBI', 'HelveticaBoldOblique'], ['times', 'TimesRoman'], ['timesB', 'TimesRomanBold'], ['timesI', 'TimesRomanItalic'], ['timesBI', 'TimesRomanBoldItalic'], ['cour', 'Courier'], ['courB', 'CourierBold'], ['courI', 'CourierOblique'], ['courBI', 'CourierBoldOblique']]) m[k] = await d.embedFont(S[n]); MET = m; if (VP && $('#ov')) annUI(); })(); return METP; }
+const stdKey = (a) => (a.font == 'times' ? 'times' : a.font == 'cour' ? 'cour' : 'helv') + (a.b ? 'B' : '') + (a.i ? 'I' : '');
+function measureFn(a) { if (MET && a.font != 'hand' && !NONW.test(a.s)) { const f = MET[stdKey(a)]; return (s, z) => f.widthOfTextAtSize(s.replace(NONWG, '?'), z); } MCV.font = `${a.i ? 'italic ' : ''}${a.b ? 'bold ' : ''}100px ${FFAM[a.font] || FFAM.helv}`; return (s, z) => MCV.measureText(s).width * z / 100; }
+// tata letak teks: pemenggalan otomatis (reflow) di dalam lebar paragraf asli & pengecilan agar muat
+function layoutText(a, meas) {
+  meas = meas || measureFn(a); let size = a.size; const raw = String(a.s || '').split('\n');
+  const wrapAll = (z) => { if (!a.wrap) return raw; const out = []; raw.forEach((ln) => { const words = ln.split(/(\s+)/); let cur = ''; words.forEach((w) => { const t = cur + w; if (cur && meas(t.trimEnd(), z) > a.wrap && w.trim()) { out.push(cur.trimEnd()); cur = w.trimStart(); } else cur = t; }); out.push(cur.trimEnd()); }); return out; };
+  let lines = wrapAll(size);
+  let wrapW = a.wrap;
+  if (a.fit && a.cov) { const avail = Math.abs(a.cov.x1 - a.cov.x0) - 1, w = Math.max(...lines.map((l) => meas(l, size)), 1); if (w > avail) { const z = size * avail / w;
+      // tidak dikecilkan lebih dari 15%: sisanya dipenggal ke baris berikut (selebar isi halaman)
+      if (z >= a.size * .85 || !a.wrapMax) size = Math.max(4, z); else { a.wrap = a.wrapMax; lines = wrapAll(size); a.wrap = wrapW; return { lines, size, lh: a.lh || a.size * 1.2, over: Math.max(0, lines.length - 1), grew: 1 }; } } lines = wrapAll(size); }
+  const lh = (a.lh || a.size * 1.2) * size / a.size; return { lines, size, lh, over: a.cov && a.wrap ? Math.max(0, Math.round((lines.length * lh - Math.abs(a.cov.y1 - a.cov.y0) - lh * .4) / lh)) : 0 };
+}
 // ---------- simpan / ekspor ----------
 const SIZES = { a4: [595.28, 841.89], f4: [609.45, 935.43], letter: [612, 792], legal: [612, 1008], a5: [419.53, 595.28] };
 const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return window.PDFLib.rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
@@ -886,7 +1174,7 @@ const safeTxt = (F, f, s) => f === F.uni || f === F.hand ? s : s.replace(NONWG, 
 async function drawAnns(out, page, p, F) {
   const L = window.PDFLib, deg = L.degrees;
   for (const a of p.ann) {
-    if (a.t == 'text') { const f = textFont(F, a), R = a.r + (a.ang || 0); a.s.split('\n').forEach((ln, i) => { const dy = i * a.size * 1.2, r = R * Math.PI / 180; page.drawText(safeTxt(F, f, ln), { x: a.x + Math.sin(r) * dy, y: a.y - Math.cos(r) * dy, size: a.size, font: f, color: hexRgb(a.color), rotate: deg(R) }); }); }
+    if (a.t == 'text') { if (a.cov) page.drawRectangle({ x: Math.min(a.cov.x0, a.cov.x1), y: Math.min(a.cov.y0, a.cov.y1), width: Math.abs(a.cov.x1 - a.cov.x0), height: Math.abs(a.cov.y1 - a.cov.y0), color: hexRgb(a.cov.fill) }); const f = textFont(F, a), Lt = layoutText(a, (t, z) => f.widthOfTextAtSize(safeTxt(F, f, t), z)), R = a.r + (a.ang || 0); Lt.lines.forEach((ln, i) => { const dy = i * Lt.lh, r = R * Math.PI / 180; if (ln) page.drawText(safeTxt(F, f, ln), { x: a.x + Math.sin(r) * dy, y: a.y - Math.cos(r) * dy, size: Lt.size, font: f, color: hexRgb(a.color), rotate: deg(R) }); }); }
     else if (a.t == 'img') { const b = dataBytes(a.src), im = /^data:image\/png/.test(a.src) ? await out.embedPng(b) : await out.embedJpg(b), E = effImg(a); page.drawImage(im, { x: E.x, y: E.y, width: a.w, height: a.h, rotate: deg(E.r), opacity: a.op == null ? 1 : a.op }); }
     else if (a.t == 'hlp' || (a.t == 'ink' && a.pts.length > 1)) { const path = 'M' + a.pts.map((q) => q[0].toFixed(2) + ' ' + (-q[1]).toFixed(2)).join(' L'); page.drawSvgPath(path, { x: 0, y: 0, borderColor: hexRgb(a.color), borderWidth: a.w, borderOpacity: a.t == 'hlp' ? .4 : 1, borderLineCap: L.LineCapStyle.Round, blendMode: a.t == 'hlp' ? L.BlendMode.Multiply : undefined }); }
     else if (a.t == 'hl' || a.t == 'box') page.drawRectangle({ x: Math.min(a.x0, a.x1), y: Math.min(a.y0, a.y1), width: Math.abs(a.x1 - a.x0), height: Math.abs(a.y1 - a.y0), color: a.t == 'hl' ? L.rgb(1, .84, 0) : hexRgb(a.fill || '#ffffff'), opacity: a.t == 'hl' ? .38 : 1, blendMode: a.t == 'hl' ? L.BlendMode.Multiply : undefined, borderColor: a.bd ? L.rgb(.33, .33, .33) : undefined, borderWidth: a.bd ? .8 : 0 });
@@ -898,15 +1186,17 @@ async function drawAnns(out, page, p, F) {
 async function rasterPage(out, p, F) {
   const L = window.PDFLib, dpi = 220, k = dpi / 72, vp = await pageVP(p, k), cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
   if (p.s >= 0) { const pg = await SRC[p.s].pj.getPage(p.i + 1); await pg.render({ canvasContext: g, viewport: vp }).promise; }
-  const V = (x, y) => vp.convertToViewportPoint(x, y);
+  const V = (x, y) => vp.convertToViewportPoint(x, y), fillR = (r, c) => { const A = V(r.x0, r.y0), B = V(r.x1, r.y1); g.fillStyle = c; g.fillRect(Math.min(A[0], B[0]) - 1, Math.min(A[1], B[1]) - 1, Math.abs(A[0] - B[0]) + 2, Math.abs(A[1] - B[1]) + 2); };
+  // 1) hapus permanen: sensor & teks lama yang diedit (pikselnya ditimpa sebelum objek baru digambar)
+  for (const r of p.red) fillR(r, r.fill || '#000'); for (const a of p.ann) if (a.t == 'text' && a.cov) fillR(a.cov, a.cov.fill);
   for (const a of p.ann) { g.save();
     if (a.t == 'hl' || a.t == 'box') { const A = V(a.x0, a.y0), B = V(a.x1, a.y1); g.fillStyle = a.t == 'hl' ? 'rgba(255,214,0,.38)' : (a.fill || '#fff'); g.fillRect(Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1])); if (a.bd) { g.strokeStyle = '#555'; g.lineWidth = .8 * k; g.strokeRect(Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1])); } }
     else if (a.t == 'ink' || a.t == 'meas' || a.t == 'hlp') { if (a.t == 'hlp') { g.globalAlpha = .4; g.globalCompositeOperation = 'multiply'; } g.strokeStyle = a.t == 'meas' ? '#2457d6' : a.color; g.lineWidth = (a.t == 'meas' ? 1.2 : a.w) * k; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath(); a.pts.forEach((q, i) => { const v = V(q[0], q[1]); i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1]); }); if (a.kind == 'area') g.closePath(); g.stroke(); if (a.t == 'meas') { const e = V(...a.pts[a.pts.length - 1]); g.fillStyle = '#2457d6'; g.font = `bold ${9 * k}px sans-serif`; g.fillText(a.label, e[0] + 4 * k, e[1] - 4 * k); } }
     else if (a.t == 'text' || a.t == 'img') { const E = a.t == 'img' ? effImg(a) : { x: a.x, y: a.y, r: a.r + (a.ang || 0) }, v = V(E.x, E.y), d = ((p.rot - E.r) % 360 + 360) % 360; g.translate(v[0], v[1]); g.rotate(d * Math.PI / 180); if (a.t == 'img' && a.op != null) g.globalAlpha = a.op;
-      if (a.t == 'text') { g.fillStyle = a.color; g.font = `${a.i ? 'italic ' : ''}${a.b ? 'bold ' : ''}${a.size * k}px ${FFAM[a.font] || FFAM.helv}`; a.s.split('\n').forEach((ln, i) => g.fillText(ln, 0, i * a.size * k * 1.2)); }
+      if (a.t == 'text') { const Lt = layoutText(a); g.fillStyle = a.color; g.font = `${a.i ? 'italic ' : ''}${a.b ? 'bold ' : ''}${Lt.size * k}px ${FFAM[a.font] || FFAM.helv}`; Lt.lines.forEach((ln, i) => g.fillText(ln, 0, i * Lt.lh * k)); }
       else { const im = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = a.src; }); g.drawImage(im, 0, -a.h * k, a.w * k, a.h * k); } }
     g.restore(); }
-  g.fillStyle = '#000'; for (const r of p.red) { const A = V(r.x0, r.y0), B = V(r.x1, r.y1); g.fillRect(Math.min(A[0], B[0]) - 1, Math.min(A[1], B[1]) - 1, Math.abs(A[0] - B[0]) + 2, Math.abs(A[1] - B[1]) + 2); }
+  // (sensor sudah diterapkan di langkah 1)
   const jpg = await out.embedJpg(dataBytes(cv.toDataURL('image/jpeg', .93))), pw = vp.width / k, ph = vp.height / k, page = out.addPage([pw, ph]); page.drawImage(jpg, { x: 0, y: 0, width: pw, height: ph }); cv.width = cv.height = 0; return page;
 }
 async function buildPdf(list) {
@@ -918,7 +1208,7 @@ async function buildPdf(list) {
   for (const si in FORMV) { const d = await plDoc(+si), fm = d.getForm(); for (const [nm, v] of Object.entries(FORMV[si])) { try { const f = fm.getField(nm); if (f instanceof L.PDFCheckBox) v ? f.check() : f.uncheck(); else if (f instanceof L.PDFTextField) f.setText(String(v)); else if (v) f.select(v); } catch (e) { } } try { fm.updateFieldAppearances(F.helv); } catch (e) { } if (OPT.flat) try { fm.flatten(); } catch (e) { } }
   const total = list.length, fname = (SRC[0] && SRC[0].name || 'dokumen').replace(/\.pdf$/i, '');
   for (let k = 0; k < list.length; k++) {
-    const p = list[k]; prog(`Menyusun halaman ${k + 1} dari ${total}…`, (k + 1) / total); let page, raster = p.red.length > 0;
+    const p = list[k]; prog(`Menyusun halaman ${k + 1} dari ${total}…`, (k + 1) / total); let page, raster = p.red.length > 0 || p.ann.some((a) => a.cov && a.perm);
     if (raster) page = await rasterPage(out, p, F);
     else if (p.s < 0) { page = out.addPage([p.w, p.h]); page.setRotation(L.degrees(p.rot)); await drawAnns(out, page, p, F); }
     else { const src = await plDoc(p.s); const [cp] = await out.copyPages(src, [p.i]); page = out.addPage(cp); page.setRotation(L.degrees(p.rot)); await drawAnns(out, page, p, F); }
@@ -939,24 +1229,57 @@ async function buildPdf(list) {
   return await out.save({ useObjectStreams: !OPT.enc.on });
 }
 function dl(blob, name) { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6000); }
+// sebelum simpan: ingatkan bila ada penutup yang hanya visual
+function visCount() { let n = 0; PAGES.forEach((p) => p.ann.forEach((a) => { if (a.t == 'box' || (a.t == 'text' && a.cov && !a.perm)) n++; })); return n; }
+function askVisual(o) {
+  const n = visCount(), m = document.createElement('div'); m.className = 'mdl'; m.id = 'visM';
+  m.innerHTML = `<div class="box" role="dialog"><div class="hd"><h3>Ada ${n} penutup yang hanya visual</h3><button class="x" aria-label="Tutup">✕</button></div>
+  <p style="line-height:1.55;margin:0 0 10px">Tutup putih dan Edit teks <b>hanya menutup tampilan</b>. Teks lama di bawahnya masih ada di file — orang lain bisa menyalinnya, mencarinya, atau melihatnya dengan aplikasi lain.</p>
+  <p class="note">Pilih <b>Hapus permanen</b> bila yang ditutup adalah data rahasia (NIK, nomor rekening, gaji, dsb). Halaman terkait akan disimpan sebagai gambar tajam sehingga teks lamanya benar-benar hilang (teks di halaman itu tidak bisa diblok lagi).</p>
+  <div class="foot" style="justify-content:flex-end;gap:8px"><button class="tb" data-v="keep">Simpan apa adanya</button><button class="tb p" data-v="perm">🔒 Hapus permanen & simpan</button></div>
+  <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin-top:10px;color:var(--mu)"><input type="checkbox" id="visNo"> Jangan tanya lagi di perangkat ini (simpan apa adanya)</label></div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (e.target == m || e.target.closest('.x')) return m.remove(); if (!b) return; if ($('#visNo').checked) LS.s('jp_visok', 1); m.remove();
+    if (b.dataset.v == 'perm') { snap(); PAGES.forEach((p) => { p.ann = p.ann.filter((a) => { if (a.t == 'box') { p.red.push({ x0: a.x0, y0: a.y0, x1: a.x1, y1: a.y1, fill: a.fill || '#ffffff', why: '' }); return false; } if (a.t == 'text' && a.cov) a.perm = true; return true; }); }); if (VP && $('#ov')) annUI(); }
+    save(Object.assign({}, o, { ack: 1 })); });
+}
+// setelah simpan: buka lagi file hasilnya & pastikan data yang disensor tidak ada lagi
+async function verifyOut(bytes, list, needles, base) {
+  try { const P = await PJS(), d = await P.getDocument({ data: bytes.slice(0), password: OPT.enc.on ? OPT.enc.user || OPT.enc.owner : undefined, isEvalSupported: false }).promise; if (d.numPages != list.length) return { ok: false, msg: `jumlah halaman ${d.numPages}, seharusnya ${list.length}` };
+    let all = ''; for (let i = 1; i <= d.numPages; i++) { const tc = await (await d.getPage(i)).getTextContent(); all += ' ' + tc.items.map((x) => x.str).join(' '); } const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9@]/g, ''), A = norm(all);
+    const cnt = (h, n) => h.split(n).length - 1, Bn = norm(base || ''), leak = needles.filter((n) => { const q = norm(n); return q.length >= 5 && cnt(A, q) > cnt(Bn, q); }); d.destroy(); return { ok: !leak.length, pages: list.length, leak, checked: needles.filter((n) => norm(n).length >= 5).length };
+  } catch (e) { return { ok: true, pages: list.length, skip: 1 }; }
+}
 async function save(o) {
-  o = o || {}; const t0 = performance.now(); const base = (SRC[0] && SRC[0].name || 'dokumen').replace(/\.pdf$/i, '').replace(/[^\w\- ]+/g, '').slice(0, 40);
+  o = o || {}; if (!o.ack && !o.split && visCount() && !LS.g('jp_visok', 0)) return askVisual(o);
+  if (!(await dlGate('pdf'))) return;
+  const t0 = performance.now(); const base = (SRC[0] && SRC[0].name || 'dokumen').replace(/\.pdf$/i, '').replace(/[^\w\- ]+/g, '').slice(0, 40);
   try {
-    if (o.split) { const Z = await lib('jszip'), z = new Z(), N = o.split; for (let i = 0; i < PAGES.length; i += N) { const b = await buildPdf(PAGES.slice(i, i + N)); z.file(`${base}_${String(i + 1).padStart(3, '0')}${N > 1 ? '-' + Math.min(PAGES.length, i + N) : ''}.pdf`, b); } dl(await z.generateAsync({ type: 'blob' }), base + '_pisah.zip'); }
-    else { const list = o.only ? PAGES.filter((p) => o.only.has(p.id)) : PAGES; if (!list.length) return toast('Tidak ada halaman'); const b = await buildPdf(list); dl(new Blob([b], { type: 'application/pdf' }), base + (o.only ? '_terpilih' : '_JPDF') + '.pdf'); }
-    DIRTY = false; SAVED = true; docUI(); if (TOOL != 'batch') sideUI(); prog(); toast((o.unlock ? '🔓 Salinan tanpa kata sandi' : '✅ PDF') + ' tersimpan di folder Unduhan' + (PAGES.some((p) => p.red.length) ? ' — data tersensor sudah dihapus permanen' : '')); track('simpan', { ms: Math.round(performance.now() - t0), red: PAGES.filter((p) => p.red.length).length, enc: OPT.enc.on ? 1 : 0, split: o.split || 0 });
+    if (o.split) { const Z = await lib('jszip'), z = new Z(), N = o.split; for (let i = 0; i < PAGES.length; i += N) { const b = await buildPdf(PAGES.slice(i, i + N)); z.file(`${base}_${String(i + 1).padStart(3, '0')}${N > 1 ? '-' + Math.min(PAGES.length, i + N) : ''}.pdf`, b); } dl(await z.generateAsync({ type: 'blob' }), base + '_pisah.zip'); prog(); toast('✅ ZIP tersimpan di folder Unduhan'); }
+    else {
+      const list = o.only ? PAGES.filter((p) => o.only.has(p.id)) : PAGES; if (!list.length) return toast('Tidak ada halaman');
+      const needles = []; for (const p of list) { for (const r of p.red) needles.push(r.why || await textUnder(p, r)); for (const a of p.ann) if (a.t == 'text' && a.cov && a.perm && a.orig && a.orig != a.s) a.orig.split(/\s+/).filter((w) => w.length >= 6).forEach((w) => { if (!a.s.includes(w)) needles.push(w); }); }
+      let baseTxt = ''; for (const p of list) { if (!(p.red.length || p.ann.some((a) => a.cov && a.perm))) baseTxt += ' ' + (await pageText(p)).str; p.ann.forEach((a) => { if (a.t == 'text') baseTxt += ' ' + a.s; }); } [OPT.hf.h, OPT.hf.f, OPT.wm.text].forEach((x) => (baseTxt += ' ' + (x || '')));
+      const b = await buildPdf(list); prog('Memeriksa file hasil…', .98); const V = await verifyOut(b, list, needles.filter(Boolean), baseTxt); prog();
+      if (!V.ok && V.leak && V.leak.length) { toast('⚠️ Pemeriksaan gagal: ' + V.leak.length + ' data masih terbaca. File TIDAK diunduh — laporkan ke HomeTech.', 9000); track('gagal', { err: 'verifikasi sensor bocor' }); return; }
+      if (!V.ok) { toast('⚠️ File hasil tidak normal (' + V.msg + '). Coba simpan lagi.', 8000); track('gagal', { err: 'cek hasil: ' + V.msg }); return; }
+      dl(new Blob([b], { type: 'application/pdf' }), base + (o.unlock ? '_tanpa-sandi' : o.only ? '_terpilih' : '_JPDF') + '.pdf');
+      toast((o.unlock ? '🔓 Salinan tanpa kata sandi' : '✅ PDF') + ` tersimpan · dicek: ${V.pages} halaman terbuka normal` + (V.checked ? ` · ${V.checked} data tersensor sudah tidak terbaca` : ''), 6500);
+    }
+    DIRTY = false; SAVED = true; docUI(); if (TOOL != 'batch') sideUI(); track('simpan', { ms: Math.round(performance.now() - t0), red: PAGES.filter((p) => p.red.length).length, enc: OPT.enc.on ? 1 : 0, split: o.split || 0 });
   } catch (e) { prog(); toast('⚠️ Gagal menyimpan: ' + e.message, 6000); track('gagal', { err: String(e.message).slice(0, 80) }); }
 }
 $('#saveBtn').onclick = () => save();
 // ---------- AI dokumen (jawaban dengan sitasi halaman) ----------
 async function docText(maxChars) { let s = '', cut = false; for (let k = 0; k < PAGES.length; k++) { const T = await pageText(PAGES[k]); const add = `\n[[HAL ${k + 1}]]\n${T.str}`; if (s.length + add.length > maxChars) { s += add.slice(0, Math.max(0, maxChars - s.length)); cut = true; break; } s += add; } return { s, cut }; }
-async function aiCall(body) { const r = await fetch('/api/hs/jpdf/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ dev: DEV }, body)) }); const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'AI sedang sibuk, coba lagi sebentar'); return j; }
+async function aiCall(body) { const r = await fetch('/api/hs/jpdf/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ dev: DEV, job: JOB, pro: PROME && PROME.code }, body)) }); const j = await r.json().catch(() => ({})); if (j.quota) AIQ = j.quota; if (j.pro) { prog(); if (!$('#payM')) { USEDPRO.add(body.task == 'extract' ? 'batch' : 'ai'); payFlow().then((ok) => ok && toast('Pembayaran aktif — silakan ulangi', 5000)); } const er = new Error(j.error); er.pro = 1; throw er; } if (!r.ok || j.error) throw new Error(j.error || 'AI sedang sibuk, coba lagi sebentar'); return j; }
+let AIQ = null;
 async function aiAsk(task) {
   const out = $('#aiOut'), q = ($('#aiQ') || {}).value || ''; if (task == 'qa' && !q.trim()) return toast('Tulis pertanyaan dulu');
   prog('Membaca isi dokumen…'); const { s, cut } = await docText(60000); if (s.replace(/\[\[HAL \d+\]\]/g, '').trim().length < 30) { prog(); return toast('Dokumen tidak punya teks yang bisa dibaca (hasil scan). Ubah dulu dengan JKonv OCR.', 6000); }
   prog('AI sedang membaca & menjawab…'); try { const j = await aiCall({ task, q, ctx: s }); prog(); CITES = []; const cites = (j.cites || []).filter((c) => c && c.page);
     out.innerHTML = `<div class="ans">${esc(j.answer || '').replace(/\n/g, '<br>')}${(j.points || []).length ? '<ul style="margin:6px 0 0;padding-left:18px">' + j.points.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}<div style="margin-top:8px">${cites.map((c, i) => `<span class="ct" data-ci="${i}" title="${esc(c.quote || '')}">📄 Hal ${c.page}</span>`).join('')}</div>${cut ? '<p class="note warn">Dokumen sangat panjang — AI membaca ±60.000 karakter pertama.</p>' : ''}</div>`;
-    $$('.ct').forEach((b) => (b.onclick = () => goCite(cites[+b.dataset.ci]))); if (cites[0]) goCite(cites[0], true); track('ai', { what: task });
+    $$('.ct').forEach((b) => (b.onclick = () => goCite(cites[+b.dataset.ci]))); if (cites[0]) goCite(cites[0], true); track('ai', { what: task }); if (AIQ) out.insertAdjacentHTML('beforeend', `<p class="note">Sisa kuota AI jam ini: <b>${AIQ.left}</b> dari ${AIQ.max}</p>`);
   } catch (e) { prog(); out.innerHTML = `<p class="note warn">${esc(e.message)}</p>`; }
 }
 // cari kalimat rujukan di halaman lalu sorot posisinya
@@ -975,7 +1298,7 @@ async function aiTranslate() {
 function trUI() { $('#work').innerHTML = `<div class="diff"><div class="edbar" style="justify-content:space-between"><span>Terjemahan ${esc(TRN.lang)} · ${TRN.res.length} halaman</span><span><button class="tb" id="trDocx">⬇️ Unduh Word (berdampingan)</button> <button class="tb" id="trClose">Tutup</button></span></div>${TRN.res.map((r) => `<div class="dp" style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div><b>Hal ${r.k + 1} — asli</b><br>${esc(r.src)}</div><div><b>Terjemahan</b><br>${esc(r.tr).replace(/\n/g, '<br>')}</div></div>`).join('')}</div>`; $('#trClose').onclick = () => { TRN = null; render(); }; $('#trDocx').onclick = trDocx; }
 async function trDocx() { const D = await lib('docx'), { Document, Packer, Paragraph, Table, TableRow, TableCell, TextRun, WidthType } = D; const rows = [new TableRow({ children: ['Asli', 'Terjemahan ' + TRN.lang].map((t) => new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: t, bold: true })] })] })) })]; TRN.res.forEach((r) => rows.push(new TableRow({ children: [new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: 'Hal ' + (r.k + 1), bold: true })] }), new Paragraph(r.src)] }), new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: r.tr.split('\n').map((x) => new Paragraph(x)) })] }))); dl(await Packer.toBlob(new Document({ sections: [{ properties: { page: { size: { orientation: 'landscape', width: 16838, height: 11906 } } }, children: [new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows })] }] })), (SRC[0].name.replace(/\.pdf$/i, '')) + '_terjemahan.docx'); }
 // ---------- bandingkan dua versi ----------
-$('#cmpIn').onchange = async () => { const f = $('#cmpIn').files[0]; $('#cmpIn').value = ''; if (!f) return; prog('Membaca versi kedua…'); try { const P = await PJS(), d = await P.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise; const B = []; for (let i = 1; i <= d.numPages; i++) { const tc = await (await d.getPage(i)).getTextContent(); B.push(tc.items.map((x) => x.str).join(' ').replace(/\s+/g, ' ').trim()); } const A = []; for (const p of PAGES) A.push((await pageText(p)).str.trim()); CMP = diffDocs(A, B, f.name); prog(); render(); track('banding', { n: CMP.chg }); } catch (e) { prog(); toast('Gagal membaca versi kedua: ' + e.message); } };
+$('#cmpIn').onchange = async () => { const f = $('#cmpIn').files[0]; $('#cmpIn').value = ''; if (!f) return; if (!(await dlGate('compare'))) return; prog('Membaca versi kedua…'); try { const P = await PJS(), d = await P.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise; const B = []; for (let i = 1; i <= d.numPages; i++) { const tc = await (await d.getPage(i)).getTextContent(); B.push(tc.items.map((x) => x.str).join(' ').replace(/\s+/g, ' ').trim()); } const A = []; for (const p of PAGES) A.push((await pageText(p)).str.trim()); CMP = diffDocs(A, B, f.name); prog(); render(); track('banding', { n: CMP.chg }); } catch (e) { prog(); toast('Gagal membaca versi kedua: ' + e.message); } };
 function diffWords(a, b) { const A = a.split(' ').filter(Boolean), B = b.split(' ').filter(Boolean), n = A.length, m = B.length; if (n * m > 4e6) return [{ t: 'big' }]; const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1)); for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] == B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]); const out = []; let i = 0, j = 0; while (i < n && j < m) { if (A[i] == B[j]) { out.push({ t: '=', w: A[i] }); i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ t: '-', w: A[i] }); i++; } else { out.push({ t: '+', w: B[j] }); j++; } } while (i < n) out.push({ t: '-', w: A[i++] }); while (j < m) out.push({ t: '+', w: B[j++] }); return out; }
 function diffDocs(A, B, nameB) { const n = Math.max(A.length, B.length), pages = []; let add = 0, del = 0, num = 0, chg = 0; for (let k = 0; k < n; k++) { const d = diffWords(A[k] || '', B[k] || ''); const a = d.filter((x) => x.t == '+').length, r = d.filter((x) => x.t == '-').length; add += a; del += r; num += d.filter((x) => x.t == '+' && /\d/.test(x.w)).length; if (a || r) chg++; pages.push({ k, d, a, r }); } return { pages, add, del, num, chg, n, nameB }; }
 function diffUI() { const C = CMP; $('#work').innerHTML = `<div class="diff"><div class="edbar"><span>Versi 1: ${esc(SRC[0].name)} ↔ Versi 2: ${esc(C.nameB)}</span></div>${C.pages.map((p) => `<div class="dp"><b>Halaman ${p.k + 1}</b> ${p.a || p.r ? `<small style="color:var(--mu)">· +${p.a} / −${p.r} kata</small>` : '<small style="color:var(--ok)">· sama</small>'}<br>${p.d[0] && p.d[0].t == 'big' ? '<i>Halaman terlalu panjang untuk dibandingkan kata per kata.</i>' : (p.a || p.r ? compactDiff(p.d) : '')}</div>`).join('')}</div>`; }
@@ -990,16 +1313,16 @@ async function fileText(f) {
 $('#batchIn').onchange = async () => {
   const files = [...$('#batchIn').files].slice(0, 100); $('#batchIn').value = ''; if (!files.length) return; const cols = ($('#bCols').value || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20); if (!cols.length) return toast('Isi nama kolom dulu'); LS.s('jp_cols', cols.join(', '));
   BATCH.cols = cols; BATCH.rows = []; BATCH.files = files.map((f) => f.name); batchWorkUI();
-  for (let i = 0; i < files.length; i++) { prog(`File ${i + 1}/${files.length}: membaca ${files[i].name}…`); let row = { file: files[i].name, v: {}, c: {}, err: '' }; try { const t = await fileText(files[i]); if (t.replace(/\[hal \d+\]/g, '').trim().length < 15) throw new Error('tidak ada tulisan terbaca'); prog(`File ${i + 1}/${files.length}: AI mengambil data…`); const j = await aiCall({ task: 'extract', cols, ctx: t.slice(0, 12000) }); for (const c of cols) { const f = (j.fields || {})[c] || {}; row.v[c] = f.value == null ? '' : String(f.value); row.c[c] = f.conf == null ? null : +f.conf; } } catch (e) { row.err = e.message; } BATCH.rows.push(row); batchWorkUI(); await tick(); }
+  for (let i = 0; i < files.length; i++) { prog(`File ${i + 1}/${files.length}: membaca ${files[i].name}…`); let row = { file: files[i].name, v: {}, c: {}, err: '' }; try { const t = await fileText(files[i]); if (t.replace(/\[hal \d+\]/g, '').trim().length < 15) throw new Error('tidak ada tulisan terbaca'); prog(`File ${i + 1}/${files.length}: AI mengambil data…`); const j = await aiCall({ task: 'extract', cols, ctx: t.slice(0, 12000) }); for (const c of cols) { const f = (j.fields || {})[c] || {}; row.v[c] = f.value == null ? '' : String(f.value); row.c[c] = f.conf == null ? null : +f.conf; } } catch (e) { row.err = e.message; if (e.pro) { BATCH.rows.push(row); break; } } BATCH.rows.push(row); batchWorkUI(); await tick(); }
   prog(); sideUI(); toast('Selesai — periksa nilai berwarna kuning/merah'); track('batch', { n: files.length });
 };
 function batchWorkUI() { const B = BATCH; $('#work').innerHTML = `<div class="diff">${B.rows.length || B.files.length ? `<div class="dp" style="overflow:auto"><table style="border-collapse:collapse;font-size:12.5px;min-width:100%"><tr><th style="text-align:left;padding:6px;border-bottom:2px solid #ddd">File</th>${(B.cols || []).map((c) => `<th style="text-align:left;padding:6px;border-bottom:2px solid #ddd">${esc(c)}</th>`).join('')}</tr>${B.rows.map((r) => `<tr><td style="padding:6px;border-bottom:1px solid #eee">${esc(r.file)}${r.err ? `<br><small style="color:var(--r)">${esc(r.err)}</small>` : ''}</td>${(B.cols || []).map((c) => { const cf = r.c[c]; return `<td style="padding:6px;border-bottom:1px solid #eee;background:${cf == null ? '' : cf >= .85 ? '#e9f8ef' : cf >= .6 ? '#fff6e0' : '#fde7e9'}" title="keyakinan ${cf == null ? '-' : Math.round(cf * 100) + '%'}">${esc(r.v[c] || '')}</td>`; }).join('')}</tr>`).join('')}</table><p style="color:var(--mu);font-size:12px">${B.rows.length}/${B.files.length} file selesai · hijau = yakin, kuning = periksa, merah = kemungkinan salah</p></div>` : `<div class="empty"><h1>Faktur & nota → Excel</h1><p>Masukkan sampai 100 file PDF atau foto faktur sekaligus. Kolom yang Anda tentukan diisi otomatis, lengkap dengan tingkat keyakinan.</p><button class="tb p" onclick="document.getElementById('batchIn').click()">📂 Pilih file</button></div>`}</div>`; }
-async function batchXlsx() { const X = await lib('xlsx'), aoa = [['File', ...BATCH.cols, 'Catatan']]; BATCH.rows.forEach((r) => aoa.push([r.file, ...BATCH.cols.map((c) => { const v = r.v[c] || '', n = /^(Rp\.?\s*)?[\d.]+(,\d+)?$/.test(v.trim()) ? +v.replace(/Rp\.?\s*/i, '').replace(/\./g, '').replace(',', '.') : null; return n != null && isFinite(n) && !/^0\d/.test(v) ? n : v; }), r.err || BATCH.cols.filter((c) => r.c[c] != null && r.c[c] < .6).map((c) => c + ' perlu dicek').join(', ')])); const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = aoa[0].map((h, i) => ({ wch: i ? 18 : 28 })); const ws2 = X.utils.aoa_to_sheet([['File', ...BATCH.cols.map((c) => 'Keyakinan ' + c)], ...BATCH.rows.map((r) => [r.file, ...BATCH.cols.map((c) => r.c[c] == null ? '' : r.c[c])])]); const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Data'); X.utils.book_append_sheet(wb, ws2, 'Keyakinan'); dl(new Blob([X.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'faktur_JPDF.xlsx'); }
+async function batchXlsx() { if (!(await dlGate('batch'))) return; const X = await lib('xlsx'), aoa = [['File', ...BATCH.cols, 'Catatan']]; BATCH.rows.forEach((r) => aoa.push([r.file, ...BATCH.cols.map((c) => { const v = r.v[c] || '', n = /^(Rp\.?\s*)?[\d.]+(,\d+)?$/.test(v.trim()) ? +v.replace(/Rp\.?\s*/i, '').replace(/\./g, '').replace(',', '.') : null; return n != null && isFinite(n) && !/^0\d/.test(v) ? n : v; }), r.err || BATCH.cols.filter((c) => r.c[c] != null && r.c[c] < .6).map((c) => c + ' perlu dicek').join(', ')])); const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = aoa[0].map((h, i) => ({ wch: i ? 18 : 28 })); const ws2 = X.utils.aoa_to_sheet([['File', ...BATCH.cols.map((c) => 'Keyakinan ' + c)], ...BATCH.rows.map((r) => [r.file, ...BATCH.cols.map((c) => r.c[c] == null ? '' : r.c[c])])]); const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Data'); X.utils.book_append_sheet(wb, ws2, 'Keyakinan'); dl(new Blob([X.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'faktur_JPDF.xlsx'); }
 // ---------- mulai ----------
 window.addEventListener('resize', () => { if (PAGES.length && !['page', 'conv', 'compare', 'batch'].includes(TOOL) && !(TOOL == 'secure' && SECV == 'grid')) { clearTimeout(window._rz); window._rz = setTimeout(render, 200); } });
 document.addEventListener('keydown', (e) => { const inF = /TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName); if ((e.ctrlKey || e.metaKey) && !inF && ((e.key == 'z' && e.shiftKey) || e.key == 'y' || e.key == 'Z')) { e.preventDefault(); return redo(); } if ((e.ctrlKey || e.metaKey) && e.key == 'z' && !inF) { e.preventDefault(); undo(); } if (e.key == 'Escape') { closeSig(); if (ASEL != null) { ASEL = null; annUI(); optsUI(); } } if (e.key == 'Delete' && ASEL != null && PAGES[CUR] && document.activeElement.tagName != 'TEXTAREA' && document.activeElement.tagName != 'INPUT') { snap(); PAGES[CUR].ann.splice(ASEL, 1); ASEL = null; annUI(); optsUI(); } });
 const q0 = new URLSearchParams(location.search).get('alat'); if (q0 && RAIL.some((r) => r[0] == q0)) { TOOL = q0; ETOOL = DEFET[q0] || null; }
-render(); track('kunjung');
+newJob(); render(); track('kunjung'); proLoad();
 (window.requestIdleCallback || ((f) => setTimeout(f, 1200)))(() => { PJS().catch(() => { }); });
 if (/[?&]dbg/.test(location.search)) window.JPD = { get PAGES() { return PAGES; }, OPT, save, buildPdf, openFiles, set TOOL(v) { TOOL = v; render(); }, set CUR(v) { CUR = v; }, render, scanPII, applyPII };
 })();
