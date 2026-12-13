@@ -164,27 +164,40 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .p-kw .stamp{left:330px;bottom:80px;font-size:22px}
 .p-kw .det{font-size:12.5px;margin:6px 0 0;font-family:"Plus Jakarta Sans",sans-serif;color:#333}
 /* kwitansi modern */
-.p-km{width:794px;min-height:420px;padding:30px 36px;font-size:13.5px;line-height:1.5;border-top:12px solid var(--tc)}
-.p-km .hd{display:flex;gap:14px;align-items:center}
-.p-km .lg{width:64px;height:64px;border-radius:14px}
-.p-km .nm{font-size:20px;font-weight:800}
-.p-km .ad{font-size:12px;color:#555}
-.p-km .no{margin-left:auto;text-align:right}
-.p-km .no b{display:block;font-size:24px;letter-spacing:.1em;color:var(--tc)}
-.p-km .box{display:grid;grid-template-columns:1fr 280px;gap:22px;margin-top:20px}
-.p-km .f{margin-bottom:10px}
-.p-km .f small{display:block;color:#777;font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
-.p-km .f div{font-weight:600;font-size:14.5px}
-.p-km .amt{background:var(--t09);border-radius:14px;padding:16px;text-align:center}
-.p-km .amt small{color:#666;font-weight:700}
-.p-km .amt b{display:block;font-size:26px;color:var(--tc);margin:4px 0}
-.p-km .amt i{font-size:12px;color:#444}
-.p-km table{width:100%;border-collapse:collapse;margin-top:6px;font-size:12.5px}
-.p-km td{padding:4px 0;border-bottom:1px solid #eee}
-.p-km td.n{text-align:right}
-.p-km .sg{margin-top:20px;text-align:center}
-.p-km .sg .s{margin-top:46px;border-top:1px solid #222;padding-top:4px;font-weight:700}
-.p-km .stamp{right:70px;bottom:70px;font-size:24px}
+.p-km{width:820px;font-size:13px;line-height:1.5;color:#1d2433;font-family:"Plus Jakarta Sans",sans-serif;overflow:hidden;border-radius:6px}
+.p-km .band{background:linear-gradient(120deg,var(--tc),var(--tcd));color:#fff;padding:20px 30px;display:flex;align-items:center;gap:14px;position:relative}
+.p-km .band::after{content:"";position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.08)}
+.p-km .lg{width:58px;height:58px;border-radius:14px;background:#fff;padding:4px}
+.p-km .nm{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.p-km .ad{font-size:11.5px;opacity:.88}
+.p-km .no{margin-left:auto;text-align:right;position:relative;z-index:1}
+.p-km .no b{display:block;font-size:24px;letter-spacing:.28em;font-weight:800}
+.p-km .no span{font-size:12px;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 10px}
+.p-km .wrap2{display:grid;grid-template-columns:1fr 250px;gap:22px;padding:20px 30px 16px}
+.p-km .info{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.p-km .info div{background:var(--t08);border-radius:10px;padding:8px 10px}
+.p-km small.l{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;color:#6b7280;text-transform:uppercase}
+.p-km .info b{font-size:13px}
+.p-km .for{border-left:3px solid var(--tc);padding:4px 0 4px 10px;margin-bottom:10px}
+.p-km .for div{font-weight:600;font-size:13.5px}
+.p-km .det{font-size:11.5px;color:#4b5563;margin-top:2px}
+.p-km table{width:100%;border-collapse:collapse;font-size:12px}
+.p-km th{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#6b7280;text-align:left;padding:6px 4px;border-bottom:1.5px solid #1d2433}
+.p-km td{padding:6px 4px;border-bottom:1px solid #e8eaef}
+.p-km .n{text-align:right;white-space:nowrap}
+.p-km tfoot td{border:0;padding:3px 4px}
+.p-km tfoot tr.gt td{font-weight:800;font-size:13.5px;border-top:1.5px solid #1d2433;padding-top:6px}
+.p-km .amt{background:linear-gradient(160deg,var(--t12),var(--t08));border:1px solid var(--t50);border-radius:14px;padding:14px;text-align:center}
+.p-km .amt b{display:block;font-size:24px;color:var(--tcd);margin:4px 0;letter-spacing:-.01em}
+.p-km .amt i{font-size:11.5px;color:#374151;display:block;line-height:1.4}
+.p-km .amt .rest{margin-top:8px;font-size:11.5px;background:#fff;border-radius:8px;padding:4px}
+.p-km .sg{margin-top:14px;text-align:center;font-size:12px;position:relative}
+.p-km .sg .s{margin-top:78px;border-top:1px solid #1d2433;padding-top:3px;font-weight:700}
+.p-km .em{position:absolute;left:4px;top:22px}
+.p-km .nt{padding:0 30px 14px;font-size:11px;color:#6b7280}
+.p-km .stamp{right:40px;bottom:104px;font-size:20px}
+.p-kw .sg,.p-fk .sg div{position:relative}.paper .emi{position:absolute;left:-82px;top:18px}
+.paper .em{width:70px;height:78px;border:1.5px dashed #9aa1ad;border-radius:6px;display:grid;place-items:center;text-align:center;font:9px/1.25 "Plus Jakarta Sans",sans-serif;color:#7b8494;background:rgba(255,255,255,.6)}
 
 /* kwitansi asli (gaya buku kwitansi: bonggol + kertas pengaman bermotif) */
 .p-ka{width:900px;padding:0;font-family:"Libre Baskerville",Georgia,serif;font-size:14px;color:#222;display:flex;background:#fff}
@@ -213,7 +226,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .p-ka .rp span{padding:8px 12px;font-size:15px;background:#222;color:#fff;font-family:"Plus Jakarta Sans",sans-serif}
 .p-ka .rp b{padding:6px 18px;font-size:24px;min-width:220px;background-size:12px 12px}
 .p-ka .sg{text-align:center;width:250px;font-size:13px;position:relative}
-.p-ka .sg .mt{position:absolute;left:8px;top:26px;width:62px;height:72px;border:1.5px dashed #999;font:9px/1.2 "Plus Jakarta Sans",sans-serif;color:#888;display:grid;place-items:center;text-align:center}
+.p-ka .sg .mt{position:absolute;left:8px;top:26px;width:66px;height:74px;border:1.5px dashed #999;border-radius:6px;font:9px/1.25 "Plus Jakarta Sans",sans-serif;color:#7b8494;display:grid;place-items:center;text-align:center;background:rgba(255,255,255,.6)}
 .p-ka .sg .s{margin-top:72px;border-top:1px solid #222;padding-top:3px;font-weight:700}
 .p-ka .stamp{left:42%;bottom:54px;font-size:24px}
 .p-ka .hw{font-family:"Caveat",cursive;font-size:21px;font-weight:700;color:#1b2b78;font-style:normal;letter-spacing:.01em}
@@ -273,6 +286,8 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn s" type="button" id="addIt">＋ Tambah baris</button><button class="btn s" type="button" id="auto">✨ Isi contoh otomatis</button></div>
     <div class="g3"><label class="f">Diskon (Rp/%)<input id="disc" maxlength="12" placeholder="0 atau 10%"></label><label class="f">Pajak/PPN %<input id="tax" type="number" min="0" max="100" step="0.5" placeholder="0"></label><label class="f" id="shipL">Ongkir / biaya<input id="ship" inputmode="numeric" placeholder="0"></label></div>
     <div class="g3"><label class="f">Metode bayar<select id="pay"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Debit</option><option>Tempo</option></select></label><label class="f">Dibayar<input id="paid" inputmode="numeric" placeholder="otomatis"></label><label class="f">Cap<select id="stamp"><option value="">Tanpa cap</option><option selected>LUNAS</option><option>DP</option><option>BELUM LUNAS</option></select></label></div>
+    <label class="f" id="mtrL">Kotak e-Meterai<select id="mtr"><option value="auto">Otomatis (jumlah ≥ Rp5 juta)</option><option value="on">Selalu tampilkan</option><option value="off">Tidak</option></select></label>
+    <p class="note" id="mtrN" style="margin-top:4px">ℹ️ Meterai sah hanya e-Meterai resmi dari Peruri (beli di <a href="https://e-meterai.co.id" target="_blank" rel="noopener">e-meterai.co.id</a> atau distributor resmi), lalu dibubuhkan ke file PDF kwitansi ini. JTemplate hanya menyediakan tempatnya — tidak membuat gambar meterai.</p>
     <label class="chk" id="hwL" style="margin-top:6px"><input type="checkbox" id="hw" checked><span>✍️ Isian bergaya tulisan tangan (untuk Kwitansi Asli)</span></label>
     <label class="f" id="forL">Untuk pembayaran<input id="for" maxlength="120" placeholder="otomatis dari daftar di atas"></label>
     <label class="f">Catatan kaki<input id="note" maxlength="120"></label>
@@ -376,7 +391,7 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
   let LOGO = '';
   function refreshLogo() { const c = catOf(); if (S.logo === 'off') LOGO = ''; else if (S.logo && S.logo.startsWith('data:')) LOGO = S.logo; else LOGO = makeLogo($('#biz').value || c[4], $('#col').value || c[3], c[0], S.logoSeed); const im = $('#logoImg'); im.src = LOGO || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22%3E%3C/svg%3E'; }
   // ---------- formulir ----------
-  const FIELDS = ['biz', 'addr', 'tel', 'col', 'no', 'dt', 'tm', 'cust', 'staff', 'disc', 'tax', 'ship', 'pay', 'paid', 'stamp', 'for', 'note', 'city', 'sign', 'x1', 'x2', 'x3', 'x4', 'x5'];
+  const FIELDS = ['mtr', 'biz', 'addr', 'tel', 'col', 'no', 'dt', 'tm', 'cust', 'staff', 'disc', 'tax', 'ship', 'pay', 'paid', 'stamp', 'for', 'note', 'city', 'sign', 'x1', 'x2', 'x3', 'x4', 'x5'];
   function extraFields() {
     const c = catOf(), t = c[7] || '';
     const H = t == 'rent' ? `<div class="g2"><label class="f">Kendaraan<input id="x1" maxlength="40" placeholder="mis. Toyota Avanza"></label><label class="f">No. polisi<input id="x2" maxlength="14" placeholder="DM 1234 AB"></label></div><div class="g2"><label class="f">Mulai sewa<input id="x3" type="date"></label><label class="f">Selesai sewa<input id="x4" type="date"></label></div>`
@@ -426,13 +441,15 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
     const g2 = document.createElement('canvas'); g2.width = g2.height = 24; g = g2.getContext('2d'); g.fillStyle = tint(col, .1); g.fillRect(0, 0, 24, 24); g.strokeStyle = tint(col, .32); g.lineWidth = 1.2; for (let i = -24; i <= 24; i += 6) { g.beginPath(); g.moveTo(i, 24); g.lineTo(i + 24, 0); g.stroke(); }
     return (PATC[col] = { gu: g1.toDataURL('image/png'), ha: g2.toDataURL('image/png') });
   }
+  // kotak tempat e-Meterai resmi (dibeli sendiri dari distributor resmi Peruri) — JTemplate tidak membuat gambar meterai
+  function emBox(amt, cls) { const m = V('mtr') || 'auto'; if (m == 'off' || (m == 'auto' && amt < 5000000)) return ''; return `<div class="${cls || 'em'}">tempel<br>e-Meterai<br>resmi<br>Rp10.000</div>`; }
   // ---------- gambar kertas ----------
   function render() {
     const P = $('#paper'), K = calc(), tc = V('col') || '#1f4fd8', biz = esc(V('biz') || catOf()[4]), addr = esc(V('addr')), tel = esc(V('tel')), no = esc(V('no')), dt = V('dt'), tm = V('tm'), cust = esc(V('cust')), staff = esc(V('staff')), note = esc(V('note')), st = V('stamp'), city = esc(V('city')), sign = esc(V('sign') || V('staff'));
     const lg = LOGO ? `<img class="lg" src="${LOGO}" alt="">` : '', stamp = st ? `<div class="stamp">${esc(st)}</div>` : '', jtf = '<div class="jtf">dibuat dengan JTemplate · HomeTech</div>';
-    P.style.setProperty('--tc', tc); [['--t08', .08], ['--t09', .09], ['--t12', .12], ['--t50', .5]].forEach(([k, a]) => P.style.setProperty(k, tint(tc, a))); P.className = 'paper';
+    P.style.setProperty('--tc', tc); P.style.setProperty('--tcd', shade(tc, .7)); [['--t08', .08], ['--t09', .09], ['--t12', .12], ['--t50', .5]].forEach(([k, a]) => P.style.setProperty(k, tint(tc, a))); P.className = 'paper';
     const T = S.tpl;
-    const hwl = $('#hwL'); if (hwl) hwl.style.display = T == 'asli' ? '' : 'none';
+    const hwl = $('#hwL'); if (hwl) hwl.style.display = T == 'asli' ? '' : 'none'; ['#mtrL', '#mtrN'].forEach((q) => { const e = $(q); if (e) e.style.display = S.kind == 'kw' ? '' : 'none'; });
     if (T == 'th58' || T == 'th80' || T == 'k58') {
       P.classList.add('p-th', T == 'th80' ? 'w80' : 'w58'); const kw = T == 'k58';
       P.innerHTML = `<div class="c">${lg}<div class="nm">${biz}</div>${addr ? `<div>${addr}</div>` : ''}${tel ? `<div>${tel}</div>` : ''}</div><hr>
@@ -458,7 +475,7 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
         <table><thead><tr><th style="width:36px">No</th><th>Uraian</th><th class="n">Qty</th><th class="n">Harga</th><th class="n">Jumlah</th></tr></thead><tbody>${K.its.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.n)}</td><td class="n">${x.q.toLocaleString('id-ID')} ${esc(x.u)}</td><td class="n">${rp(x.p)}</td><td class="n">${rp(x.t)}</td></tr>`).join('')}</tbody></table>
         <div class="sum"><div class="r"><span>Subtotal</span><span>${rp(K.sub)}</span></div>${K.disc ? `<div class="r"><span>Diskon</span><span>-${rp(K.disc)}</span></div>` : ''}${K.tax ? `<div class="r"><span>Pajak</span><span>${rp(K.tax)}</span></div>` : ''}${K.ship ? `<div class="r"><span>Biaya lain</span><span>${rp(K.ship)}</span></div>` : ''}<div class="r gt"><span>TOTAL</span><span>${rp(K.total)}</span></div><div class="r"><span>Dibayar</span><span>${rp(K.paid)}</span></div>${K.rest ? `<div class="r"><span>Sisa</span><b>${rp(K.rest)}</b></div>` : ''}</div>
         <div class="tb">Terbilang: ${terbilang(kw ? K.paid : K.total)}</div>
-        <div class="sg"><div>${kw ? 'Penyetor' : 'Penerima'}<div class="ln">${cust || '(....................)'}</div></div><div>${city ? city + ', ' : ''}${fmtDate(dt)}<div class="ln">${sign || '(....................)'}</div></div></div>${note ? `<div class="nt">${note}</div>` : ''}${stamp}${jtf}`;
+        <div class="sg"><div>${kw ? 'Penyetor' : 'Penerima'}<div class="ln">${cust || '(....................)'}</div></div><div>${city ? city + ', ' : ''}${fmtDate(dt)}${kw ? emBox(K.paid, 'em emi') : ''}<div class="ln">${sign || '(....................)'}</div></div></div>${note ? `<div class="nt">${note}</div>` : ''}${stamp}${jtf}`;
     } else if (T == 'asli') {
       P.classList.add('p-ka'); const pt = patterns(tc), hw = $('#hw').checked ? ' hw' : '', amt = K.paid, tb = terbilang(amt), ft = forText(K), dl = detLine(), mat = amt >= 5000000;
       const fp = ft.length > 70 ? [ft.slice(0, ft.lastIndexOf(' ', 70) > 30 ? ft.lastIndexOf(' ', 70) : 70), ft.slice(ft.lastIndexOf(' ', 70) > 30 ? ft.lastIndexOf(' ', 70) + 1 : 70)] : [ft, ''];
@@ -468,7 +485,7 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
         <div class="ln"><span>Banyaknya uang</span><span class="v band${hw}" style="background-image:url(${pt.ha})">### ${tb} ###</span></div>
         <div class="ln"><span>Untuk pembayaran</span><span class="v${hw}">${esc(fp[0])}</span></div><div class="ln2${hw}">${esc(fp[1]) || (dl ? '' : '&nbsp;')}${dl ? `<span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:500;color:#333">${fp[1] ? ' · ' : ''}${dl}</span>` : ''}</div>
         <div class="ft"><div><div class="rp"><span>Rp</span><b class="${hw}" style="background-image:url(${pt.ha})">${Math.round(amt).toLocaleString('id-ID')},-</b></div>${K.rest ? `<div style="font-size:12px;margin-top:6px;font-family:'Plus Jakarta Sans',sans-serif">Total ${rp(K.total)} · Sisa <b>${rp(K.rest)}</b></div>` : ''}${note ? `<div style="font-size:11px;margin-top:6px;color:#555;font-family:'Plus Jakarta Sans',sans-serif;max-width:340px">${note}</div>` : ''}</div>
-        <div class="sg">${city ? `<span class="${hw}">${city}</span>, ` : ''}<span class="${hw}">${fmtDate(dt)}</span>${mat ? '<div class="mt">tempel<br>meterai<br>Rp10.000</div>' : ''}<div class="s${hw}">${sign || '(....................)'}</div></div></div>${stamp}${jtf}</div>`;
+        <div class="sg">${city ? `<span class="${hw}">${city}</span>, ` : ''}<span class="${hw}">${fmtDate(dt)}</span>${emBox(amt, 'mt')}<div class="s${hw}">${sign || '(....................)'}</div></div></div>${stamp}${jtf}</div>`;
     } else if (T == 'klasik') {
       P.classList.add('p-kw'); const dl = detLine();
       P.innerHTML = `<div class="fr"><div class="side">${lg}<b style="font-size:11px">${biz}</b><span>${addr}</span><span>${tel}</span></div><div class="main">
@@ -476,14 +493,18 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
         <div class="ln"><span>Telah terima dari</span><span><b>${cust || '&nbsp;'}</b></span></div>
         <div class="ln"><span>Uang sejumlah</span><span class="tbl">${terbilang(K.paid)}</span></div>
         <div class="ln"><span>Untuk pembayaran</span><span>${esc(forText(K))}</span></div>${dl ? `<div class="det">${dl}</div>` : ''}${K.rest ? `<div class="det">Total ${rp(K.total)} · Sisa ${rp(K.rest)}</div>` : ''}
-        <div class="ft"><div class="rp">${rp(K.paid)}</div><div class="sg">${city ? city + ', ' : ''}${fmtDate(dt)}<div class="s">${sign || '(....................)'}</div></div></div>${note ? `<div class="det" style="margin-top:10px;color:#666">${note}</div>` : ''}
+        <div class="ft"><div class="rp">${rp(K.paid)}</div><div class="sg">${city ? city + ', ' : ''}${fmtDate(dt)}${emBox(K.paid, 'em emi')}<div class="s">${sign || '(....................)'}</div></div></div>${note ? `<div class="det" style="margin-top:10px;color:#666">${note}</div>` : ''}
         </div>${stamp}</div>${jtf}`;
     } else {
       P.classList.add('p-km'); const dl = detLine();
-      P.innerHTML = `<div class="hd">${lg}<div><div class="nm">${biz}</div><div class="ad">${addr}${tel ? ' · ' + tel : ''}</div></div><div class="no"><b>KWITANSI</b>${no}</div></div>
-        <div class="box"><div><div class="f"><small>Telah terima dari</small><div>${cust || '-'}</div></div><div class="f"><small>Untuk pembayaran</small><div>${esc(forText(K))}</div></div>${dl ? `<div class="f"><small>Detail</small><div style="font-weight:500;font-size:13px">${dl}</div></div>` : ''}
-        ${K.its.length > 1 ? `<table>${K.its.map((x) => `<tr><td>${esc(x.n)} <span style="color:#888">${x.q.toLocaleString('id-ID')} ${esc(x.u)} × ${rp(x.p)}</span></td><td class="n">${rp(x.t)}</td></tr>`).join('')}</table>` : ''}</div>
-        <div><div class="amt"><small>JUMLAH (${esc(V('pay'))})</small><b>${rp(K.paid)}</b><i>${terbilang(K.paid)}</i>${K.rest ? `<div style="margin-top:6px;font-size:12px">Total ${rp(K.total)} · Sisa <b>${rp(K.rest)}</b></div>` : ''}</div><div class="sg">${city ? city + ', ' : ''}${fmtDate(dt)}<div class="s">${sign || '(....................)'}</div></div></div></div>${note ? `<p style="font-size:11.5px;color:#666;margin:10px 0 0">${note}</p>` : ''}${stamp}${jtf}`;
+      P.innerHTML = `<div class="band">${lg}<div><div class="nm">${biz}</div><div class="ad">${addr}${tel ? ' · ' + tel : ''}</div></div><div class="no"><b>KWITANSI</b><span>${no}</span></div></div>
+        <div class="wrap2"><div><div class="info"><div><small class="l">Diterima dari</small><b>${cust || '-'}</b></div><div><small class="l">Tanggal</small><b>${fmtDate(dt)}</b></div><div><small class="l">Pembayaran</small><b>${esc(V('pay'))}</b></div></div>
+        <div class="for"><small class="l">Untuk pembayaran</small><div>${esc(forText(K))}</div>${dl ? `<div class="det">${dl}</div>` : ''}</div>
+        <table><thead><tr><th>Uraian</th><th class="n">Qty</th><th class="n">Harga</th><th class="n">Jumlah</th></tr></thead><tbody>${K.its.map((x) => `<tr><td>${esc(x.n)}</td><td class="n">${x.q.toLocaleString('id-ID')} ${esc(x.u)}</td><td class="n">${rp(x.p)}</td><td class="n">${rp(x.t)}</td></tr>`).join('')}</tbody>
+        <tfoot>${K.disc || K.tax || K.ship ? `<tr><td colspan="3" class="n">Subtotal</td><td class="n">${rp(K.sub)}</td></tr>` : ''}${K.disc ? `<tr><td colspan="3" class="n">Diskon</td><td class="n">-${rp(K.disc)}</td></tr>` : ''}${K.tax ? `<tr><td colspan="3" class="n">Pajak</td><td class="n">${rp(K.tax)}</td></tr>` : ''}${K.ship ? `<tr><td colspan="3" class="n">Biaya lain</td><td class="n">${rp(K.ship)}</td></tr>` : ''}<tr class="gt"><td colspan="3" class="n">TOTAL</td><td class="n">${rp(K.total)}</td></tr></tfoot></table></div>
+        <div><div class="amt"><small class="l">Jumlah diterima</small><b>${rp(K.paid)}</b><i>${terbilang(K.paid)}</i>${K.rest ? `<div class="rest">Sisa pembayaran <b style="display:inline;font-size:12px">${rp(K.rest)}</b></div>` : K.chg ? `<div class="rest">Kembali ${rp(K.chg)}</div>` : ''}</div>
+        <div class="sg">${city ? city + ', ' : ''}${fmtDate(dt)}${emBox(K.paid, 'em')}<div class="s">${sign || '(....................)'}</div><small style="color:#6b7280">${staff && sign != staff ? 'Petugas: ' + staff : 'Penerima'}</small></div></div></div>
+        ${note ? `<div class="nt">${note}</div>` : ''}${stamp}${jtf}`;
     }
     fit(); save();
   }
