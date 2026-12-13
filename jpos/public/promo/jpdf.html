@@ -320,6 +320,26 @@ html[data-lay=m] .mdl label.l{margin:10px 0 5px}
 [hidden]{display:none!important}
 #sideTg{display:none}
 
+
+/* header akun & Upgrade ke Pro */
+.tb.up{background:linear-gradient(135deg,#f7d774,#d9a521);color:#3b2a00;border-color:#d4a72c;font-weight:800;box-shadow:0 4px 14px -6px rgba(201,150,20,.7)}.tb.up.on{background:#fff8e1;box-shadow:none}.tb.up span{margin-right:2px}
+.tb.prof{width:40px;height:40px;border-radius:50%;padding:0;overflow:hidden;display:grid;place-items:center}.tb.prof img{width:100%;height:100%;object-fit:cover}.tb.prof b{font-size:16px}
+html[data-lay=m] .tb.up em{display:none}html[data-lay=m] body.hasdoc #upBtn,html[data-lay=m] body.hasdoc #profBtn{display:none}
+/* banner Pro & grid alat halaman awal */
+.proban{display:flex;gap:12px;align-items:center;width:100%;max-width:860px;margin:16px auto 4px;padding:12px 16px;border:1.5px solid #e9c45a;border-radius:16px;background:linear-gradient(135deg,#fff8e1,#fff3cc);text-align:left;cursor:pointer;color:#3b2a00}
+.proban .pbk{font-size:28px}.proban b{display:block;font-size:15px}.proban small{display:block;font-size:12.5px;color:#6b5310;margin-top:2px}.proban .pbgo{margin-left:auto;font-weight:800;white-space:nowrap;background:#d9a521;color:#fff;border-radius:999px;padding:7px 14px;font-size:13px}
+.tgh{font-size:17px;margin:22px 0 10px;text-align:center}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px;max-width:1000px;margin:0 auto;text-align:left}
+.tgi{position:relative;display:flex;flex-direction:column;gap:3px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;color:var(--ink);transition:box-shadow .15s,border-color .15s}
+.tgi:hover{border-color:#e7a5ab;box-shadow:0 8px 22px -14px rgba(217,38,53,.6)}.tgi:focus-visible{outline:3px solid #2457d6}
+.tgic{font-size:24px}.tgi b{font-size:14px}.tgi small{font-size:12px;color:#4b5366;line-height:1.35}
+.crown{position:absolute;top:8px;right:8px;font:800 10px/1 var(--f);background:linear-gradient(135deg,#f7d774,#d9a521);color:#3b2a00;border-radius:999px;padding:4px 7px;font-style:normal}
+html[data-lay=m] .tgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}html[data-lay=m] .tgi{padding:11px}html[data-lay=m] .proban .pbgo{display:none}
+/* dua jalur akses Pro */
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}.dual .path{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fafbfc}.dual h4{margin:0 0 6px;font-size:14.5px}.dual ul{margin:0 0 10px;padding-left:18px;font-size:12.5px;color:#3a4255;line-height:1.5}
+.dual .plans{grid-template-columns:1fr;margin:0}.gbox{min-height:44px;display:flex;align-items:center;justify-content:center}
+html[data-lay=m] .dual{grid-template-columns:1fr}
+.acc{display:flex;gap:12px;align-items:center;margin-bottom:10px}.acc img,.acc .av{width:48px;height:48px;border-radius:50%;object-fit:cover;font-size:20px}.acc small{display:block;color:#4b5366;font-size:12.5px}
 /* ===== tampilan pita (ribbon) ala aplikasi desktop ===== */
 body.rb .tbar{display:block;padding:0;overflow:visible;background:#fff}
 body.rb .rail{display:none}
@@ -393,6 +413,8 @@ html[data-lay=t].sopen #sideTg{right:min(360px,88vw)}}
   <span class="sp"></span>
   <span class="ur mo" id="urBox" hidden><button class="tb ic" id="undoBtn" data-ur="u" disabled title="Urungkan (Ctrl+Z)" aria-label="Urungkan">↶</button><button class="tb ic" id="redoBtn" data-ur="r" disabled title="Ulangi (Ctrl+Y)" aria-label="Ulangi">↷</button></span>
   <button class="tb ic mo" id="addBtn" hidden title="Tambah PDF atau foto" aria-label="Tambah PDF atau foto"><b>＋</b></button>
+  <button class="tb up" id="upBtn" hidden title="Upgrade ke JPDF Pro"><span>👑</span><em>Upgrade ke Pro</em></button>
+  <button class="tb ic prof" id="profBtn" title="Akun" aria-label="Akun">👤</button>
   <button class="tb p" id="saveBtn" hidden title="Simpan PDF">⬇️ <em>Simpan PDF</em><i class="sm">Simpan</i></button>
   <div class="xbox" id="xBox" hidden><button class="tb" id="xBtn" aria-haspopup="true">Ekspor ▾</button><div class="xm" id="xMenu" hidden><button data-x="toxlsx"><i style="background:#1d6f42">X</i>Excel (.xlsx)</button><button data-x="todocx"><i style="background:#2b579a">W</i>Word (.docx)</button><button data-x="toimg"><i style="background:#e67e22">▣</i>Gambar (JPG/PNG)</button><button data-x="ocr"><i style="background:#5d6578">⌗</i>OCR teks / scan</button><button data-x="tocsv"><i style="background:#13804f">,</i>CSV</button><button data-x="gocmp"><i style="background:#7a3cff">⚖</i>Bandingkan 2 versi</button></div></div>
   <a class="tb ic" href="/promo/" title="Kembali ke HomeTech" aria-label="HomeTech">🏠<em>HomeTech</em></a>
@@ -457,7 +479,8 @@ async function openFiles(files, append) {
     const si = SRC.push({ name: f.name, bytes, pj, pw }) - 1;
     for (let i = 0; i < pj.numPages; i++) { if (i % 5 == 0) prog(`Membaca ${f.name} — halaman ${i + 1} dari ${pj.numPages}…`, (i + 1) / pj.numPages); const pg = await pj.getPage(i + 1), vp = pg.getViewport({ scale: 1, rotation: 0 }); PAGES.push({ id: UID++, s: si, i, rot: pg.rotate || 0, orot: pg.rotate || 0, w: vp.width, h: vp.height, ann: [], red: [] }); }
   }
-  prog(); if (!PAGES.length) return; $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (append) dirty(); else draftSame(); guardOn(); warmLibs(); track('buka', { files: list.length }); if (!append && TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; } render(); thumbs();
+  prog(); if (!PAGES.length) return; $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (append) dirty(); else draftSame(); guardOn(); warmLibs(); track('buka', { files: list.length }); if (!append && TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; }
+  if (!append && STARTT) { const t = STARTT[3]; STARTT = null; const [tool, et] = t == 'img' ? ['page', null] : t.split(':'); TOOL = tool; ETOOL = et || (isM() && DEFM[tool]) || DEFET[tool] || null; if (tool == 'secure') SECV = 'edit'; if (!isM() && ['form', 'stamp', 'conv', 'secure', 'compare', 'ai', 'print'].includes(tool)) SIDETAB = 'tool'; setTimeout(() => { if (isM() && ['form', 'stamp', 'conv', 'secure', 'compare', 'ai', 'print'].includes(tool)) sheet(true); }, 300); } render(); thumbs();
 }
 // ---------- render thumbnail ----------
 async function thumbs() { for (const p of PAGES) { if (p.th) continue; const pg = await SRC[p.s].pj.getPage(p.i + 1), vp = pg.getViewport({ scale: 220 / Math.max(p.w, p.h), rotation: 0 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; p.th = cv.toDataURL('image/jpeg', .75); THC.set(p.id, p.th); document.querySelectorAll(`[data-id="${p.id}"] canvas, [data-pid="${p.id}"] canvas`).forEach((el) => drawThumb(el, p)); await tick(); } }
@@ -487,7 +510,7 @@ $('#rail').addEventListener('click', (e) => { const b = e.target.closest('button
 // menyentuh halaman menutup panel bawah supaya kanvas terlihat jelas
 $('#work').addEventListener('pointerdown', () => { if (isM()) sheet(false); }, true);
 function render() {
-  document.body.dataset.tool = PAGES.length ? TOOL : ''; document.body.classList.toggle('placing', !!(PEND && (ETOOL == 'sign' || ETOOL == 'img')));
+  hdrUI(); document.body.dataset.tool = PAGES.length ? TOOL : ''; document.body.classList.toggle('placing', !!(PEND && (ETOOL == 'sign' || ETOOL == 'img')));
   railUI(); $('#urBox').hidden = !PAGES.length; $('#xBox').hidden = !PAGES.length; docUI();
   const showPages = PAGES.length && !['page', 'conv', 'batch', 'compare'].includes(TOOL) && !(TOOL == 'secure' && SECV == 'grid'); $('.main').classList.toggle('nopg', !showPages); if (showPages) pagesUI();
   tbarUI();
@@ -500,8 +523,10 @@ function emptyUI() {
   <div class="drop" id="drop"><span class="big">📄</span><b style="font-size:17px">Pilih PDF atau foto</b><br><small style="color:var(--mu)">atau seret file ke sini · boleh beberapa sekaligus · maks. 150 MB</small></div>
   <div class="acts"><button class="tb p" id="pickBtn">📂 Buka file</button><button class="tb" id="sampleBtn">✨ Coba dengan contoh PDF</button></div>
   <div class="trust"><span>✅ Diproses di perangkat Anda</span><span>📱 HP · tablet · laptop · PC</span><span>⚡ Tanpa pasang aplikasi</span></div>
-  <div class="feat"><div><b>✍️ Tanda tangan</b>Ketik, gambar, atau unggah — simpan untuk dipakai lagi</div><div><b>✏️ Edit</b>Teks (ukuran, warna, tebal/miring), gambar, coretan, stabilo, tutup putih</div><div><b>🗂️ Halaman</b>Gabung, pisah, putar, hapus, urutkan, ubah ukuran</div><div><b>🔢 Nomor & cap</b>Nomor halaman, DRAFT / SALINAN / LUNAS, header/footer</div><div><b>🔄 Konversi</b>PDF → JPG/PNG, foto → PDF, tabel → Excel/CSV</div><div><b>🛡️ Keamanan</b>Sensor permanen, kunci & buka kata sandi</div><div><b>✨ AI</b>Tanya-jawab dengan rujukan halaman, ringkas, terjemah</div><div><b>⚖️ Bandingkan</b>Sorot perubahan kata & angka dua versi</div></div></div>`;
+  ${proOn() ? proBanner() : ''}<h2 class="tgh">Pilih alat — langsung pakai, tanpa daftar</h2><div class="tgrid" id="toolGrid">${TGRID.map((t, k) => `<button class="tgi" data-tg="${k}"><span class="tgic">${t[0]}</span><b>${t[1]}</b><small>${t[2]}</small>${t[4] && proOn() && PRO.feats.includes(t[4]) ? '<em class="crown">👑 PRO</em>' : ''}</button>`).join('')}</div></div>`;
   setTimeout(() => typeof draftCard == 'function' && draftCard(), 0); const d = $('#drop'); d.onclick = () => $('#fileIn').click(); $('#pickBtn').onclick = () => $('#fileIn').click(); $('#sampleBtn').onclick = sampleDoc;
+  $$('[data-tg]').forEach((b) => (b.onclick = () => { const t = TGRID[+b.dataset.tg]; STARTT = t; track('pilih', { what: 'grid:' + t[1] }); const fi = $('#fileIn'); fi.accept = t[3] == 'img' ? 'image/*,application/pdf' : 'application/pdf,image/*'; fi.click(); }));
+  const pb = $('#proBan'); if (pb) pb.onclick = () => openPro();
   ['dragenter', 'dragover'].forEach((ev) => d.addEventListener(ev, (e) => { e.preventDefault(); d.classList.add('on'); })); ['dragleave', 'drop'].forEach((ev) => d.addEventListener(ev, (e) => { e.preventDefault(); d.classList.remove('on'); })); d.addEventListener('drop', (e) => openFiles(e.dataTransfer.files));
 }
 // contoh dokumen untuk mencoba tanpa file sendiri
@@ -1186,12 +1211,12 @@ const isProF = (f) => proOn() && PRO.feats.includes(f) && !proActive();
 // fitur Pro tetap bisa DICOBA; pembayaran baru diminta saat mengunduh hasil
 let PROHINT = false;
 function proGate(f) { if (!isProF(f)) return true; USEDPRO.add(f); if (!PROHINT) { PROHINT = true; toast(`💎 ${PROF[f] || 'Fitur Pro'} bisa dicoba gratis — bayar saat mengunduh hasil (Rp${fmtRp(PRO.dl)}/unduhan atau Rp${fmtRp(PRO.month)}/${PRO.days} hari)`, 6500); } railUI(); return true; }
-const api = async (path, body) => { const r = await fetch('/api/hs/jpdf/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ dev: DEV, job: JOB }, body || {})) }); const j = await r.json().catch(() => ({})); if (!r.ok && !j.need) throw new Error(j.error || 'Tidak bisa terhubung'); return j; };
+const api = async (path, body) => { const r = await fetch('/api/hs/jpdf/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ dev: DEV, job: JOB, sess: LS.g('jp_sess', '') || undefined }, body || {})) }); const j = await r.json().catch(() => ({})); if (!r.ok && !j.need) throw new Error(j.error || 'Tidak bisa terhubung'); return j; };
 async function proLoad() {
-  try { const j = await (await fetch('/api/hs/jpdf/cfg', { cache: 'no-store' })).json(); PRO = Object.assign(PRO, j.pro || {}); PROF = j.feats || {}; } catch (e) { }
-  if (PRO.on) { try { const j = await api('me'); SUB = j.sub && j.sub.status == 'ACTIVE' ? { until: j.sub.until, started: j.sub.started, code: j.sub.code || (SUB && SUB.code), devs: j.sub.devs, max: j.sub.max || 2, email: j.sub.email, rel: j.sub.rel } : null; LS.s('jp_sub', SUB); } catch (e) { } }
+  try { const j = await (await fetch('/api/hs/jpdf/cfg', { cache: 'no-store' })).json(); PRO = Object.assign(PRO, j.pro || {}); PROF = j.feats || {}; GCID = j.gcid || ''; } catch (e) { }
+  if (PRO.on || LS.g('jp_sess', '')) { try { const j = await api('me'); if (LS.g('jp_sess', '')) { ACCT = j.acct || null; if (!ACCT) { LS.s('jp_sess', ''); } } LS.s('jp_acct', ACCT); SUB = j.sub && j.sub.status == 'ACTIVE' ? { until: j.sub.until, started: j.sub.started, code: j.sub.code || (SUB && SUB.code), devs: j.sub.devs, max: j.sub.max || 2, email: j.sub.email, rel: j.sub.rel, acct: j.sub.acct } : null; LS.s('jp_sub', SUB); } catch (e) { } }
   if (PROME && PROME.code && (!PROME.chk || Date.now() - PROME.chk > 864e5)) { try { const r = await fetch('/api/hs/jpdf/pro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: PROME.code, dev: DEV }) }), j = await r.json(); if (j.ok) PROME = { code: PROME.code, until: j.until, name: j.name, chk: Date.now() }; else if (r.status == 410 || r.status == 404) PROME = Object.assign(PROME, { until: 0, chk: Date.now() }); LS.s('jp_pro', PROME); } catch (e) { } }
-  if (PAGES.length) render(); else railUI();
+  hdrUI(); if (PAGES.length) render(); else { railUI(); if ($('#toolGrid')) emptyUI(); }
 }
 // dipanggil sebelum mengunduh apa pun. Urutan: paket bulanan aktif → unduhan job ini sudah dibayar → tampilkan pembayaran
 // fitur Pro yang ada di dokumen saat ini (dihitung ulang — bila di-urungkan, tidak lagi ditagih)
@@ -1208,9 +1233,9 @@ async function dlGate(kind) {
 async function claimAccess(code, email) {
   code = String(code || '').trim().toUpperCase(); if (!code) { toast('Masukkan kode akses dulu'); return null; }
   if (/^JP-/.test(code)) { const r = await fetch('/api/hs/jpdf/pro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, dev: DEV }) }), j = await r.json(); if (!j.ok) { toast('⚠️ ' + (j.error || 'Kode tidak valid'), 6000); return null; } PROME = { code, until: j.until, name: j.name, chk: Date.now() }; LS.s('jp_pro', PROME); JOBOK = { via: 'code' }; return { ok: 1, kind: 'month', until: j.until }; }
-  prog('Memeriksa kode akses…'); let j; try { const r = await fetch('/api/hs/jpdf/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, dev: DEV, job: JOB, email: email || '' }) }); j = await r.json(); } catch (e) { prog(); toast('Tidak bisa terhubung — periksa internet'); return null; } prog();
-  if (!j.ok) { if (j.full) { openRelease(code, j.email); return null; } if (j.expired && PRO.mode != 'download') { const mm = mini('⏳ Paket sudah berakhir', `<p style="margin-top:0">Masa aktif kode <b style="font-family:monospace">${esc(code)}</b> sudah habis. Beli paket baru untuk memakai fitur Pro lagi — perangkat & kode baru otomatis aktif.</p><div class="foot stick"><button class="tb p" id="exBuy">Perpanjang — Rp${fmtRp(PRO.month)} / ${PRO.days} hari</button></div>`); mm.querySelector('#exBuy').onclick = () => { mm.remove(); payFlow('month'); }; return null; } toast('⚠️ ' + (j.error || 'Kode tidak valid'), 7000); return null; }
-  if (j.kind == 'month') { SUB = { until: j.until, started: j.started, code: j.code, devs: j.devs, max: j.max || 2 }; LS.s('jp_sub', SUB); JOBOK = { via: 'month' }; toast(`💎 Paket ${j.ext ? 'diperpanjang' : 'aktif'} sampai ${fmtD(j.until)}. Catat kode ${j.code} — dipakai di perangkat kedua & bila data browser terhapus. Lihat di menu 💎 Pro.`, 10000); }
+  prog('Memeriksa kode akses…'); let j; try { const r = await fetch('/api/hs/jpdf/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, dev: DEV, job: JOB, email: email || '', sess: LS.g('jp_sess', '') || undefined }) }); j = await r.json(); } catch (e) { prog(); toast('Tidak bisa terhubung — periksa internet'); return null; } prog();
+  if (!j.ok) { if (j.full) { openRelease(code, j.email); return null; } if (j.needAcct) { toast('🔐 ' + j.error, 7000); if (!ACCT) openAcct(); return null; } if (j.expired && PRO.mode != 'download') { const mm = mini('⏳ Paket sudah berakhir', `<p style="margin-top:0">Masa aktif kode <b style="font-family:monospace">${esc(code)}</b> sudah habis. Beli paket baru untuk memakai fitur Pro lagi — perangkat & kode baru otomatis aktif.</p><div class="foot stick"><button class="tb p" id="exBuy">Perpanjang — Rp${fmtRp(PRO.month)} / ${PRO.days} hari</button></div>`); mm.querySelector('#exBuy').onclick = () => { mm.remove(); payFlow('month'); }; return null; } toast('⚠️ ' + (j.error || 'Kode tidak valid'), 7000); return null; }
+  if (j.kind == 'month') { SUB = { until: j.until, started: j.started, code: j.code, devs: j.devs, max: j.max || 2, acct: j.acct }; LS.s('jp_sub', SUB); JOBOK = { via: 'month' }; toast(`💎 Paket ${j.ext ? 'diperpanjang' : 'aktif'} sampai ${fmtD(j.until)}. Catat kode ${j.code} — dipakai di perangkat kedua & bila data browser terhapus. Lihat di menu 💎 Pro.`, 10000); }
   else { JOBOK = { via: 'dl', token: j.token }; toast('✅ Kode diterima — unduhan dokumen ini terbuka (24 jam)', 5000); }
   track('pilih', { what: 'pro:aktif:' + j.kind }); render(); return j;
 }
@@ -1223,9 +1248,9 @@ function payFlow(kind0) {
     const bindClaim = () => (m.querySelectorAll('[data-lost]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); openRecover(); })), m.querySelectorAll('[data-claim]')).forEach((b) => (b.onclick = async () => { const em = m.querySelector('#payEmail'); const r = await claimAccess(m.querySelector('#' + b.dataset.claim).value, em && em.value.trim()); if (r) end(true); }));
     const choose = () => { m.innerHTML = `<div class="box" role="dialog" aria-label="Pembayaran JPDF Pro"><div class="hd"><h3>💎 Unduh hasil dengan fitur Pro</h3><button class="x" aria-label="Tutup">✕</button></div>
       ${used.length ? `<p class="note" style="margin-top:0">Dokumen ini memakai: <b>${used.map(esc).join(', ')}</b>.</p>` : ''}
-      <div class="plans">${canDl ? `<button class="plan" data-k="dl"><b>Bayar unduhan ini</b><span class="pr">Rp${fmtRp(PRO.dl)}</span><small>Sekali bayar untuk dokumen ini · bebas unduh ulang 24 jam</small></button>` : ''}${canMo ? `<button class="plan best" data-k="month"><em>Hemat</em><b>Paket bulanan</b><span class="pr">Rp${fmtRp(PRO.month)}</span><small>Semua fitur Pro & unduhan tanpa batas selama ${PRO.days} hari</small></button>` : ''}</div>
+      ${dualBox(`<div class="plans">${canDl ? `<button class="plan" data-k="dl"><b>Bayar unduhan ini</b><span class="pr">Rp${fmtRp(PRO.dl)}</span><small>Sekali bayar untuk dokumen ini · bebas unduh ulang 24 jam</small></button>` : ''}${canMo ? `<button class="plan best" data-k="month"><em>Hemat</em><b>Paket bulanan</b><span class="pr">Rp${fmtRp(PRO.month)}</span><small>Semua fitur Pro & unduhan tanpa batas selama ${PRO.days} hari</small></button>` : ''}</div>`)}
       <p class="note">Bayar langsung transfer ke rekening HomeTech — tanpa kartu kredit. Fitur dasar tetap gratis; hasil yang tidak memakai fitur Pro bisa diunduh tanpa bayar — <a href="#" id="undoPro">batalkan bagian Pro</a>.</p>${codeBox('payCode0')}</div>`;
-      fixMdl(m); m.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => order(b.dataset.k)));
+      fixMdl(m); m.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => order(b.dataset.k))); gButton(m.querySelector('[data-gb]'), async () => { const j = await api('dl', { code: PROME && PROME.code }).catch(() => ({})); if (j.ok) { JOBOK = j; return end(true); } choose(); });
       m.querySelector('#undoPro').onclick = (e) => { e.preventDefault(); end(false); toast('Urungkan (↶) langkah yang memakai fitur Pro, lalu simpan lagi', 6000); }; bindClaim();
     };
     const order = async (kind) => {
@@ -1235,7 +1260,7 @@ function payFlow(kind0) {
         ${j.bank ? `<h4>Ke rekening / tujuan pembayaran</h4><div class="bankb">${esc(j.bank).replace(/\n/g, '<br>')}</div>` : '<p class="note warn">Rekening tujuan belum diatur. Hubungi CS HomeTech untuk cara pembayaran.</p>'}
         <p class="note">Tulis <b>JPDF #${o.id}</b> di berita/catatan transfer.</p>
         <ol class="steps"><li>Transfer sesuai nominal di atas.</li><li>${PRO.trust ? 'Isi <b>nama pengirim</b>, lalu tekan' : 'Tekan'} <b>Saya sudah transfer</b>.</li><li>Kode akses (<b>${kind == 'month' ? 'JPDF-BLN-…' : 'JPDF-DL-…'}</b>) ${PRO.trust ? '<b>langsung aktif</b> & unduhan lanjut otomatis. Admin mencocokkan transfer belakangan — akses dicabut bila dana tidak ditemukan.' : 'muncul & aktif otomatis di sini setelah pembayaran dikonfirmasi — atau dikirim admin lewat chat/WhatsApp, lalu ketik di bawah.'}</li></ol>
-        ${kind == 'month' ? '<label class="l">Email (wajib) — untuk memulihkan kode paket bila lupa, ganti HP, atau slot perangkat penuh</label><input type="email" id="payEmail" placeholder="nama@email.com" autocomplete="email" style="width:100%;padding:11px;border:1px solid #cfd4de;border-radius:10px;font-size:15px"><p class="note" style="font-size:12px">Simpan juga <b>nominal transfer persis</b> (Rp' + fmtRp(o.amount) + ') — dipakai bersama email untuk menampilkan kode bila lupa.</p>' : ''}
+        ${kind == 'month' && ACCT ? `<p class="note" style="background:#eef3ff;color:#1f3f99">👤 Paket akan terhubung ke akun <b>${esc(ACCT.email)}</b> — tidak perlu kode di perangkat lain, cukup masuk dengan Google.</p>` : ''}${kind == 'month' && !ACCT ? '<label class="l">Email (wajib) — untuk memulihkan kode paket bila lupa, ganti HP, atau slot perangkat penuh</label><input type="email" id="payEmail" placeholder="nama@email.com" autocomplete="email" style="width:100%;padding:11px;border:1px solid #cfd4de;border-radius:10px;font-size:15px"><p class="note" style="font-size:12px">Simpan juga <b>nominal transfer persis</b> (Rp' + fmtRp(o.amount) + ') — dipakai bersama email untuk menampilkan kode bila lupa.</p>' : ''}
         <div class="paywait"><span class="spin"></span><span id="paySt">${o.sent ? 'Konfirmasi transfer sudah dikirim — menunggu pembayaran diperiksa…' : 'Menunggu transfer…'}</span></div>
         <div class="foot"><input type="text" id="paySender" placeholder="${PRO.trust ? 'Nama pengirim di rekening (wajib)' : 'Nama pengirim di rekening (opsional)'}" style="flex:1;min-width:160px;padding:10px;border:1px solid #cfd4de;border-radius:10px"><button class="tb p" id="paySent">Saya sudah transfer</button></div>
         ${codeBox('payCode1')}
@@ -1293,17 +1318,65 @@ function openRelease(code, hasEmail) {
   go.onclick = async () => { try { const r = await fetch('/api/hs/jpdf/release', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev: DEV, code, email: m.querySelector('#rlE').value }) }), j = await r.json(); if (!j.ok) { m.querySelector('#rlOut').innerHTML = `<p class="note warn">${esc(j.error || 'Gagal')}</p>`; return; }
     SUB = { until: j.until, started: j.started, code: j.code, devs: 1, max: 2, rel: 1 }; LS.s('jp_sub', SUB); JOBOK = { via: 'month' }; m.remove(); toast(`✅ Perangkat lama dilepas — paket aktif di perangkat ini sampai ${fmtD(j.until)}`, 7000); track('pilih', { what: 'pro:lepas-perangkat' }); render(); } catch (e) { m.querySelector('#rlOut').innerHTML = '<p class="note warn">Tidak bisa terhubung — periksa internet.</p>'; } };
 }
+// ---------- halaman awal: grid alat, banner Pro, header akun ----------
+let STARTT = null, GCID = '', ACCT = LS.g('jp_acct', null);
+const TGRID = [['📂', 'Buka & edit PDF', 'Teks, gambar, coretan, tutup putih', 'edit:sel'], ['➕', 'Gabung PDF', 'Satukan beberapa PDF, atur urutan', 'page', ''], ['📝', 'Edit teks PDF', 'Ubah tulisan asli, huruf mirip aslinya', 'edit:edtxt', 'edtxt'], ['✍️', 'Tanda tangan', 'Ketik, gambar atau unggah', 'sign'], ['📋', 'Isi formulir', 'Kolom PDF isian, lalu kunci', 'form'], ['📷', 'Scan / foto ke PDF', 'Foto nota & dokumen jadi PDF', 'img'], ['⌗', 'OCR & ke Word/Excel', 'PDF → Word, Excel, PowerPoint, gambar', 'conv', 'conv'], ['🔢', 'Nomor & cap', 'Nomor halaman, LUNAS, DRAFT, watermark', 'stamp'], ['🛡️', 'Sensor data pribadi', 'NIK, NPWP, HP, rekening — permanen', 'secure', 'pii'], ['🔒', 'Kunci / buka sandi', 'Kata sandi AES & izin cetak/salin', 'secure'], ['🗒️', 'Komentar & cap', 'Catatan tempel, sorot, DISETUJUI', 'edit:note'], ['⚖️', 'Bandingkan versi', 'Perbedaan kata & angka, berdampingan', 'compare', 'compare'], ['✨', 'Asisten AI', 'Tanya isi dokumen, ringkas, terjemah', 'ai', 'ai'], ['🖨️', 'Printer PDF', 'Ukuran kertas, orientasi, kualitas', 'print']];
+function proBanner() { const f = PRO.feats.map((k) => PROF[k] || k).slice(0, 6); return `<button class="proban" id="proBan" type="button"><span class="pbk">👑</span><span><b>${proActive() ? 'JPDF Pro aktif di perangkat ini' : 'JPDF Pro — coba gratis, bayar saat mengunduh'}</b><small>${esc(f.join(' · '))}</small><small>Rp${fmtRp(PRO.dl)}/unduhan · Rp${fmtRp(PRO.month)}/${PRO.days} hari · tanpa kartu kredit</small></span><span class="pbgo">${proActive() ? 'Detail' : 'Lihat paket'} ›</span></button>`; }
+function hdrUI() {
+  const u = $('#upBtn'), p = $('#profBtn'); if (!u || !p) return; u.hidden = !proOn(); u.classList.toggle('on', proActive()); u.querySelector('em').textContent = proActive() ? 'Pro aktif' : 'Upgrade ke Pro';
+  p.hidden = !GCID && !ACCT; p.innerHTML = ACCT && ACCT.pic ? `<img src="${esc(ACCT.pic)}" alt="" referrerpolicy="no-referrer">` : ACCT ? `<b>${esc((ACCT.name || ACCT.email || 'A')[0].toUpperCase())}</b>` : '👤'; p.title = ACCT ? ACCT.email : 'Masuk (opsional)';
+  document.body.classList.toggle('hasdoc', !!PAGES.length);
+}
+$('#upBtn').onclick = () => openPro(); $('#profBtn').onclick = () => openAcct();
+// masuk dengan Google (opsional): paket terikat akun, bisa dipakai di 2 perangkat
+function loadGIS() { return window.google && google.accounts ? Promise.resolve() : (window._gis = window._gis || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = () => { window._gis = null; no(new Error('Layanan Google tidak bisa dimuat — periksa internet')); }; document.head.appendChild(s); })); }
+async function gButton(el, after) {
+  if (!el) return; if (!GCID) { el.innerHTML = '<p class="note">Masuk dengan Google belum diaktifkan.</p>'; return; }
+  el.innerHTML = '<p class="note">Memuat tombol Google…</p>'; try { await loadGIS(); } catch (e) { el.innerHTML = `<p class="note warn">${esc(e.message)}</p>`; return; }
+  google.accounts.id.initialize({ client_id: GCID, callback: (r) => gDone(r.credential, after), auto_select: false, cancel_on_tap_outside: true, ux_mode: 'popup', itp_support: true }); el.innerHTML = '';
+  google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', locale: 'id', width: Math.min(300, Math.max(220, el.clientWidth || 280)) });
+}
+async function gDone(cred, after) {
+  prog('Masuk dengan Google…'); let j; try { j = await api('glogin', { credential: cred }); } catch (e) { prog(); return toast('⚠️ ' + e.message, 6000); } prog();
+  if (j.error) return toast('⚠️ ' + j.error, 6000);
+  if (j.full) return swapDev(j, after);
+  gSaved(j, after);
+}
+function gSaved(j, after) { LS.s('jp_sess', j.token); ACCT = j.acct; LS.s('jp_acct', ACCT); toast(`✅ Masuk sebagai ${ACCT.email}`, 3500); track('pilih', { what: 'akun:masuk' }); proLoad().then(() => { hdrUI(); if (after) after(); }); }
+function swapDev(j, after) {
+  const m = document.createElement('div'); m.className = 'mdl'; const ft = (t) => (t ? new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'belum tercatat');
+  m.innerHTML = `<div class="box" role="dialog"><div class="hd"><h3>📱 Akun sudah aktif di 2 perangkat</h3><button class="x" aria-label="Tutup">✕</button></div><p style="margin-top:0">Akun <b>${esc(j.email)}</b> sudah dipakai di 2 perangkat (batas maksimal). Pilih perangkat lama yang mau dikeluarkan agar perangkat ini bisa masuk. Bisa dilakukan maks. 3× per 30 hari.</p><div class="list">${j.devs.map((d) => `<button class="li tb" data-drop="${esc(d.id)}" style="text-align:left;width:100%">📱 <span>Perangkat ${esc(d.id.slice(0, 6))}… · terakhir masuk ${ft(d.last)}<br><small>Keluarkan perangkat ini</small></span></button>`).join('')}</div></div>`;
+  document.body.appendChild(m); fixMdl(m); m.addEventListener('click', async (e) => { if (e.target == m || e.target.closest('.x')) return m.remove(); const b = e.target.closest('[data-drop]'); if (!b) return; const r = await api('gswap', { ticket: j.ticket, drop: b.dataset.drop }).catch((x) => ({ error: x.message })); if (r.error) return toast('⚠️ ' + r.error, 6000); m.remove(); gSaved(r, after); });
+}
+async function gLogout() { try { await api('glogout'); } catch (e) { } LS.s('jp_sess', ''); ACCT = null; LS.s('jp_acct', null); SUB = null; LS.s('jp_sub', null); JOBOK = null; toast('Keluar dari akun — slot perangkat ini dilepas', 3000); await proLoad(); hdrUI(); }
+function openAcct() {
+  const m = document.createElement('div'); m.className = 'mdl'; const close = () => m.remove();
+  m.innerHTML = `<div class="box" role="dialog"><div class="hd"><h3>👤 Akun JPDF</h3><button class="x" aria-label="Tutup">✕</button></div>${ACCT ? `<div class="acc">${ACCT.pic ? `<img src="${esc(ACCT.pic)}" alt="" referrerpolicy="no-referrer">` : `<b class="av">${esc((ACCT.name || ACCT.email)[0].toUpperCase())}</b>`}<div><b>${esc(ACCT.name || 'Akun Google')}</b><small>${esc(ACCT.email)}</small><small>📱 Perangkat aktif: ${ACCT.devs || 1} dari ${ACCT.max || 2}</small></div></div>
+    ${subActive() && SUB.acct ? `<p class="note" style="background:#e9f8ef;color:#0b5d33">✅ Paket Pro aktif sampai <b>${fmtD(SUB.until)}</b> (sisa ${daysLeft(SUB.until)} hari) — terhubung ke akun, berlaku di perangkat mana pun Anda masuk.</p>` : subActive() ? `<p class="note">Paket di perangkat ini belum terhubung ke akun.</p><button class="tb p" id="acLink">🔗 Hubungkan paket ini ke akun saya</button>` : '<p class="note">Belum ada paket Pro di akun ini.</p>'}
+    <div class="foot stick"><button class="tb" id="acOut">Keluar</button>${proOn() ? '<button class="tb p" id="acPro">💎 Paket Pro</button>' : ''}</div>` : `<p style="margin-top:0">Masuk <b>tidak wajib</b> — semua alat bisa langsung dipakai. Masuk dengan Google berguna untuk <b>paket Pro yang mengikuti akun</b>: pindah HP/laptop cukup masuk lagi, tanpa kode.</p><div id="gAcc" class="gbox"></div><p class="note">JPDF hanya menerima nama, email & foto profil dari Google. File PDF Anda tetap diproses di perangkat & tidak diunggah.</p>`}</div>`;
+  document.body.appendChild(m); fixMdl(m); m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('.x')) close(); });
+  if (!ACCT) gButton(m.querySelector('#gAcc'), () => { close(); openAcct(); });
+  const o = m.querySelector('#acOut'); if (o) o.onclick = async () => { close(); await gLogout(); };
+  const pp = m.querySelector('#acPro'); if (pp) pp.onclick = () => { close(); openPro(); };
+  const lk = m.querySelector('#acLink'); if (lk) lk.onclick = async () => { const r = await api('link', { code: SUB && SUB.code }).catch((x) => ({ error: x.message })); if (r.error) return toast('⚠️ ' + r.error, 6000); toast('🔗 Paket terhubung ke akun — berlaku di perangkat lain saat Anda masuk', 5000); close(); await proLoad(); openAcct(); };
+}
+// dua jalur akses Pro (dipakai di jendela Pro & pembayaran)
+function dualBox(plansHtml) {
+  if (ACCT) return `<p class="note" style="background:#eef3ff;color:#1f3f99;margin-top:0">👤 Masuk sebagai <b>${esc(ACCT.email)}</b> — paket bulanan yang dibeli otomatis terhubung ke akun ini (berlaku di 2 perangkat tempat Anda masuk).</p>` + plansHtml;
+  if (!GCID) return plansHtml;
+  return `<div class="dual"><div class="path"><h4>🔐 Masuk dengan Google</h4><ul><li>Paket Pro terikat ke akun Gmail, diverifikasi server</li><li>Pindah HP/laptop cukup masuk lagi (maks. 2 perangkat aktif)</li><li>Tanpa kata sandi baru</li></ul><div class="gbox" data-gb="1"></div></div><div class="path"><h4>⚡ Bayar sekali tanpa login</h4><ul><li>Langsung bayar, tanpa akun</li><li>Aktif di perangkat/browser ini saja${PRO.mode != 'download' ? ' (paket bulanan: pakai kode di perangkat ke-2)' : ''}</li><li>Tidak sinkron otomatis — bisa dihubungkan ke akun Google kapan saja</li></ul>${plansHtml}</div></div>`;
+}
 function openPro(f) {
   const m = document.createElement('div'); m.className = 'mdl'; m.id = 'proM'; m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('.x')) m.remove(); });
   const names = PRO.feats.map((k) => PROF[k] || k);
   m.innerHTML = `<div class="box" role="dialog" aria-label="JPDF Pro"><div class="hd"><h3>💎 JPDF Pro</h3><button class="x" aria-label="Tutup">✕</button></div>
   ${subActive() ? `<div class="note" style="background:#e9f8ef;color:#0b5d33;margin-top:0;line-height:1.55">✅ <b>Paket bulanan aktif</b> sampai <b>${fmtD(SUB.until)}</b> · <b>sisa ${daysLeft(SUB.until)} hari</b>${SUB.devs ? `<br>📱 Perangkat terpakai: <b>${SUB.devs} dari ${SUB.max || 2}</b>${SUB.devs >= (SUB.max || 2) ? ' (penuh — perangkat ke-3 ditolak; bisa lepas perangkat lama 1× per masa paket)' : ''}` : ''}${SUB.code ? `<br>🔑 Kode paket: <b style="font-family:monospace;user-select:all">${esc(SUB.code)}</b> <button class="tb" id="cpCode" style="padding:2px 8px;font-size:12px">⧉ Salin kode</button> <button class="tb" id="cpAll" style="padding:2px 8px;font-size:12px">⧉ Salin ringkasan</button>` : ''}${daysLeft(SUB.until) <= 3 ? '<br>⏳ Masa aktif hampir habis — beli paket lagi untuk memperpanjang (dihitung dari tanggal berakhir).' : ''}</div><p class="note warn" style="font-size:12.5px">${STORE_NOTE}</p>` : PROME && PROME.until > Date.now() ? `<p class="note" style="background:#e9f8ef;color:#0b5d33;margin-top:0">✅ Kode Pro aktif sampai <b>${new Date(PROME.until).toLocaleDateString('id-ID')}</b>.</p>` : ''}
-  <div class="plans">${PRO.mode != 'monthly' ? `<div class="plan"><b>Per unduhan</b><span class="pr">Rp${fmtRp(PRO.dl)}</span><small>Bayar hanya saat mengunduh dokumen yang memakai fitur Pro</small></div>` : ''}${PRO.mode != 'download' ? `<div class="plan best"><em>Hemat</em><b>Paket bulanan</b><span class="pr">Rp${fmtRp(PRO.month)}</span><small>${PRO.days} hari tanpa batas unduhan</small></div>` : ''}</div>
+  ${dualBox(`<div class="plans">${PRO.mode != 'monthly' ? `<div class="plan"><b>Per unduhan</b><span class="pr">Rp${fmtRp(PRO.dl)}</span><small>Bayar hanya saat mengunduh dokumen yang memakai fitur Pro</small></div>` : ''}${PRO.mode != 'download' ? `<div class="plan best"><em>Hemat</em><b>Paket bulanan</b><span class="pr">Rp${fmtRp(PRO.month)}</span><small>${PRO.days} hari tanpa batas unduhan</small></div>` : ''}</div>`)}
   <h4>Fitur Pro</h4><div class="list">${names.map((n) => `<div class="li">💎 <span>${esc(n)}</span></div>`).join('')}</div>
   <p class="note">Semua fitur Pro <b>bisa dicoba dulu</b>. Pembayaran (transfer langsung, tanpa kartu kredit) hanya diminta saat mengunduh hasil yang memakai fitur Pro. Fitur dasar tetap gratis.</p>
   <label class="l">Punya kode akses? (juga untuk memakai paket di perangkat kedua)</label><a href="#" id="proLost" style="float:right;font-size:13px;margin-top:-22px">Lupa kode? Pulihkan dengan email &amp; nominal</a><div style="display:flex;gap:8px"><input type="text" id="proCode" placeholder="JPDF-BLN-XXXXX" autocomplete="off" style="flex:1;text-transform:uppercase;padding:11px;border:1px solid #cfd4de;border-radius:10px;font-size:15px;min-width:0"><button class="tb" id="proGo">Aktifkan</button></div>
   ${PRO.mode != 'download' ? `<div class="foot" style="justify-content:flex-end"><button class="tb p" id="buyMonth">${subActive() ? 'Perpanjang paket' : 'Beli paket bulanan'}</button></div>` : ''}</div>`;
-  document.body.appendChild(m); fixMdl(m); const b = m.querySelector('#buyMonth'); if (b) b.onclick = () => { m.remove(); payFlow('month'); };
+  document.body.appendChild(m); fixMdl(m); gButton(m.querySelector('[data-gb]'), () => { m.remove(); openPro(); }); const b = m.querySelector('#buyMonth'); if (b) b.onclick = () => { m.remove(); payFlow('month'); };
   m.querySelector('#proGo').onclick = async () => { const r = await claimAccess(m.querySelector('#proCode').value); if (r) m.remove(); };
   m.querySelector('#proLost').onclick = (e) => { e.preventDefault(); m.remove(); openRecover(); };
   const cp = m.querySelector('#cpCode'); if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(SUB.code); toast('Kode paket disalin'); } catch (e) { } };

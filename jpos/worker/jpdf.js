@@ -19,7 +19,10 @@ export const JPSCHEMA = [
   // langganan bulanan: diikat ke kode paket (bisa dipakai di 2 perangkat) & email opsional untuk pemulihan
   "CREATE TABLE IF NOT EXISTS jp_plan(code TEXT PRIMARY KEY,devs TEXT,email TEXT,status TEXT DEFAULT 'ACTIVE',pro_started_at INTEGER,expires_at INTEGER,t INTEGER)",
   // izin unduh per job (dari kode DOWNLOAD)
-  "CREATE TABLE IF NOT EXISTS jp_tok(download_token TEXT PRIMARY KEY,file_job_id TEXT,dev TEXT,code TEXT,expires_at INTEGER,t INTEGER)", 'CREATE INDEX IF NOT EXISTS jp_tok_job ON jp_tok(file_job_id)'
+  "CREATE TABLE IF NOT EXISTS jp_tok(download_token TEXT PRIMARY KEY,file_job_id TEXT,dev TEXT,code TEXT,expires_at INTEGER,t INTEGER)", 'CREATE INDEX IF NOT EXISTS jp_tok_job ON jp_tok(file_job_id)',
+  // akun Google (opsional): paket Pro terikat email akun, maks. 2 perangkat aktif, sesi diverifikasi server
+  "CREATE TABLE IF NOT EXISTS jp_acct(email TEXT PRIMARY KEY,gsub TEXT,name TEXT,pic TEXT,devs TEXT,swaps INTEGER DEFAULT 0,swap_t INTEGER,created INTEGER,last INTEGER)",
+  "CREATE TABLE IF NOT EXISTS jp_sess(tok TEXT PRIMARY KEY,email TEXT,dev TEXT,exp INTEGER,t INTEGER)", 'CREATE INDEX IF NOT EXISTS jp_sess_em ON jp_sess(email)'
 ];
 const ORDER_TTL = 24 * 36e5, TOKEN_TTL = 24 * 36e5;
 // ---------- JPDF Pro: harga, fitur yang dikunci, kode langganan ----------
@@ -49,6 +52,32 @@ async function trustBlock(env, dev, ip, id) {
   return '';
 }
 const EMRE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const SESS_TTL = 30 * 864e5, ACCT_MAX = 2;
+async function sessOf(env, tok, dev) { tok = c(tok, 64); if (!tok || !dev) return null; const s = await env.DB.prepare('SELECT * FROM jp_sess WHERE tok=? AND exp>?').bind(tok, Date.now()).first().catch(() => null); if (!s || s.dev != dev) return null; const a = await env.DB.prepare('SELECT devs FROM jp_acct WHERE email=?').bind(s.email).first().catch(() => null); if (!a || !String(a.devs || '').split(',').includes(dev)) return null; return { email: s.email }; }
+async function newSess(env, email, dev) { const tok = rnd(24), now = Date.now(); await env.DB.prepare('INSERT INTO jp_sess(tok,email,dev,exp,t) VALUES(?,?,?,?,?)').bind(tok, email, dev, now + SESS_TTL, now).run(); return tok; }
+// login Google: ID token diverifikasi ke Google (aud = Client ID JPDF, email terverifikasi), lalu sesi 30 hari
+async function gLogin(env, C, b, dev, ip, J, limited) {
+  const cid = C.jp_gcid; if (!cid) return J({ error: 'Masuk dengan Google belum diaktifkan admin.' }, 400); if (!dev) return J({ error: 'perangkat tidak dikenal' }, 400);
+  if (await limited(env, 'jpg:' + ip, 20, 36e5)) return J({ error: 'Terlalu banyak percobaan masuk. Coba lagi nanti.' }, 429);
+  let t; try { const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(c(b.credential, 4000))); t = await r.json(); if (!r.ok) throw new Error(t.error_description || 'token'); } catch (e) { return J({ error: 'Login Google tidak valid. Coba lagi.' }, 401); }
+  if (t.aud != cid || !/^(https:\/\/)?accounts\.google\.com$/.test(t.iss || '') || String(t.email_verified) != 'true' || +t.exp * 1000 < Date.now()) return J({ error: 'Login Google tidak valid.' }, 401);
+  const email = String(t.email).toLowerCase(), now = Date.now(); let a = await env.DB.prepare('SELECT * FROM jp_acct WHERE email=?').bind(email).first();
+  if (!a) { await env.DB.prepare('INSERT INTO jp_acct(email,gsub,name,pic,devs,created,last) VALUES(?,?,?,?,?,?,?)').bind(email, t.sub, c(t.name, 80), c(t.picture, 300), '', now, now).run(); a = { email, devs: '' }; }
+  else await env.DB.prepare('UPDATE jp_acct SET name=?, pic=?, last=? WHERE email=?').bind(c(t.name, 80), c(t.picture, 300), now, email).run();
+  const devs = String(a.devs || '').split(',').filter(Boolean);
+  if (!devs.includes(dev)) { if (devs.length >= ACCT_MAX) { const tk = rnd(24); await env.DB.prepare('INSERT INTO jp_sess(tok,email,dev,exp,t) VALUES(?,?,?,?,?)').bind(tk, email, 'PENDING:' + dev, now + 10 * 6e4, now).run(); const S = (await env.DB.prepare('SELECT dev, MAX(t) t FROM jp_sess WHERE email=? AND dev NOT LIKE ? GROUP BY dev').bind(email, 'PENDING:%').all()).results; return J({ full: 1, ticket: tk, email, devs: devs.map((d) => ({ id: d, last: (S.find((x) => x.dev == d) || {}).t || 0 })) }); }
+    devs.push(dev); await env.DB.prepare('UPDATE jp_acct SET devs=? WHERE email=?').bind(devs.join(','), email).run(); }
+  const tok = await newSess(env, email, dev); return J({ ok: 1, token: tok, acct: { email, name: t.name || '', pic: t.picture || '', devs: devs.length, max: ACCT_MAX } });
+}
+// slot perangkat akun penuh: keluarkan satu perangkat lama (maks. 3× per 30 hari) lalu masuk di sini
+async function gSwap(env, b, dev, J) {
+  const tk = c(b.ticket, 64), s = await env.DB.prepare('SELECT * FROM jp_sess WHERE tok=? AND exp>?').bind(tk, Date.now()).first(); if (!s || s.dev != 'PENDING:' + dev) return J({ error: 'Sesi masuk kedaluwarsa. Ulangi Masuk dengan Google.' }, 401);
+  const a = await env.DB.prepare('SELECT * FROM jp_acct WHERE email=?').bind(s.email).first(), now = Date.now(), win = a.swap_t && now - a.swap_t < 30 * 864e5, n = win ? a.swaps || 0 : 0; if (n >= 3) return J({ error: 'Penggantian perangkat sudah 3× dalam 30 hari. Hubungi CS HomeTech.' }, 429);
+  const drop = c(b.drop, 24), devs = String(a.devs || '').split(',').filter((d) => d && d != drop); devs.push(dev);
+  await env.DB.prepare('UPDATE jp_acct SET devs=?, swaps=?, swap_t=? WHERE email=?').bind(devs.slice(-ACCT_MAX).join(','), n + 1, win ? a.swap_t : now, s.email).run();
+  await env.DB.prepare('DELETE FROM jp_sess WHERE email=? AND (dev=? OR tok=?)').bind(s.email, drop, tk).run();
+  const tok = await newSess(env, s.email, dev); return J({ ok: 1, token: tok, acct: { email: s.email, name: a.name || '', pic: a.pic || '', devs: devs.length, max: ACCT_MAX } });
+}
 // "Rp 25.000", "25,000", "25000", "Rp25.000,00", "25.000,-" → 25000
 function parseAmt(v) { let x = String(v == null ? '' : v).trim().replace(/[,.]-$/, '').replace(/^rp\.?\s*/i, ''); x = x.replace(/[,.](00?)$/, ''); const n = Math.round(+x.replace(/[^0-9]/g, '') || 0); return n > 0 && n < 1e9 ? n : 0; }
 let RELOK = false; async function relCol(env) { if (RELOK) return; try { await env.DB.prepare('ALTER TABLE jp_plan ADD COLUMN rel INTEGER DEFAULT 0').run(); } catch (e) { } RELOK = true; }
@@ -63,22 +92,23 @@ export async function jpPayMatch(env, amt, via, ref) {
 }
 // validasi & aktifkan kode: is_used=0 → is_used=1 (+used_at, used_by). Kode paket bulanan yang sudah dipakai
 // boleh dimasukkan lagi di perangkat kedua milik pembeli yang sama selama paketnya aktif (maks. 2 perangkat).
-async function claimCode(env, code, dev, job, email) {
+async function claimCode(env, code, dev, job, email, acct) {
   code = normCode(code); const now = Date.now(); if (!/^JPDF-(DL|BLN)-[A-Z0-9]{5}$/.test(code)) return { error: 'Format kode salah. Contoh: JPDF-DL-8K4M2 atau JPDF-BLN-5P9R3' };
   const k = await env.DB.prepare('SELECT * FROM jp_code WHERE code=?').bind(code).first(); if (!k) return { error: 'Kode tidak ditemukan. Periksa lagi penulisannya.' };
   if (k.status == 'CANCELLED' || k.status == 'REVOKED') return { error: k.status == 'REVOKED' ? 'Kode ini dicabut karena pembayarannya tidak ditemukan. Hubungi CS HomeTech bila sudah transfer.' : 'Kode ini sudah dibatalkan.' };
   if (k.kind == 'month') {
-    if (k.is_used) { const pl = await env.DB.prepare('SELECT * FROM jp_plan WHERE code=?').bind(code).first(); if (!pl || pl.expires_at < now || pl.status != 'ACTIVE') return { error: 'Paket dari kode ini sudah berakhir. Silakan perpanjang.', expired: 1 }; const devs = (pl.devs || '').split(',').filter(Boolean); if (!devs.includes(dev)) { if (devs.length >= 2) return { error: 'Kode paket ini sudah dipakai di 2 perangkat.', full: 1, email: !!pl.email }; await env.DB.prepare('UPDATE jp_plan SET devs=? WHERE code=?').bind(devs.concat(dev).join(','), code).run(); } return { ok: 1, kind: 'month', until: pl.expires_at, started: pl.pro_started_at, code, again: 1, devs: devs.includes(dev) ? devs.length : devs.length + 1, max: 2 }; }
+    if (k.is_used) { const pl = await env.DB.prepare('SELECT * FROM jp_plan WHERE code=?').bind(code).first(); if (!pl || pl.expires_at < now || pl.status != 'ACTIVE') return { error: 'Paket dari kode ini sudah berakhir. Silakan perpanjang.', expired: 1 };
+      if (pl.devs == '@acct') return acct && String(pl.email).toLowerCase() == acct ? { ok: 1, kind: 'month', until: pl.expires_at, started: pl.pro_started_at, code, again: 1, acct: 1 } : { error: `Paket ini terhubung ke akun Google${pl.email ? ' ' + String(pl.email).replace(/^(.).*(@.*)$/, '$1•••$2') : ''}. Masuk dengan akun tersebut untuk memakainya.`, needAcct: 1 }; const devs = (pl.devs || '').split(',').filter(Boolean); if (!devs.includes(dev)) { if (devs.length >= 2) return { error: 'Kode paket ini sudah dipakai di 2 perangkat.', full: 1, email: !!pl.email }; await env.DB.prepare('UPDATE jp_plan SET devs=? WHERE code=?').bind(devs.concat(dev).join(','), code).run(); } return { ok: 1, kind: 'month', until: pl.expires_at, started: pl.pro_started_at, code, again: 1, devs: devs.includes(dev) ? devs.length : devs.length + 1, max: 2 }; }
     if (k.created_at < now - CODE_TTL && k.status != 'PAID') return { error: 'Kode sudah kedaluwarsa. Buat tagihan baru.' };
     // perpanjangan: bila perangkat ini masih punya paket aktif, masa aktif baru dihitung dari tanggal berakhirnya (durasi = snapshot saat tagihan dibuat)
-    const cur = await env.DB.prepare("SELECT code, devs, expires_at FROM jp_plan WHERE status='ACTIVE' AND expires_at>? AND (',' || devs || ',') LIKE ? ORDER BY expires_at DESC").bind(now, '%,' + dev + ',%').first().catch(() => null);
+    const cur = (acct ? await env.DB.prepare("SELECT code, devs, expires_at FROM jp_plan WHERE status='ACTIVE' AND expires_at>? AND LOWER(email)=? ORDER BY expires_at DESC").bind(now, acct).first().catch(() => null) : null) || await env.DB.prepare("SELECT code, devs, expires_at FROM jp_plan WHERE status='ACTIVE' AND expires_at>? AND (',' || devs || ',') LIKE ? ORDER BY expires_at DESC").bind(now, '%,' + dev + ',%').first().catch(() => null);
     const exp = Math.max(now, cur ? cur.expires_at : 0) + (k.duration_days || 30) * 864e5, em = email || k.email || null;
     const u = await env.DB.prepare("UPDATE jp_code SET is_used=1,used_at=?,used_by=?,status='USED',email=COALESCE(?,email) WHERE id=? AND is_used=0").bind(now, dev, em, k.id).run(); if (!u.meta.changes) return { error: 'Kode sudah dipakai.' };
     // perangkat dari paket lama ikut pindah ke kode baru; paket lama ditandai sudah diperpanjang
-    const devs2 = cur ? [...new Set([dev, ...String(cur.devs || '').split(',').filter(Boolean)])].slice(0, 2).join(',') : dev;
+    const devs2 = acct ? '@acct' : cur ? [...new Set([dev, ...String(cur.devs || '').split(',').filter((d) => d && d != '@acct')])].slice(0, 2).join(',') : dev;
     await env.DB.prepare("INSERT INTO jp_plan(code,devs,email,status,pro_started_at,expires_at,t) VALUES(?,?,?,'ACTIVE',?,?,?)").bind(code, devs2, em, now, exp, now).run();
     if (cur) await env.DB.prepare("UPDATE jp_plan SET status='RENEWED' WHERE code=?").bind(cur.code).run();
-    return { ok: 1, kind: 'month', until: exp, started: now, code, devs: devs2.split(',').length, max: 2, ext: !!cur };
+    return { ok: 1, kind: 'month', until: exp, started: now, code, devs: acct ? 1 : devs2.split(',').length, max: 2, ext: !!cur, acct: acct ? 1 : 0 };
   }
   if (k.is_used) return { error: 'Kode unduhan ini sudah dipakai.' };
   if (k.created_at < now - CODE_TTL && k.status != 'PAID') return { error: 'Kode sudah kedaluwarsa. Buat tagihan baru.' };
@@ -87,8 +117,9 @@ async function claimCode(env, code, dev, job, email) {
   return { ok: 1, kind: 'dl', token: tok, until: now + 24 * 36e5, code };
 }
 // urutan cek saat Download: 1) paket bulanan aktif  2) job ini punya download_token berlaku  3) perlu bayar
-async function accessOf(env, dev, job, code) {
+async function accessOf(env, dev, job, code, email) {
   const now = Date.now();
+  if (email) { const pl = await env.DB.prepare("SELECT * FROM jp_plan WHERE status='ACTIVE' AND expires_at>? AND LOWER(email)=? ORDER BY expires_at DESC").bind(now, email).first().catch(() => null); if (pl) return { ok: 1, via: 'month', until: pl.expires_at, code: pl.code, acct: 1 }; }
   if (dev) { const pl = await env.DB.prepare("SELECT * FROM jp_plan WHERE status='ACTIVE' AND expires_at>? AND (',' || devs || ',') LIKE ? ORDER BY expires_at DESC").bind(now, '%,' + dev + ',%').first(); if (pl) return { ok: 1, via: 'month', until: pl.expires_at, code: pl.code };
     const s = await env.DB.prepare('SELECT * FROM jp_sub WHERE dev=?').bind(dev).first().catch(() => null); if (s && s.status == 'ACTIVE' && s.pro_expires_at > now) return { ok: 1, via: 'month', until: s.pro_expires_at }; }
   if (code) { const r = await proCheck(env, code, dev); if (r && r.ok) return { ok: 1, via: 'code', until: r.until }; }
@@ -119,9 +150,19 @@ async function brain(env, C, sys, user, max, wantJson) {
 
 export async function jpdfPublic({ env, p, M, b, ip, J, limited, C }) {
   const DEVID = c(b && b.dev || '', 24).replace(/[^a-z0-9]/gi, ''), JOB = c(b && b.job || '', 32).replace(/[^a-z0-9]/gi, '');
-  if (p == '/api/hs/jpdf/cfg') { const P = proCfg(C || {}); delete P.bank; return J({ pro: P, feats: PRO_FEATS }); }
+  if (p == '/api/hs/jpdf/cfg') { const P = proCfg(C || {}); delete P.bank; return J({ pro: P, feats: PRO_FEATS, gcid: (C || {}).jp_gcid || '' }); }
+  // sesi akun Google (bila ada) — selalu dicek ke server, tidak dipercaya dari perangkat
+  const SESS = b && b.sess ? await sessOf(env, b.sess, DEVID) : null;
+  if (p == '/api/hs/jpdf/glogin' && M == 'POST') return gLogin(env, C || {}, b, DEVID, ip, J, limited);
+  if (p == '/api/hs/jpdf/gswap' && M == 'POST') return gSwap(env, b, DEVID, J);
+  if (p == '/api/hs/jpdf/glogout' && M == 'POST') { if (SESS) { await env.DB.prepare('DELETE FROM jp_sess WHERE tok=?').bind(c(b.sess, 64)).run(); const a = await env.DB.prepare('SELECT devs FROM jp_acct WHERE email=?').bind(SESS.email).first(); if (a) await env.DB.prepare('UPDATE jp_acct SET devs=? WHERE email=?').bind(String(a.devs || '').split(',').filter((d) => d && d != DEVID).join(','), SESS.email).run(); } return J({ ok: 1 }); }
+  // pindahkan lisensi tanpa login (kode paket di perangkat ini) ke akun Google
+  if (p == '/api/hs/jpdf/link' && M == 'POST') { if (!SESS) return J({ error: 'Masuk dengan Google dulu' }, 401); const now = Date.now(), pl = b.code ? await env.DB.prepare('SELECT * FROM jp_plan WHERE code=?').bind(normCode(b.code)).first() : await env.DB.prepare("SELECT * FROM jp_plan WHERE status='ACTIVE' AND expires_at>? AND (',' || devs || ',') LIKE ? ORDER BY expires_at DESC").bind(now, '%,' + DEVID + ',%').first();
+    if (!pl || pl.status != 'ACTIVE' || pl.expires_at < now) return J({ error: 'Tidak ada paket aktif di perangkat ini untuk dihubungkan.' }, 404);
+    const mine = String(pl.devs || '').split(',').includes(DEVID); if (!mine && pl.email && String(pl.email).toLowerCase() != SESS.email) return J({ error: 'Paket ini milik email lain.' }, 403);
+    await env.DB.prepare("UPDATE jp_plan SET email=?, devs='@acct' WHERE code=?").bind(SESS.email, pl.code).run(); return J({ ok: 1, code: pl.code, until: pl.expires_at }); }
   // cek hak unduh
-  if (p == '/api/hs/jpdf/dl' && M == 'POST') { const P = proCfg(C || {}); if (!P.on) return J({ ok: 1, free: 1 }); const a = await accessOf(env, DEVID, JOB, b.code); return J(a.ok ? a : { ok: 0, need: 1, mode: P.mode, dl: P.dl, month: P.month, days: P.days }); }
+  if (p == '/api/hs/jpdf/dl' && M == 'POST') { const P = proCfg(C || {}); if (!P.on) return J({ ok: 1, free: 1 }); const a = await accessOf(env, DEVID, JOB, b.code, SESS && SESS.email); return J(a.ok ? a : { ok: 0, need: 1, mode: P.mode, dl: P.dl, month: P.month, days: P.days }); }
   // mulai transaksi: sistem otomatis membuat kode akses (rahasia sampai dibayar) + snapshot jenis/nominal/durasi
   if (p == '/api/hs/jpdf/order' && M == 'POST') {
     const P = proCfg(C || {}); if (!P.on) return J({ error: 'Saat ini semua fitur gratis' }, 400); if (!DEVID) return J({ error: 'perangkat tidak dikenal' }, 400);
@@ -131,13 +172,13 @@ export async function jpdfPublic({ env, p, M, b, ip, J, limited, C }) {
     if (old && old.amount >= (kind == 'month' ? P.month : P.dl)) return pub(old);
     if (await limited(env, 'jpo:' + ip, 15, 36e5)) return J({ error: 'Terlalu banyak tagihan dibuat. Coba lagi nanti.' }, 429);
     const base = kind == 'month' ? P.month : P.dl, amount = P.uniq || P.auto ? await uniqAmount(env, base) : base, code = await genAccess(env, kind), now = Date.now();
-    const r = await env.DB.prepare('INSERT INTO jp_code(code,kind,amount,duration_days,file_job_id,dev,status,is_used,created_at) VALUES(?,?,?,?,?,?,?,0,?)').bind(code, kind, amount, kind == 'month' ? P.days : null, JOB, DEVID, 'PENDING', now).run();
+    const r = await env.DB.prepare('INSERT INTO jp_code(code,kind,amount,duration_days,file_job_id,dev,status,is_used,created_at,email) VALUES(?,?,?,?,?,?,?,0,?,?)').bind(code, kind, amount, kind == 'month' ? P.days : null, JOB, DEVID, 'PENDING', now, SESS ? SESS.email : null).run();
     return pub({ id: r.meta.last_row_id, amount, duration_days: kind == 'month' ? P.days : null, created_at: now, status: 'PENDING' });
   }
   // pembeli menekan "Saya sudah transfer" (memberi tahu admin; tidak membuka akses)
   if (p == '/api/hs/jpdf/order/sent' && M == 'POST') {
     if (await limited(env, 'jps:' + ip, 12, 36e5)) return J({ error: 'Terlalu sering menekan tombol ini. Coba lagi nanti.' }, 429);
-    const P = proCfg(C || {}), id = +b.id || 0, sender = c(b.sender, 60).trim(), em = c(b.email, 80).toLowerCase().trim();
+    const P = proCfg(C || {}), id = +b.id || 0, sender = c(b.sender, 60).trim(), em = SESS ? SESS.email : c(b.email, 80).toLowerCase().trim();
     const o = await env.DB.prepare('SELECT * FROM jp_code WHERE id=? AND dev=? AND is_used=0').bind(id, DEVID).first(); if (!o) return J({ error: 'Tagihan tidak ditemukan' }, 404);
     if (P.trust && sender.replace(/[^a-z]/gi, '').length < 3) return J({ error: 'Isi nama pengirim sesuai rekening/e-wallet yang dipakai transfer.', need: 'sender' }, 400);
     if (o.kind == 'month' && !EMRE.test(em)) return J({ error: 'Isi email yang benar — dipakai untuk memulihkan kode paket bila lupa atau ganti perangkat.', need: 'email' }, 400);
@@ -151,7 +192,7 @@ export async function jpdfPublic({ env, p, M, b, ip, J, limited, C }) {
   // status (dicek berkala): begitu dibayar, kode diberikan ke perangkat pembeli saja → JPDF langsung mengaktifkannya
   if (p == '/api/hs/jpdf/order/st' && M == 'POST') { const o = await env.DB.prepare('SELECT * FROM jp_code WHERE id=? AND dev=?').bind(+b.id || 0, DEVID).first(); if (!o) return J({ error: 'tidak ada' }, 404); const exp = o.status == 'PENDING' && Date.now() - o.created_at > CODE_TTL; return J({ status: exp ? 'EXPIRED' : o.status, kind: o.kind, code: o.status == 'PAID' && !o.is_used ? o.code : undefined, used: !!o.is_used }); }
   // masukkan / klaim kode akses
-  if (p == '/api/hs/jpdf/claim' && M == 'POST') { if (await limited(env, 'jpc:' + ip, 25, 36e5)) return J({ error: 'Terlalu banyak percobaan. Coba lagi 1 jam lagi.' }, 429); if (!DEVID) return J({ error: 'perangkat tidak dikenal' }, 400); const em = c(b.email, 80).toLowerCase(); const r = await claimCode(env, b.code, DEVID, JOB, /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) ? em : ''); return J(r, r.ok ? 200 : 400); }
+  if (p == '/api/hs/jpdf/claim' && M == 'POST') { if (await limited(env, 'jpc:' + ip, 25, 36e5)) return J({ error: 'Terlalu banyak percobaan. Coba lagi 1 jam lagi.' }, 429); if (!DEVID) return J({ error: 'perangkat tidak dikenal' }, 400); const em = SESS ? SESS.email : c(b.email, 80).toLowerCase(); const r = await claimCode(env, b.code, DEVID, JOB, /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) ? em : '', SESS ? SESS.email : ''); return J(r, r.ok ? 200 : 400); }
   // status langganan perangkat ini
   // lupa kode paket: email saat membeli + nominal transfer persis (pengaman kedua, tanpa login & tanpa layanan email)
   if ((p == '/api/hs/jpdf/recover' || p == '/api/hs/jpdf/subscription/recover') && M == 'POST') {
@@ -177,13 +218,15 @@ export async function jpdfPublic({ env, p, M, b, ip, J, limited, C }) {
     const code = normCode(b.code), em = c(b.email, 80).toLowerCase().trim(); await relCol(env);
     const pl = await env.DB.prepare('SELECT * FROM jp_plan WHERE code=?').bind(code).first();
     if (!pl || pl.status != 'ACTIVE' || pl.expires_at < Date.now()) return J({ error: 'Paket tidak aktif.' }, 400);
+    if (pl.devs == '@acct') return J({ error: 'Paket ini terhubung ke akun Google — kelola perangkat dengan masuk ke akun tersebut.' }, 400);
     if (!pl.email) return J({ error: 'Paket ini tidak punya email tercatat. Hubungi CS HomeTech untuk melepas perangkat lama.' }, 400);
     if (String(pl.email).toLowerCase() != em) { for (const k of fk) await env.DB.prepare('INSERT INTO rl(k,t) VALUES(?,?)').bind(k, Date.now()).run().catch(() => { }); return J({ error: 'Email tidak cocok dengan email saat membeli paket.' }, 403); }
     if ((pl.rel || 0) >= 1) return J({ error: 'Pelepasan perangkat mandiri sudah dipakai di masa paket ini. Hubungi CS HomeTech bila perlu bantuan.' }, 429);
     await env.DB.prepare('UPDATE jp_plan SET devs=?, rel=COALESCE(rel,0)+1 WHERE code=?').bind(DEVID, code).run();
     return J({ ok: 1, kind: 'month', code, until: pl.expires_at, started: pl.pro_started_at, devs: 1, max: 2 });
   }
-  if (p == '/api/hs/jpdf/me' && M == 'POST') { if (DEVID) { const now = Date.now(), pl = await env.DB.prepare("SELECT * FROM jp_plan WHERE status='ACTIVE' AND expires_at>? AND (',' || devs || ',') LIKE ? ORDER BY expires_at DESC").bind(now, '%,' + DEVID + ',%').first().catch(() => null); if (pl) { await relCol(env); const r = await env.DB.prepare('SELECT rel FROM jp_plan WHERE code=?').bind(pl.code).first().catch(() => null); return J({ sub: { status: 'ACTIVE', until: pl.expires_at, started: pl.pro_started_at, code: pl.code, devs: String(pl.devs || '').split(',').filter(Boolean).length, max: 2, email: !!pl.email, rel: (r && r.rel) || 0 } }); } } const a = DEVID ? await accessOf(env, DEVID, '', '') : { ok: 0 }; return J({ sub: a.ok && a.via == 'month' ? { status: 'ACTIVE', until: a.until, code: a.code } : null }); }
+  if (p == '/api/hs/jpdf/me' && M == 'POST' && SESS) { const a = await accessOf(env, DEVID, '', '', SESS.email), ac = await env.DB.prepare('SELECT name, pic, devs FROM jp_acct WHERE email=?').bind(SESS.email).first(); let sub = null; if (a.ok && a.code) { const pl = await env.DB.prepare('SELECT * FROM jp_plan WHERE code=?').bind(a.code).first(); sub = { status: 'ACTIVE', until: pl.expires_at, started: pl.pro_started_at, code: pl.code, devs: String((ac && ac.devs) || '').split(',').filter(Boolean).length, max: 2, email: true, acct: 1 }; } return J({ sub, acct: { email: SESS.email, name: ac && ac.name, pic: ac && ac.pic, devs: String((ac && ac.devs) || '').split(',').filter(Boolean).length, max: 2 } }); }
+  if (p == '/api/hs/jpdf/me' && M == 'POST') { if (b && b.sess) { /* sesi kedaluwarsa/dikeluarkan */ } if (DEVID) { const now = Date.now(), pl = await env.DB.prepare("SELECT * FROM jp_plan WHERE status='ACTIVE' AND expires_at>? AND (',' || devs || ',') LIKE ? ORDER BY expires_at DESC").bind(now, '%,' + DEVID + ',%').first().catch(() => null); if (pl) { await relCol(env); const r = await env.DB.prepare('SELECT rel FROM jp_plan WHERE code=?').bind(pl.code).first().catch(() => null); return J({ sub: { status: 'ACTIVE', until: pl.expires_at, started: pl.pro_started_at, code: pl.code, devs: String(pl.devs || '').split(',').filter(Boolean).length, max: 2, email: !!pl.email, rel: (r && r.rel) || 0 } }); } } const a = DEVID ? await accessOf(env, DEVID, '', '') : { ok: 0 }; return J({ sub: a.ok && a.via == 'month' ? { status: 'ACTIVE', until: a.until, code: a.code } : null }); }
   if (p == '/api/hs/jpdf/pro' && M == 'POST') {
     if (await limited(env, 'jpp:' + ip, 20, 36e5)) return J({ error: 'Terlalu banyak percobaan. Coba lagi 1 jam lagi.' }, 429);
     const r = await proCheck(env, b.code, c(b.dev, 24).replace(/[^a-z0-9]/gi, ''));
@@ -201,7 +244,7 @@ export async function jpdfPublic({ env, p, M, b, ip, J, limited, C }) {
   }
   if (p != '/api/hs/jpdf/ai' || M != 'POST') return null;
   const PC = proCfg(C || {});
-  const featAI = b.task == 'extract' ? 'batch' : 'ai'; if (PC.on && PC.feats.includes(featAI) && !(await accessOf(env, DEVID, JOB, b.pro)).ok) return J({ error: (featAI == 'batch' ? 'Faktur massal → Excel' : 'Asisten AI') + ' termasuk fitur JPDF Pro. Bayar dokumen ini atau aktifkan paket bulanan untuk memakainya.', pro: 1 }, 402);
+  const featAI = b.task == 'extract' ? 'batch' : 'ai'; if (PC.on && PC.feats.includes(featAI) && !(await accessOf(env, DEVID, JOB, b.pro, SESS && SESS.email)).ok) return J({ error: (featAI == 'batch' ? 'Faktur massal → Excel' : 'Asisten AI') + ' termasuk fitur JPDF Pro. Bayar dokumen ini atau aktifkan paket bulanan untuk memakainya.', pro: 1 }, 402);
   if (await limited(env, 'jpai:' + ip, PC.ai, 36e5)) return J({ error: `Batas pemakaian AI tercapai (${PC.ai}×/jam). Coba lagi nanti.`, quota: { left: 0, max: PC.ai } }, 429);
   const used = ((await env.DB.prepare('SELECT COUNT(*) c FROM rl WHERE k=? AND t>?').bind('jpai:' + ip, Date.now() - 36e5).first().catch(() => null)) || { c: 0 }).c, quota = { left: Math.max(0, PC.ai - used), max: PC.ai };
   const J0 = J; J = (o, st) => J0(Object.assign({ quota }, o), st);
@@ -247,7 +290,7 @@ export async function jpAdmin({ env, p, M, J, u, b, C, cfgSet }) {
   if (p == '/api/admin/jpdf/cfg' && M == 'POST') {
     const f = (b.feats || []).filter((x) => PRO_FEATS[x]).join(',');
     await cfgSet(env, 'jp_pro_on', b.on ? '1' : '0'); await cfgSet(env, 'jp_pro_feats', f);
-    if (b.bank != null) await cfgSet(env, 'bank_account_info', c(b.bank, 400)); await cfgSet(env, 'jp_uniq', b.uniq ? '1' : '0'); await cfgSet(env, 'jp_trust', b.trust ? '1' : '0'); await cfgSet(env, 'active_plans', ['both', 'download', 'monthly'].includes(b.mode) ? b.mode : 'both');
+    if (b.bank != null) await cfgSet(env, 'bank_account_info', c(b.bank, 400)); await cfgSet(env, 'jp_uniq', b.uniq ? '1' : '0'); await cfgSet(env, 'jp_trust', b.trust ? '1' : '0'); if (b.gcid != null) await cfgSet(env, 'jp_gcid', c(b.gcid, 160).trim()); await cfgSet(env, 'active_plans', ['both', 'download', 'monthly'].includes(b.mode) ? b.mode : 'both');
     await cfgSet(env, 'pro_download_fee', Math.max(500, Math.round(+b.dl || 2000))); await cfgSet(env, 'monthly_pro_fee', Math.max(1000, Math.round(+b.month || 25000))); await cfgSet(env, 'monthly_duration_days', Math.max(1, Math.min(366, Math.round(+b.days || 30)))); await cfgSet(env, 'billing_mode', ['both', 'download', 'monthly'].includes(b.mode) ? b.mode : 'both');
     await cfgSet(env, 'jp_pro_buy', c(b.buy, 600)); await cfgSet(env, 'jp_pro_link', c(b.link, 200)); await cfgSet(env, 'jp_ai_hr', Math.max(5, Math.min(500, Math.round(+b.ai || 80))));
     if (b.on && !(C || {}).jp_pro_since) await cfgSet(env, 'jp_pro_since', Date.now());
@@ -267,6 +310,7 @@ export async function jpAdmin({ env, p, M, J, u, b, C, cfgSet }) {
     if (b.act == 'revoke') { const k = await env.DB.prepare('SELECT code, kind FROM jp_code WHERE id=?').bind(id).first(); if (!k) return J({ error: 'tidak ada' }, 404); await env.DB.prepare("UPDATE jp_code SET status='REVOKED' WHERE id=?").bind(id).run(); await env.DB.prepare('DELETE FROM jp_tok WHERE code=?').bind(k.code).run(); await env.DB.prepare("UPDATE jp_plan SET status='REVOKED',expires_at=? WHERE code=?").bind(now, k.code).run(); return J({ ok: 1 }); }
     if (b.act == 'cancel') { await env.DB.prepare("UPDATE jp_code SET status='CANCELLED' WHERE id=? AND is_used=0").bind(id).run(); return J({ ok: 1 }); }
     if (b.act == 'endplan') { await env.DB.prepare("UPDATE jp_plan SET status='CANCELLED',expires_at=? WHERE code=?").bind(now, c(b.code, 24)).run(); await env.DB.prepare("UPDATE jp_sub SET status='CANCELLED',pro_expires_at=? WHERE dev=?").bind(now, c(b.dev, 24)).run().catch(() => { }); return J({ ok: 1 }); }
+    if (b.act == 'acctreset') { const em = c(b.code, 120).toLowerCase(); await env.DB.prepare("UPDATE jp_acct SET devs='', swaps=0 WHERE email=?").bind(em).run(); await env.DB.prepare('DELETE FROM jp_sess WHERE email=?').bind(em).run(); return J({ ok: 1 }); }
     if (b.act == 'resetdev') { await env.DB.prepare("UPDATE jp_plan SET devs='' WHERE code=?").bind(c(b.code, 24)).run(); return J({ ok: 1 }); }
     return J({ error: 'aksi tidak dikenal' }, 400);
   }
@@ -299,7 +343,8 @@ export async function jpAdmin({ env, p, M, J, u, b, C, cfgSet }) {
   const proUse = await q("SELECT tool, COUNT(DISTINCT dev) u FROM jp_log WHERE t>? AND ((ev='pilih' AND tool IN ('ai','compare','batch','conv')) OR ev IN ('ai','pii','banding','batch')) GROUP BY tool", d30);
   const codes = await q('SELECT code, name, contact, dev, created, until, note, used, last FROM jp_pro ORDER BY created DESC LIMIT 300');
   const orders = await q('SELECT id, code, kind, amount, duration_days, dev, file_job_id, status, is_used, used_at, used_by, created_at, paid_at, paid_via, sent_at, sender, email FROM jp_code ORDER BY (paid_via=\'percaya\' AND status IN (\'PAID\',\'USED\')) DESC, (sent_at IS NOT NULL AND status=\'PENDING\') DESC, id DESC LIMIT 200');
+  const accts = await q('SELECT email, name, devs, created, last, swaps FROM jp_acct ORDER BY last DESC LIMIT 200');
   await relCol(env); const plans = await q('SELECT code, devs, email, status, pro_started_at, expires_at, rel FROM jp_plan ORDER BY expires_at DESC LIMIT 200');
   const m30 = Date.now() - 30 * 864e5, inc = (await env.DB.prepare("SELECT SUM(amount) s, COUNT(*) n, SUM(kind='dl') ndl, SUM(kind='month') nm FROM jp_code WHERE status IN ('PAID','USED') AND COALESCE(paid_at,used_at)>?").bind(m30).first().catch(() => null)) || {};
-  return J(Object.assign(st, { tools, used, dv, errs, days, devs: devs.map((x) => Object.assign(x, { ip: maskIp(x.ip) })), log, act30: act30.n, proUse, pro: proCfg(C || {}), feats: PRO_FEATS, codes: codes.map((x) => Object.assign(x, { devs: x.dev ? x.dev.split(',').length : 0, dev: undefined })), orders: orders.map((o) => Object.assign(o, { expired: o.status == 'PENDING' && Date.now() - o.created_at > CODE_TTL })), plans, inc30: { sum: inc.s || 0, n: inc.n || 0, dl: inc.ndl || 0, month: inc.nm || 0 }, bankSet: !!(C || {}).pay_bank, autoPay: !!((C || {}).pay_moota || (C || {}).pay_key) }));
+  return J(Object.assign(st, { tools, used, dv, errs, days, devs: devs.map((x) => Object.assign(x, { ip: maskIp(x.ip) })), log, act30: act30.n, proUse, pro: proCfg(C || {}), feats: PRO_FEATS, codes: codes.map((x) => Object.assign(x, { devs: x.dev ? x.dev.split(',').length : 0, dev: undefined })), orders: orders.map((o) => Object.assign(o, { expired: o.status == 'PENDING' && Date.now() - o.created_at > CODE_TTL })), plans, accts: accts.map((x) => Object.assign(x, { devs: String(x.devs || '').split(',').filter(Boolean).length })), gcid: (C || {}).jp_gcid || '', inc30: { sum: inc.s || 0, n: inc.n || 0, dl: inc.ndl || 0, month: inc.nm || 0 }, bankSet: !!(C || {}).pay_bank, autoPay: !!((C || {}).pay_moota || (C || {}).pay_key) }));
 }
