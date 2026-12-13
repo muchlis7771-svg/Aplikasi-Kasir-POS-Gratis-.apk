@@ -188,7 +188,8 @@ export async function agentAdmin(x) {
     let tries = []; try { tries = (await env.DB.prepare('SELECT app, COUNT(*) n FROM web_try WHERE t>? GROUP BY app ORDER BY n DESC').bind(Date.now() - 7 * 864e5).all()).results; } catch (e) { }
     let vid = null; try { vid = await (await import('./vid.js')).vidStats(env); } catch (e) { }
     let jt = null; try { jt = await (await import('./jt.js')).jtStats(env); } catch (e) { }
-    return J({ vid, jt, tries, apps: hubApps(C), jpos: st, visit: { today: vv['v:' + day] || 0, d7: d7.reduce((a, k) => a + (vv[k] || 0), 0) }, dl: dl.results, agent: ag.results, web, top, prods: Object.fromEntries(Object.entries(PRODS).map(([k, v]) => [k, v.n])), ai: !!env.AI });
+    let kv = null; try { kv = await (await import('./kv.js')).kvStats(env); } catch (e) { }
+    return J({ vid, jt, kv, tries, apps: hubApps(C), jpos: st, visit: { today: vv['v:' + day] || 0, d7: d7.reduce((a, k) => a + (vv[k] || 0), 0) }, dl: dl.results, agent: ag.results, web, top, prods: Object.fromEntries(Object.entries(PRODS).map(([k, v]) => [k, v.n])), ai: !!env.AI });
   }
   if (p == '/api/admin/hub' && M == 'PUT') {
     const o = {}; for (const a of APPS) { const v = b.apps && b.apps[a.id]; if (!v) continue; const u = okUrl(v.url), ad = okUrl(v.admin); if (u === null || ad === null) return J({ e: 'URL harus diawali https://' }, 400); o[a.id] = { url: u.replace(/\/$/, ''), admin: ad }; if (typeof v.ver == 'string') o[a.id].ver = /^\/[\w/.-]{0,60}$/.test(v.ver) ? v.ver : ''; }
