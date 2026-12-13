@@ -1452,7 +1452,7 @@ async function draftPut() {
   if (!PAGES.length || !DIRTY) return; const pages = stateStr(); if (pages == DRLAST) return;
   try { if (DRJOB != JOB + ':' + SRC.length) { await idb('src', 'readwrite', (o) => o.put({ job: JOB, list: SRC.map((x) => ({ name: x.name, bytes: x.bytes, pw: x.pw || '' })) }, 'last')); DRJOB = JOB + ':' + SRC.length; }
     await idb('st', 'readwrite', (o) => o.put({ job: JOB, t: Date.now(), pages, cur: CUR, formv: FORMV, opt: Object.assign({}, OPT, { enc: Object.assign({}, OPT.enc, { user: '', owner: '' }) }), n: UNDO.length, name: (SRC[0] || {}).name || 'Dokumen', size: SRC[0] ? SRC[0].bytes.length : 0 }, 'last')); DRLAST = pages;
-    const d = $('#docSt'); if (d && DIRTY) d.innerHTML = '<i style="color:#b7791f">●</i> Belum diunduh · draf tersimpan di HP ini';
+    const d = $('#docSt'); if (d && DIRTY) d.innerHTML = '<i style="color:#b7791f">●</i> Belum diunduh · draf tersimpan otomatis di perangkat ini';
   } catch (e) { }
 }
 async function draftDel() { DRLAST = ''; DRJOB = ''; try { await idb('st', 'readwrite', (o) => o.delete('last')); await idb('src', 'readwrite', (o) => o.delete('last')); } catch (e) { } }
