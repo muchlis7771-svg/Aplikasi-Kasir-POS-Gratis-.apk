@@ -121,14 +121,14 @@ button,input,select{font:inherit;color:inherit}
     <h2 style="font-size:20px;letter-spacing:-.02em;margin:0 0 10px">Cara JKonv menjaga file Anda tetap rapi</h2>
     <div class="how">
       <div><b>1 · Periksa file dulu</b>Isi file dicek (bukan hanya nama ekstensinya), ukuran, dan apakah dikunci kata sandi.</div>
-      <div><b>2 · Kenali isinya per halaman</b>PDF teks dibaca dari posisi tiap huruf; halaman hasil scan ditandai supaya tidak menghasilkan file kosong diam-diam.</div>
+      <div><b>2 · Kenali isinya per halaman</b>PDF teks dibaca dari posisi tiap huruf; halaman hasil scan & foto dibaca dengan OCR (diluruskan otomatis bila miring).</div>
       <div><b>3 · Susun ulang tabel</b>Batas kolom ditentukan dari kelurusan teks antar baris (juga untuk tabel tanpa garis), baris yang terpotong disatukan kembali.</div>
       <div><b>4 · Angka & tanggal dijaga</b>1.250.000 tetap 1.250.000, nomor HP/NIK tetap teks (nol di depan tidak hilang), tanggal dikenali dengan aturan Indonesia.</div>
       <div><b>5 · Cek kualitas</b>Baris kosong berlebih, kolom melompat, karakter rusak dan halaman kosong dihitung jadi skor sebelum file diberikan.</div>
       <div><b>6 · Tanpa jejak di server</b>Semua dikerjakan di browser Anda dan file hasil langsung tersimpan di perangkat. Tidak ada salinan di server kami.</div>
     </div>
   </section>
-  <p class="foot">JKonv gratis dari HomeTech. PDF hasil scan (foto) belum bisa diubah jadi teks yang bisa diedit — fitur pembaca teks (OCR) sedang disiapkan. Gunakan PDF → JPG untuk dokumen scan.</p>
+  <p class="foot">JKonv gratis dari HomeTech. PDF hasil scan & foto dibaca dengan OCR bahasa Indonesia langsung di perangkat Anda (pertama kali mengunduh data OCR ±2 MB). Hasil OCR sebaiknya dicek ulang untuk angka penting.</p>
 </main>
 <div id="stage"></div>
 <script>
@@ -160,24 +160,27 @@ button,input,select{font:inherit;color:inherit}
     { id: 'xlsx2pdf', a: 'XLS', b: 'PDF', t: 'Excel → PDF', d: 'muat selebar halaman', acc: '.xlsx,.xls,.csv', kind: 'xlsx' },
     { id: 'docx2jpg', a: 'DOC', b: 'JPG', t: 'Word → JPG', d: 'tiap halaman jadi gambar', acc: '.docx', kind: 'docx' },
     { id: 'xlsx2jpg', a: 'XLS', b: 'JPG', t: 'Excel → JPG', d: 'tabel jadi gambar', acc: '.xlsx,.xls,.csv', kind: 'xlsx' },
-    { id: 'img2docx', a: 'JPG', b: 'DOC', t: 'JPG → Word', d: 'foto dimasukkan ke dokumen', acc: 'image/jpeg,image/png,image/webp', kind: 'img', multi: 1 }
+    { id: 'img2docx', a: 'JPG', b: 'DOC', t: 'JPG → Word', d: 'tulisan di foto jadi teks (OCR)', acc: 'image/jpeg,image/png,image/webp', kind: 'img', multi: 1 },
+    { id: 'img2xlsx', a: 'JPG', b: 'XLS', t: 'JPG → Excel', d: 'foto tabel/nota jadi baris & kolom', acc: 'image/jpeg,image/png,image/webp', kind: 'img', multi: 1 }
   ];
   const FMT = { PDF: 'PDF', XLS: 'XLS', DOC: 'DOC', JPG: 'JPG' };
+  const OCRON = () => { const e = document.getElementById('o_ocr'); return !e || e.checked; };
   let TOOL = new URLSearchParams(location.search).get('alat') || LS.g('kv_tool', 'pdf2xlsx'); if (!TOOLS.some((t) => t.id == TOOL)) TOOL = 'pdf2xlsx';
   let FILES = [], OUT = null, CANCEL = false;
   const T = () => TOOLS.find((t) => t.id == TOOL);
   function toolsUI() { $('#tools').innerHTML = TOOLS.map((t) => `<button type="button" data-t="${t.id}" class="${t.id == TOOL ? 'a' : ''}"><span class="fm"><i class="f${t.a}">${FMT[t.a]}</i>→<i class="f${t.b}">${FMT[t.b]}</i></span><b style="font-size:13.5px">${t.t}</b><small>${t.d}</small>${t.beta ? '<em>BETA</em>' : ''}</button>`).join(''); }
   function optsUI() {
     const t = T(); const O = {
-      pdf2xlsx: `<label>Susunan sheet<select id="o_sheet"><option value="one">Semua halaman dalam 1 sheet</option><option value="page">1 halaman = 1 sheet</option></select></label><label>Format angka<select id="o_num"><option value="auto">Otomatis</option><option value="id">Indonesia (1.000,50)</option><option value="en">Inggris (1,000.50)</option></select></label><label class="ck"><input type="checkbox" id="o_join" checked> Satukan baris yang terpotong</label><label class="ck"><input type="checkbox" id="o_hdr" checked> Header ulang tiap halaman dibuang</label>`,
-      pdf2docx: `<label class="ck"><input type="checkbox" id="o_tbl" checked> Kenali tabel jadi tabel Word</label><label class="ck"><input type="checkbox" id="o_brk" checked> Pisah halaman seperti PDF</label>`,
+      pdf2xlsx: `<label>Susunan sheet<select id="o_sheet"><option value="one">Semua halaman dalam 1 sheet</option><option value="page">1 halaman = 1 sheet</option></select></label><label>Format angka<select id="o_num"><option value="auto">Otomatis</option><option value="id">Indonesia (1.000,50)</option><option value="en">Inggris (1,000.50)</option></select></label><label class="ck"><input type="checkbox" id="o_join" checked> Satukan baris yang terpotong</label><label class="ck"><input type="checkbox" id="o_hdr" checked> Header ulang tiap halaman dibuang</label><label class="ck"><input type="checkbox" id="o_ocr" checked> Baca halaman scan dengan OCR</label>`,
+      pdf2docx: `<label class="ck"><input type="checkbox" id="o_tbl" checked> Kenali tabel jadi tabel Word</label><label class="ck"><input type="checkbox" id="o_brk" checked> Pisah halaman seperti PDF</label><label class="ck"><input type="checkbox" id="o_ocr" checked> Baca halaman scan dengan OCR</label>`,
       pdf2jpg: `<label>Ketajaman (DPI)<select id="o_dpi"><option value="110">110 — kecil, untuk WA</option><option value="150" selected>150 — standar</option><option value="200">200 — tajam</option><option value="300">300 — cetak</option></select></label><label>Format<select id="o_img"><option value="jpg">JPG</option><option value="png">PNG (tanpa kompresi)</option></select></label>`,
       img2pdf: `<label>Ukuran halaman<select id="o_page"><option value="a4">A4 (gambar dipaskan)</option><option value="fit">Sesuai ukuran gambar</option><option value="letter">Letter</option></select></label><label>Margin<select id="o_mg"><option value="0">Tanpa margin</option><option value="10" selected>Tipis (10 mm)</option><option value="20">Lebar (20 mm)</option></select></label><label>Kualitas<select id="o_q"><option value="0.75">Hemat ukuran</option><option value="0.88" selected>Seimbang</option><option value="0.96">Tertinggi</option></select></label>`,
       docx2pdf: `<label>Ketajaman<select id="o_sc"><option value="1.6">Standar</option><option value="2.2" selected>Tajam</option><option value="3">Sangat tajam (lebih lambat)</option></select></label>`,
       docx2jpg: `<label>Ketajaman<select id="o_sc"><option value="1.6">Standar</option><option value="2.2" selected>Tajam</option><option value="3">Sangat tajam</option></select></label>`,
       xlsx2pdf: `<label>Sheet<select id="o_ws"><option value="all">Semua sheet</option><option value="first">Sheet pertama saja</option></select></label><label>Orientasi<select id="o_or"><option value="auto">Otomatis</option><option value="p">Tegak</option><option value="l">Mendatar</option></select></label><label>Kertas<select id="o_pp"><option value="a4">A4</option><option value="f4">F4 / Folio</option><option value="letter">Letter</option></select></label><label class="ck"><input type="checkbox" id="o_rep" checked> Baris pertama jadi judul kolom (diulang tiap halaman)</label>`,
       xlsx2jpg: `<label>Sheet<select id="o_ws"><option value="first">Sheet pertama</option><option value="all">Semua sheet</option></select></label>`,
-      img2docx: `<label>Kertas<select id="o_page"><option value="a4">A4</option><option value="letter">Letter</option></select></label>`
+      img2docx: `<label>Hasil<select id="o_mode"><option value="ocr">Teks bisa diedit (OCR)</option><option value="both">Teks + foto asli</option><option value="img">Foto saja</option></select></label><label>Kertas<select id="o_page"><option value="a4">A4</option><option value="letter">Letter</option></select></label>`,
+      img2xlsx: `<label>Format angka<select id="o_num"><option value="auto">Otomatis</option><option value="id">Indonesia (1.000,50)</option><option value="en">Inggris (1,000.50)</option></select></label><label class="ck"><input type="checkbox" id="o_join" checked> Satukan baris yang terpotong</label>`
     }[t.id];
     $('#opts').innerHTML = O || '';
     $('#dropT').textContent = { pdf: 'Pilih atau seret file PDF ke sini', img: 'Pilih atau seret foto (JPG/PNG) — boleh banyak', docx: 'Pilih atau seret file Word (.docx) ke sini', xlsx: 'Pilih atau seret file Excel (.xlsx/.xls/.csv) ke sini' }[t.kind];
@@ -219,7 +222,7 @@ button,input,select{font:inherit;color:inherit}
   drop.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
   $('#tools').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const prev = T().kind; TOOL = b.dataset.t; LS.s('kv_tool', TOOL); toolsUI(); optsUI(); if (T().kind != prev) FILES = []; filesUI(); $('#res').classList.remove('on'); track('pilih'); });
   // ---------- progres ----------
-  function prog(p, t) { $('#prog').classList.add('on'); $('#barI').style.width = Math.round(p * 100) + '%'; if (t) $('#progT').textContent = t; }
+  function prog(p, t) { $('#prog').classList.add('on'); if (p != null) $('#barI').style.width = Math.round(p * 100) + '%'; if (t) $('#progT').textContent = t; }
   function check() { if (CANCEL) throw new Error('Dibatalkan'); }
   // ---------- PDF: buka & analisis ----------
   async function openPdf(file) {
@@ -293,11 +296,36 @@ button,input,select{font:inherit;color:inherit}
     const dec = (x.split(NUMLOC == 'id' ? ',' : '.')[1] || '').length;
     return { t: 'n', v: n, z: pct ? '0' + (dec ? '.' + '0'.repeat(dec) : '') + '%' : (cur == 'Rp' ? '"Rp"#,##0' + (dec ? '.' + '0'.repeat(dec) : '') : '#,##0' + (dec ? '.' + '0'.repeat(dec) : '')) };
   }
+  // ---------- OCR: membaca teks dari halaman scan / foto (Tesseract, jalan di perangkat, bahasa Indonesia) ----------
+  let OCRW = null, OCRP = null;
+  CDN.tess = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; VALID.tess = () => window.Tesseract;
+  async function ocrWorker(onp) {
+    if (OCRW) return OCRW; if (OCRP) return OCRP;
+    OCRP = (async () => { const T = await lib('tess'); prog(.06, 'Menyiapkan pembaca teks (OCR) — pertama kali ±2 MB…');
+      const w = await T.createWorker('ind', 1, { workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1', langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/ind/4.0.0_best_int', logger: (m) => { if (OCRCB && m.status == 'recognizing text') OCRCB(m.progress); } });
+      await w.setParameters({ preserve_interword_spaces: '1', tessedit_pageseg_mode: '3' }); OCRW = w; return w; })();
+    try { return await OCRP; } catch (e) { OCRP = null; throw new Error('Pembaca teks (OCR) gagal dimuat — periksa internet lalu coba lagi'); }
+  }
+  let OCRCB = null;
+  // siapkan gambar: abu-abu + kontras, ukuran ±2500 px agar huruf kecil tetap terbaca
+  function ocrPrep(src, w, h) { const k = Math.min(1, 3200 / Math.max(w, h)) * (Math.max(w, h) < 1400 ? 1.8 : 1), cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.filter = 'grayscale(1) contrast(1.35)'; g.drawImage(src, 0, 0, cv.width, cv.height); g.filter = 'none'; return { cv, k }; }
+  // hasil OCR diubah menjadi token berposisi, lalu diproses dengan mesin baris-kolom yang sama seperti PDF teks
+  async function ocrTokens(src, w, h, unitPerPx, onp) {
+    const W = await ocrWorker(); const { cv, k } = ocrPrep(src, w, h); OCRCB = onp;
+    const r = await W.recognize(cv, { rotateAuto: true }, { text: true, blocks: true }); OCRCB = null;
+    const words = r.data.words || []; const toks = [], u = unitPerPx / k; let conf = 0, low = 0;
+    for (const wd of words) { let t = (wd.text || '').trim().replace(/^[|¦[\]]+|[|¦[\]]+$/g, ''); if (/^\d[\d.,]*\d\.$/.test(t)) t = t.slice(0, -1); if (!t || /^[|_\-—=~.]+$/.test(t)) continue; const b = wd.bbox; conf += wd.confidence; if (wd.confidence < 60) low++; toks.push({ s: t, x: b.x0 * u, y: b.y1 * u, w: (b.x1 - b.x0) * u, fs: Math.max(4, (b.y1 - b.y0) * u * 1.15), bold: !!wd.is_bold, c: wd.confidence }); }
+    return { toks, conf: words.length ? conf / words.length : 0, low, n: toks.length, rot: r.data.rotateRadians || 0 };
+  }
+  async function ocrPdfPage(pg, onp) { const vp = pg.getViewport({ scale: 300 / 72 }), k = Math.min(1, 3400 / Math.max(vp.width, vp.height)), v2 = pg.getViewport({ scale: 300 / 72 * k }), cv = document.createElement('canvas'); cv.width = Math.round(v2.width); cv.height = Math.round(v2.height); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); await pg.render({ canvasContext: g, viewport: v2 }).promise; const o = await ocrTokens(cv, cv.width, cv.height, 1 / (300 / 72 * k), onp); cv.width = cv.height = 0; return o; }
+  function ocrMsg(st) { if (!st.pages.length) return []; const c = st.n ? Math.round(st.conf / st.pages.length) : 0, out = [['', `Halaman ${st.pages.join(', ')} hasil scan dibaca dengan OCR — ${st.n} kata, keyakinan rata-rata ${c}%.`, 0]]; if (c && c < 75) out.push(['w', 'Sebagian tulisan kurang jelas (foto buram/miring/gelap). Periksa ulang angka penting — scan ulang lebih terang & lurus untuk hasil terbaik.', 12]); else if (st.low > st.n * .15) out.push(['w', `${st.low} kata kurang yakin terbaca — cek angka & nama penting.`, 6]); return out; }
   // ---------- PDF → struktur tabel ----------
   async function pdfToGrid(doc, onp) {
-    const pages = [], warn = { scan: [], empty: [] };
+    const pages = [], warn = { scan: [], empty: [], ocr: { pages: [], conf: 0, n: 0, low: 0 } };
     for (let i = 1; i <= doc.numPages; i++) {
-      check(); const pg = await doc.getPage(i), { toks, W } = await pageTokens(pg); pg.cleanup();
+      check(); const pg = await doc.getPage(i); let { toks, W } = await pageTokens(pg);
+      if (!toks.length && OCRON()) { prog(null, `Halaman ${i}: membaca tulisan hasil scan (OCR)…`); const o = await ocrPdfPage(pg, (p) => prog(null, `Halaman ${i}: membaca tulisan (OCR) ${Math.round(p * 100)}%`)); toks = o.toks; warn.ocr.pages.push(i); warn.ocr.conf += o.conf; warn.ocr.n += o.n; warn.ocr.low += o.low; }
+      pg.cleanup();
       if (!toks.length) { const ops = await pg.getOperatorList(); const img = ops.fnArray.some((f) => f == window.pdfjsLib.OPS.paintImageXObject || f == window.pdfjsLib.OPS.paintJpegXObject); (img ? warn.scan : warn.empty).push(i); pages.push({ i, rows: [], cols: [] }); onp(i / doc.numPages); continue; }
       const rows = linesOf(toks), gaps = columnsOf(rows, W) || [];
       const colOf = (x) => { let c = gaps.findIndex((g) => x < g); return c < 0 ? gaps.length : c; };
@@ -349,7 +377,7 @@ button,input,select{font:inherit;color:inherit}
       ws['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, s.rows.length - 1), c: maxC } }); ws['!cols'] = wch.map((w) => ({ wch: w || 8 }));
       X.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
     }
-    const ex = []; if (warn.scan.length) ex.push(['e', `Halaman ${warn.scan.join(', ')} berupa gambar hasil scan — tidak ada teks yang bisa dibaca, jadi tidak ikut ke Excel. Gunakan PDF → JPG untuk halaman ini (OCR menyusul).`, 25]); if (warn.empty.length) ex.push(['w', `Halaman ${warn.empty.join(', ')} kosong.`, 5]);
+    const ex = ocrMsg(warn.ocr); if (warn.scan.length) ex.push(['e', `Halaman ${warn.scan.join(', ')} berupa gambar & tidak ada tulisan yang terbaca${OCRON() ? '' : ' — aktifkan pilihan OCR'}.`, 25]); if (warn.empty.length) ex.push(['w', `Halaman ${warn.empty.join(', ')} kosong.`, 5]);
     ex.push(['', `Format angka dibaca sebagai ${NUMLOC == 'id' ? 'Indonesia (1.000,50)' : 'Inggris (1,000.50)'} · ${nNum} angka, ${nDate} tanggal dikenali${nTxtNum ? `, ${nTxtNum} nomor (HP/NIK/rekening) dijaga sebagai teks` : ''}.`, 0]);
     const q = quality(sheets.map((s) => ({ rows: s.rows })), ex);
     const blob = new Blob([X.write(wb, { bookType: 'xlsx', type: 'array', cellDates: true })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -359,9 +387,10 @@ button,input,select{font:inherit;color:inherit}
   async function pdf2docx() {
     const D = await lib('docx', 'docx'), doc = await openPdf(FILES[0].f); prog(.05, `Membaca ${doc.numPages} halaman…`);
     const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, PageBreak, HeadingLevel } = D;
-    const useTbl = $('#o_tbl').checked, brk = $('#o_brk').checked, kids = [], warnScan = []; let pv = '', paraN = 0, tblN = 0, bad = 0;
+    const useTbl = $('#o_tbl').checked, brk = $('#o_brk').checked, kids = [], warnScan = [], ocrSt = { pages: [], conf: 0, n: 0, low: 0 }; let pv = '', paraN = 0, tblN = 0, bad = 0;
     for (let i = 1; i <= doc.numPages; i++) {
-      check(); const pg = await doc.getPage(i), { toks, W } = await pageTokens(pg); prog(.05 + i / doc.numPages * .8, `Halaman ${i}/${doc.numPages}…`);
+      check(); const pg = await doc.getPage(i); let { toks, W } = await pageTokens(pg); prog(.05 + i / doc.numPages * .8, `Halaman ${i}/${doc.numPages}…`);
+      if (!toks.length && OCRON()) { const o = await ocrPdfPage(pg, (p) => prog(null, `Halaman ${i}: membaca tulisan (OCR) ${Math.round(p * 100)}%`)); toks = o.toks; ocrSt.pages.push(i); ocrSt.conf += o.conf; ocrSt.n += o.n; ocrSt.low += o.low; }
       if (!toks.length) { warnScan.push(i); continue; }
       const rows = linesOf(toks), fsMed = rows.map((r) => r.fs).sort((a, b) => a - b)[Math.floor(rows.length / 2)] || 11;
       const gaps = useTbl ? (columnsOf(rows, W) || []) : [];
@@ -384,7 +413,7 @@ button,input,select{font:inherit;color:inherit}
       if (brk && i < doc.numPages) kids.push(new Paragraph({ children: [new PageBreak()] }));
       pg.cleanup(); await tick();
     }
-    const ex = []; if (warnScan.length) ex.push(['e', `Halaman ${warnScan.join(', ')} berupa gambar scan — belum bisa diubah jadi teks (OCR menyusul).`, 25]); if (bad) ex.push(['e', `${bad} paragraf mengandung karakter rusak (�).`, Math.min(30, bad * 5)]);
+    const ex = ocrMsg(ocrSt); if (warnScan.length) ex.push(['e', `Halaman ${warnScan.join(', ')} berupa gambar & tidak ada tulisan yang terbaca${OCRON() ? '' : ' — aktifkan pilihan OCR'}.`, 25]); if (bad) ex.push(['e', `${bad} paragraf mengandung karakter rusak (�).`, Math.min(30, bad * 5)]);
     ex.push(['w', 'PDF → Word masih BETA: posisi gambar, kolom koran dan header/footer tidak ikut. Teks, judul & tabel disusun ulang agar mudah diedit.', 0]);
     const q = quality([], ex); q.msgs = q.msgs.filter((m) => m[1].indexOf('Tidak ada masalah') < 0);
     const blob = await Packer.toBlob(new Document({ sections: [{ children: kids.length ? kids : [new Paragraph('(tidak ada teks)')] }] }));
@@ -420,13 +449,45 @@ button,input,select{font:inherit;color:inherit}
     }
     return { blob: doc.output('blob'), name: base() + '.pdf', q: quality([], []), sum: `${FILES.length} foto → PDF ${FILES.length} halaman`, pv, pages: FILES.length };
   }
-  async function img2docx() {
-    const D = await lib('docx', 'docx'), { Document, Packer, Paragraph, ImageRun, PageBreak, AlignmentType } = D, letter = $('#o_page').value == 'letter', kids = []; let pv = '';
-    const pageW = letter ? 12240 : 11906, pageH = letter ? 15840 : 16838, mgn = 1000, maxW = (pageW - mgn * 2) / 15, maxH = (pageH - mgn * 2) / 15 - 20;
-    for (let i = 0; i < FILES.length; i++) { check(); prog((i + 1) / FILES.length * .9, `Menyusun foto ${i + 1}/${FILES.length}…`); const im = await loadImg(FILES[i].f), J = toJpeg(im, 2400, .88), k = Math.min(maxW / J.w, maxH / J.h), bin = Uint8Array.from(atob(J.url.split(',')[1]), (c) => c.charCodeAt(0)); kids.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: bin, transformation: { width: Math.round(J.w * k), height: Math.round(J.h * k) } })] })); if (i < FILES.length - 1) kids.push(new Paragraph({ children: [new PageBreak()] })); if (i < 4) pv += `<img src="${J.url}" style="max-height:240px;width:auto">`; await tick(); }
-    const blob = await Packer.toBlob(new Document({ sections: [{ properties: { page: { size: { width: pageW, height: pageH }, margin: { top: mgn, bottom: mgn, left: mgn, right: mgn } } }, children: kids }] }));
-    return { blob, name: base() + '.docx', q: quality([], [['w', 'Foto dimasukkan sebagai gambar. Mengubah tulisan di foto menjadi teks yang bisa diedit (OCR) sedang disiapkan.', 0]]), sum: `${FILES.length} foto → Word ${FILES.length} halaman`, pv, pages: FILES.length };
+  // rangkai token OCR jadi paragraf & tabel Word (logika sama dengan PDF → Word)
+  function docxFromRows(D, rows, W, kids, pvAcc) {
+    const { Paragraph, TextRun, Table, TableRow, TableCell, WidthType, HeadingLevel } = D; const fsMed = rows.map((r) => r.fs).sort((a, b) => a - b)[Math.floor(rows.length / 2)] || 11, gaps = columnsOf(rows, W) || []; let k = 0, para = 0, tbl = 0;
+    while (k < rows.length) {
+      if (gaps.length) { let e = k; while (e < rows.length && rows[e].p.length >= 2) e++; if (e - k >= 3) { const nC = gaps.length + 1, trs = rows.slice(k, e).map((r) => { const cells = new Array(nC).fill(''); for (const p of r.p) { let c = gaps.findIndex((g) => p.x + Math.min(p.w, 40) / 2 < g); if (c < 0) c = gaps.length; cells[c] = cells[c] ? cells[c] + ' ' + p.s : p.s; } return cells; }); const used = new Array(nC).fill(false); trs.forEach((r) => r.forEach((c, j) => { if (c) used[j] = true; })); const ix = used.map((u, j) => (u ? j : -1)).filter((j) => j >= 0); kids.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: trs.map((r, ri) => new TableRow({ children: ix.map((j) => new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: r[j], bold: ri == 0, size: 20 })] })] })) })) })); kids.push(new Paragraph('')); tbl++; pvAcc.s += `<table style="margin:6px 0">${trs.slice(0, 12).map((r) => `<tr>${ix.map((j) => `<td>${esc(r[j])}</td>`).join('')}</tr>`).join('')}</table>`; k = e; continue; } }
+      let txt = rows[k].p.map((p) => p.s).join('  '), fs = rows[k].fs, e = k + 1;
+      while (e < rows.length && rows[e].p.length < 2 && Math.abs(rows[e].fs - fs) < fs * .25 && rows[e].y - rows[e - 1].y < fs * 1.8 && !/[.:!?]$/.test(txt) && Math.abs(rows[e].p[0].x - rows[k].p[0].x) < fs * 3) { txt += (/-$/.test(txt) ? '' : ' ') + rows[e].p.map((p) => p.s).join('  '); e++; }
+      const head = fs > fsMed * 1.35; kids.push(new Paragraph({ heading: head ? HeadingLevel.HEADING_2 : undefined, children: [new TextRun({ text: txt, bold: head, size: Math.round(Math.max(9, Math.min(36, fs)) * 2) })] })); para++; if (pvAcc.s.length < 6000) pvAcc.s += head ? `<h4 style="margin:10px 0 4px">${esc(txt)}</h4>` : `<p style="margin:0 0 8px">${esc(txt)}</p>`; k = e;
+    }
+    return { para, tbl };
   }
+  async function img2docx() {
+    const D = await lib('docx'), { Document, Packer, Paragraph, ImageRun, PageBreak, AlignmentType } = D, letter = $('#o_page').value == 'letter', mode = $('#o_mode').value, kids = []; let pv = '', st = { pages: [], conf: 0, n: 0, low: 0 }, para = 0, tbl = 0; const acc = { s: '' };
+    const pageW = letter ? 12240 : 11906, pageH = letter ? 15840 : 16838, mgn = 1000, maxW = (pageW - mgn * 2) / 15, maxH = (pageH - mgn * 2) / 15 - 20;
+    for (let i = 0; i < FILES.length; i++) {
+      check(); prog((i + .1) / FILES.length * .9, `Foto ${i + 1}/${FILES.length}…`); const im = await loadImg(FILES[i].f);
+      if (mode != 'img') { const o = await ocrTokens(im, im.width, im.height, 595 / Math.max(1, im.width), (p) => prog((i + p) / FILES.length * .9, `Foto ${i + 1}/${FILES.length}: membaca tulisan (OCR) ${Math.round(p * 100)}%`)); st.pages.push(i + 1); st.conf += o.conf; st.n += o.n; st.low += o.low; if (o.toks.length) { const r = docxFromRows(D, linesOf(o.toks), 595, kids, acc); para += r.para; tbl += r.tbl; } else kids.push(new Paragraph('(tidak ada tulisan terbaca di foto ini)')); }
+      if (mode != 'ocr') { const J = toJpeg(im, 2400, .88), k = Math.min(maxW / J.w, maxH / J.h), bin = Uint8Array.from(atob(J.url.split(',')[1]), (c) => c.charCodeAt(0)); kids.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: bin, transformation: { width: Math.round(J.w * k), height: Math.round(J.h * k) } })] })); if (mode == 'img' && i < 4) pv += `<img src="${J.url}" style="max-height:240px;width:auto">`; }
+      if (i < FILES.length - 1) kids.push(new Paragraph({ children: [new PageBreak()] })); await tick();
+    }
+    const blob = await Packer.toBlob(new Document({ sections: [{ properties: { page: { size: { width: pageW, height: pageH }, margin: { top: mgn, bottom: mgn, left: mgn, right: mgn } } }, children: kids }] }));
+    const ex = mode == 'img' ? [['', 'Foto dimasukkan sebagai gambar (pilih "Teks bisa diedit" untuk membaca tulisannya).', 0]] : ocrMsg({ pages: st.pages.map((x) => 'foto ' + x).length ? st.pages : [], conf: st.conf, n: st.n, low: st.low }).map((m) => [m[0], m[1].replace(/^Halaman ([\d, ]+) hasil scan/, 'Foto $1'), m[2]]);
+    return { blob, name: base() + '.docx', q: quality([], ex), sum: mode == 'img' ? `${FILES.length} foto → Word` : `${FILES.length} foto → ${para} paragraf, ${tbl} tabel (bisa diedit)`, pv: mode == 'img' ? pv : `<div class="doc">${acc.s || '<p>(tidak ada tulisan terbaca)</p>'}</div>`, pages: FILES.length };
+  }
+  async function img2xlsx() {
+    const X = await lib('xlsx'), sheets = [], st = { pages: [], conf: 0, n: 0, low: 0 }, all = [];
+    for (let i = 0; i < FILES.length; i++) {
+      check(); const im = await loadImg(FILES[i].f); const o = await ocrTokens(im, im.width, im.height, 595 / Math.max(1, im.width), (p) => prog((i + p) / FILES.length * .85, `Foto ${i + 1}/${FILES.length}: membaca tulisan (OCR) ${Math.round(p * 100)}%`));
+      st.pages.push(i + 1); st.conf += o.conf; st.n += o.n; st.low += o.low; const rows0 = linesOf(o.toks), gaps = columnsOf(rows0, 595) || [];
+      let rows = rows0.map((r) => { const cells = new Array(gaps.length + 1).fill(''); for (const p of r.p) { let c = gaps.findIndex((g) => p.x + Math.min(p.w, 40) / 2 < g); if (c < 0) c = gaps.length; cells[c] = cells[c] ? cells[c] + ' ' + p.s : p.s; } return { y: r.y, fs: r.fs, cells, n: r.p.length }; });
+      if ($('#o_join').checked) rows = joinBroken(rows); sheets.push({ name: 'Foto ' + (i + 1), rows: rows.map((r) => r.cells) }); rows.forEach((r) => all.push(...r.cells.filter(Boolean)));
+    }
+    const loc = $('#o_num').value; NUMLOC = loc == 'auto' ? detectLocale(all) : loc; prog(.9, 'Mengenali angka & tanggal…'); const wb = X.utils.book_new();
+    for (const sh of sheets) { const ws = {}; let maxC = 0; const wch = []; sh.rows.forEach((r, ri) => r.forEach((c, ci) => { if (!c) return; const v = typed(String(c)); const ref = X.utils.encode_cell({ r: ri, c: ci }); ws[ref] = v.t == 'n' ? { t: 'n', v: v.v, z: v.z } : v.t == 'd' ? { t: 'd', v: v.v, z: v.z } : { t: 's', v: v.v }; maxC = Math.max(maxC, ci); wch[ci] = Math.min(50, Math.max(wch[ci] || 6, String(c).length + 2)); })); ws['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, sh.rows.length - 1), c: maxC } }); ws['!cols'] = wch.map((w) => ({ wch: w || 8 })); X.utils.book_append_sheet(wb, ws, sh.name); }
+    const ex = ocrMsg(st).map((m) => [m[0], m[1].replace(/^Halaman ([\d, ]+) hasil scan/, 'Foto $1'), m[2]]); ex.push(['w', 'Hasil dari foto: cocokkan sekali lagi angka penting (total, harga) dengan foto aslinya.', 0]);
+    const q = quality(sheets.map((x) => ({ rows: x.rows })), ex);
+    return { blob: new Blob([X.write(wb, { bookType: 'xlsx', type: 'array', cellDates: true })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name: base() + '.xlsx', q, sum: `${FILES.length} foto → ${q.rowsN} baris`, pv: tablePv(sheets[0].rows, 50), pages: FILES.length };
+  }
+
   // Word: dirender oleh docx-preview (huruf & tata letak dari file), lalu tiap halaman difoto
   async function renderDocx() {
     await lib('jszip'); window.JSZip = GOT.jszip; const DP = await lib('dp'); const st = $('#stage'); st.innerHTML = ''; const holder = document.createElement('div'); st.appendChild(holder);
@@ -438,15 +499,32 @@ button,input,select{font:inherit;color:inherit}
     const missing = [...fams].filter((f) => f && !/^(serif|sans-serif|monospace|inherit)$/i.test(f) && !document.fonts.check('12px "' + f + '"'));
     return { pages, holder, missing };
   }
-  async function docxPages(sc, onp) { const h2c = await lib('h2c', 'html2canvas'), { pages, missing } = await renderDocx(), out = []; for (let i = 0; i < pages.length; i++) { check(); onp(i, pages.length); out.push(await h2c(pages[i], { scale: sc, backgroundColor: '#ffffff', logging: false, useCORS: true })); await tick(); } return { out, missing }; }
+  async function docxPages(sc, onp) { const h2c = await lib('h2c', 'html2canvas'), { pages, missing } = await renderDocx(), out = []; for (let i = 0; i < pages.length; i++) { check(); onp(i, pages.length); out.push(await h2c(pages[i], { scale: sc, backgroundColor: '#ffffff', logging: false, useCORS: true })); await tick(); } return { out, missing, pages }; }
   // pemeriksaan huruf: browser tidak bisa memastikan font Windows tersedia — beri tahu pengguna bila ada font yang diganti
   async function fontWarn(missing) { if (!missing.length) return []; const known = /calibri|cambria|arial|times|verdana|tahoma|georgia|segoe|helvetica|courier|liberation|noto|roboto|open sans|carlito|caladea/i; const odd = missing.filter((f) => !known.test(f)); return [['w', `Huruf ${missing.slice(0, 4).join(', ')} tidak terpasang di perangkat ini — diganti huruf yang mirip${odd.length ? '; lebar teks bisa sedikit berbeda' : ''}. Untuk hasil identik, buka di perangkat yang punya huruf tersebut.`, odd.length ? 8 : 3]]; }
+  // lapisan teks tak terlihat di atas gambar halaman: tampilan tetap persis Word, tapi teks bisa diblok, disalin & dicari
+  let NOTO = null;
+  async function notoFont(doc) { if (!NOTO) { const r = await fetch('https://cdn.jsdelivr.net/gh/googlefonts/noto-fonts@main/hinted/ttf/NotoSans/NotoSans-Regular.ttf'); if (!r.ok) throw new Error('font'); const b = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); NOTO = btoa(s); } doc.addFileToVFS('NotoSans.ttf', NOTO); doc.addFont('NotoSans.ttf', 'NotoSans', 'normal'); }
+  function wordsOf(pageEl) {
+    const pr = pageEl.getBoundingClientRect(), out = [], tw = document.createTreeWalker(pageEl, NodeFilter.SHOW_TEXT), rg = document.createRange(); let n;
+    while ((n = tw.nextNode())) { const t = n.nodeValue; if (!t || !t.trim()) continue; const st = getComputedStyle(n.parentElement); if (st.visibility == 'hidden' || st.display == 'none') continue; const re = /\S+/g; let m;
+      while ((m = re.exec(t))) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const rs = rg.getClientRects(); if (!rs.length) continue; const r = rs[0]; if (r.width < .5 || r.height < .5) continue; out.push({ s: m[0], x: r.left - pr.left, y: r.top - pr.top, w: r.width, h: r.height }); } }
+    return { words: out, W: pr.width, H: pr.height };
+  }
+  async function addTextLayer(doc, pageEl, wmm, hmm, fontState) {
+    const { words, W } = wordsOf(pageEl), k = wmm / W; if (!words.length) return 0;
+    if (!fontState.noto && words.some((w) => /[^\u0000-ÿ]/.test(w.s))) { try { await notoFont(doc); fontState.noto = true; } catch (e) { fontState.noto = false; } }
+    doc.setFont(fontState.noto ? 'NotoSans' : 'helvetica', 'normal');
+    for (const w of words) { const fsPt = Math.max(2, w.h * k * 72 / 25.4 * .78); doc.setFontSize(fsPt); const txt = fontState.noto ? w.s : w.s.replace(/[^\u0000-ÿ]/g, '?'); const nat = doc.getTextWidth(txt) || 1, want = w.w * k, cs = txt.length > 3 ? (want - nat) / (txt.length - 1) : 0;
+      doc.text(txt, w.x * k, (w.y + w.h * .8) * k, { renderingMode: 'invisible', charSpace: Math.max(-.3, Math.min(.6, cs)) }); }
+    return words.length;
+  }
   async function docx2pdf() {
     const jsPDF = await JSPDF(), sc = +$('#o_sc').value; prog(.05, 'Membaca dokumen Word…');
-    const { out, missing } = await docxPages(sc, (i, n) => prog(.1 + i / n * .8, `Merender halaman ${i + 1}/${n}…`)); let doc = null, pv = '';
-    out.forEach((cv, i) => { const w = cv.width / sc * 25.4 / 96, h = cv.height / sc * 25.4 / 96; if (!doc) doc = new jsPDF({ unit: 'mm', format: [w, h], orientation: w > h ? 'l' : 'p' }); else doc.addPage([w, h], w > h ? 'l' : 'p'); doc.addImage(cv.toDataURL('image/jpeg', .92), 'JPEG', 0, 0, w, h, undefined, 'FAST'); if (i < 2) pv += `<img src="${cv.toDataURL('image/jpeg', .6)}">`; });
+    const { out, missing, pages } = await docxPages(sc, (i, n) => prog(.1 + i / n * .75, `Merender halaman ${i + 1}/${n}…`)); let doc = null, pv = '', nw = 0; const fst = {};
+    for (let i = 0; i < out.length; i++) { const cv = out[i], w = cv.width / sc * 25.4 / 96, h = cv.height / sc * 25.4 / 96; if (!doc) doc = new jsPDF({ unit: 'mm', format: [w, h], orientation: w > h ? 'l' : 'p' }); else doc.addPage([w, h], w > h ? 'l' : 'p'); doc.addImage(cv.toDataURL('image/jpeg', .92), 'JPEG', 0, 0, w, h, undefined, 'FAST'); prog(.86 + i / out.length * .12, `Menambahkan teks yang bisa disalin (hal ${i + 1})…`); nw += await addTextLayer(doc, pages[i], w, h, fst); if (i < 2) pv += `<img src="${cv.toDataURL('image/jpeg', .6)}">`; await tick(); }
     $('#stage').innerHTML = '';
-    return { blob: doc.output('blob'), name: base() + '.pdf', q: quality([], (await fontWarn(missing)).concat([['', 'Tata letak diambil langsung dari file Word (margin, ukuran kertas, header/footer). Hasil PDF berupa gambar halaman berkualitas tinggi.', 0]])), sum: `Word → PDF ${out.length} halaman`, pv, pages: out.length };
+    return { blob: doc.output('blob'), name: base() + '.pdf', q: quality([], (await fontWarn(missing)).concat([['', `Tata letak diambil langsung dari file Word (margin, ukuran kertas, header/footer) dan ${nw} kata disisipkan sebagai teks — bisa diblok, disalin & dicari (Ctrl+F) di PDF.`, 0]])), sum: `Word → PDF ${out.length} halaman`, pv, pages: out.length };
   }
   async function docx2jpg() {
     const sc = +$('#o_sc').value; prog(.05, 'Membaca dokumen Word…'); const { out, missing } = await docxPages(sc, (i, n) => prog(.1 + i / n * .8, `Merender halaman ${i + 1}/${n}…`)), items = []; let pv = '';
@@ -498,7 +576,7 @@ button,input,select{font:inherit;color:inherit}
     return Object.assign(o, { q: quality([], []), sum: `${items.length} sheet → gambar JPG`, pv, pages: items.length });
   }
   const base = () => (FILES[0] ? FILES[0].f.name.replace(/\.[^.]+$/, '') : 'hasil').replace(/[^\w\- ]+/g, '').trim().slice(0, 40) || 'hasil';
-  const RUN = { pdf2xlsx, pdf2docx, pdf2jpg, img2pdf, img2docx, docx2pdf, docx2jpg, xlsx2pdf, xlsx2jpg };
+  const RUN = { pdf2xlsx, pdf2docx, pdf2jpg, img2pdf, img2docx, img2xlsx, docx2pdf, docx2jpg, xlsx2pdf, xlsx2jpg };
   $('#run').onclick = async () => {
     if (!FILES.length) return; CANCEL = false; OUT = null; $('#run').disabled = true; $('#stop').hidden = false; $('#res').classList.remove('on'); prog(.02, 'Memeriksa file…');
     const t0 = performance.now(), size = FILES.reduce((a, x) => a + x.f.size, 0);
