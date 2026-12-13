@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JPDF — Editor PDF gratis di browser · HomeTech</title>
+<meta name="description" content="Gabung, pisah, putar, beri nomor, watermark, tanda tangan, isi formulir, sensor permanen, kunci kata sandi, bandingkan versi dan tanya-jawab AI untuk PDF — langsung di browser, file tidak diunggah.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f0444f'/%3E%3Cstop offset='1' stop-color='%23a3121f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M17 10h22l10 10v34H17z' fill='%23fff'/%3E%3Cpath d='M39 10v10h10' fill='%23ffc9cd'/%3E%3Cpath d='M36 24v15a8 8 0 0 1-15 4' fill='none' stroke='%23c81e2c' stroke-width='5.5' stroke-linecap='round'/%3E%3Crect x='14' y='44' width='26' height='11' rx='3' fill='%23141a2e'/%3E%3Ctext x='27' y='52.6' font-family='Arial' font-weight='700' font-size='8' fill='%23fff' text-anchor='middle'%3EPDF%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<script src="/js/device.js"></script>
+<style>
+:root{--ink:#141a2e;--mu:#5d6578;--line:#e0e3ea;--bg:#f2f3f6;--card:#fff;--r:#d92635;--r2:#a3121f;--b:#2457d6;--ok:#13804f;--amb:#b7791f;--f:"Plus Jakarta Sans",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:var(--f);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:10px;padding:8px clamp(10px,2vw,20px);background:#fff;border-bottom:1px solid var(--line);flex:0 0 auto;z-index:20}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:inherit}
+.brand svg{width:38px;height:38px;filter:drop-shadow(0 6px 12px #d9263540)}
+.brand b{font-size:18px;letter-spacing:-.02em}.brand small{display:block;font-size:11px;color:var(--mu);font-weight:600;margin-top:-2px}
+.top .sp{flex:1}
+.tb{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;color:inherit}
+.tb.p{background:linear-gradient(135deg,var(--r),var(--r2));color:#fff;border:0;box-shadow:0 8px 18px -10px #d92635}
+.tb:disabled{opacity:.45;cursor:not-allowed}
+.main{flex:1;display:grid;grid-template-columns:76px 1fr 330px;min-height:0}
+.rail{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;padding:8px 6px;overflow:auto}
+.rail button{border:0;background:none;border-radius:12px;padding:9px 4px;cursor:pointer;display:grid;justify-items:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--mu)}
+.rail button span{font-size:20px}
+.rail button.a{background:#d926350f;color:var(--r)}
+.work{overflow:auto;position:relative;min-width:0}
+.side{background:#fff;border-left:1px solid var(--line);overflow:auto;padding:14px}
+.side h3{margin:0 0 4px;font-size:15px}.side p.d{margin:0 0 12px;color:var(--mu);font-size:12.5px;line-height:1.5}
+.side h4{margin:14px 0 6px;font-size:12.5px;text-transform:none;color:var(--ink)}
+.side label{display:block;font-size:12px;font-weight:700;color:var(--mu);margin:8px 0 0}
+.side input[type=text],.side input[type=number],.side input[type=password],.side select,.side textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid #cfd4de;border-radius:10px;background:#fff;font-size:13.5px;color:var(--ink)}
+.side textarea{min-height:70px;resize:vertical}
+.side .ck{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:600}
+.side .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.side .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.side .note{font-size:12px;color:var(--mu);line-height:1.5;margin:8px 0 0;background:#f6f7f9;border-radius:10px;padding:8px 10px}
+.side .warn{background:#fff6e5}
+.side .tools2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.side .tools2 button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 4px;font-size:11.5px;font-weight:700;cursor:pointer;display:grid;justify-items:center;gap:2px}
+.side .tools2 button span{font-size:18px}
+.side .tools2 button.a{border-color:var(--r);box-shadow:inset 0 0 0 1px var(--r);background:#d9263508;color:var(--r)}
+.empty{max-width:760px;margin:6vh auto;text-align:center;padding:20px}
+.empty h1{font-size:clamp(24px,3.4vw,36px);letter-spacing:-.03em;margin:0 0 8px}
+.empty p{color:var(--mu);line-height:1.55;margin:0 auto 16px;max-width:620px}
+.drop{border:2px dashed #c4cad6;border-radius:18px;padding:34px 16px;background:#fff;cursor:pointer}
+.drop.on{border-color:var(--r);background:#d926350a}
+.feat{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:18px;text-align:left}
+.feat div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px;color:var(--mu);line-height:1.45}
+.feat b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:16px}
+.th{background:#fff;border:2px solid transparent;border-radius:12px;padding:8px;cursor:pointer;position:relative;box-shadow:0 6px 18px -12px #141a2e55;user-select:none}
+.th.sel{border-color:var(--r)}
+.th canvas{width:100%;display:block;border-radius:4px;background:#fff;box-shadow:0 0 0 1px #e6e8ee}
+.th .n{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--mu);margin-top:6px;font-weight:700}
+.th .bd{position:absolute;top:12px;left:12px;display:flex;gap:4px}
+.th .bd i{font-style:normal;font-size:10px;font-weight:800;background:var(--ink);color:#fff;border-radius:6px;padding:2px 6px}
+.th.drag{opacity:.4}.th.over{outline:3px dashed var(--b)}
+.ed{padding:16px;display:flex;justify-content:center}
+.pg{position:relative;box-shadow:0 18px 40px -20px #141a2e88;background:#fff;touch-action:none}
+.pg canvas{display:block}
+.ov{position:absolute;inset:0}
+.an{position:absolute;cursor:move}
+.an.txt{white-space:pre;line-height:1.2;padding:0}
+.an.sel{outline:2px dashed var(--b);outline-offset:2px}
+.an img{width:100%;height:100%;display:block;pointer-events:none}
+.an .rz{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:var(--b);border-radius:4px;cursor:nwse-resize}
+.an .del{position:absolute;right:-10px;top:-12px;width:20px;height:20px;border-radius:50%;background:var(--r);color:#fff;font-size:12px;line-height:20px;text-align:center;cursor:pointer;display:none}
+.an.sel .del{display:block}
+.hl{position:absolute;background:rgba(255,214,0,.38);mix-blend-mode:multiply}
+.rd{position:absolute;background:#000}
+.rd.pend{background:rgba(0,0,0,.55);outline:2px solid var(--r)}
+.cite{position:absolute;background:rgba(36,87,214,.22);outline:2px solid rgba(36,87,214,.6);border-radius:2px;pointer-events:none}
+.edbar{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;justify-content:center;padding:8px;background:rgba(242,243,246,.92);backdrop-filter:blur(6px)}
+.edbar span{font-size:13px;font-weight:700}
+.list{display:grid;gap:6px;margin-top:8px}
+.li{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;display:flex;gap:8px;align-items:flex-start;background:#fff}
+.li b{font-size:12.5px}
+.ans{font-size:13.5px;line-height:1.55;background:#f6f7f9;border-radius:12px;padding:10px 12px;margin-top:10px;white-space:pre-wrap}
+.ans .ct{display:inline-block;background:#2457d61a;color:var(--b);border-radius:6px;padding:0 6px;margin:2px 2px 0 0;font-size:11.5px;font-weight:700;cursor:pointer}
+.diff{padding:16px;max-width:1100px;margin:0 auto}
+.dp{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;font-size:13px;line-height:1.7}
+.dp ins{background:#d6f5e3;text-decoration:none;color:#0b5d33}.dp del{background:#fde0e2;color:#a3121f}
+.prog{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;z-index:90;box-shadow:0 10px 30px #0006;display:none;max-width:90vw}
+.prog.on{display:block}
+.toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:95;max-width:90vw;text-align:center}
+.sigpad{border:1px solid #cfd4de;border-radius:10px;background:#fff;width:100%;height:140px;touch-action:none;display:block;margin-top:6px}
+.mt{position:absolute;pointer-events:none}
+.mtl{position:absolute;background:var(--b);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;white-space:nowrap;transform:translate(-50%,-130%)}
+.mob{display:none}
+@media (max-width:980px){.main{grid-template-columns:62px 1fr}.side{position:fixed;left:62px;right:0;bottom:0;max-height:52vh;border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -16px 40px -16px #141a2e55;z-index:30;transform:translateY(calc(100% - 46px));transition:transform .25s}.side.open{transform:none}.side .grab{display:flex}.top .hide-m{display:none}.rail button{font-size:9.5px}.work{padding-bottom:60px}.side>h3{display:none}}
+.grab{display:none;justify-content:space-between;align-items:center;margin:-6px -4px 8px;font-weight:800;font-size:13px;cursor:pointer}
+.grab i{width:40px;height:5px;border-radius:9px;background:#d5d9e2;display:block}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/promo/jpdf.html" aria-label="JPDF"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="pg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0444f"/><stop offset="1" stop-color="#a3121f"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#pg1)"/><path d="M17 10h22l10 10v34H17z" fill="#fff"/><path d="M39 10v10h10" fill="#ffc9cd"/><path d="M36 24v15a8 8 0 0 1-15 4" fill="none" stroke="#c81e2c" stroke-width="5.5" stroke-linecap="round"/><rect x="14" y="44" width="26" height="11" rx="3" fill="#141a2e"/><text x="27" y="52.6" font-family="Arial" font-weight="700" font-size="8" fill="#fff" text-anchor="middle">PDF</text></svg><span><b>JPDF</b><small>Editor PDF · HomeTech</small></span></a>
+  <span class="sp"></span>
+  <button class="tb hide-m" id="addBtn" hidden>＋ Tambah PDF</button>
+  <button class="tb" id="undoBtn" hidden title="Urungkan">↶</button>
+  <button class="tb p" id="saveBtn" hidden>⬇️ Simpan PDF</button>
+  <a class="tb hide-m" href="/promo/">← HomeTech</a>
+</header>
+<div class="main">
+  <nav class="rail" id="rail"></nav>
+  <section class="work" id="work"></section>
+  <aside class="side" id="side"></aside>
+</div>
+<input type="file" id="fileIn" accept="application/pdf" multiple hidden>
+<input type="file" id="imgIn" accept="image/*" hidden>
+<input type="file" id="cmpIn" accept="application/pdf" hidden>
+<input type="file" id="batchIn" accept="application/pdf,image/*" multiple hidden>
+<div class="prog" id="prog"></div>
+<script>
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toast = (t, ms) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 3000); };
+const prog = (t) => { const p = $('#prog'); if (t) { p.textContent = t; p.classList.add('on'); } else p.classList.remove('on'); };
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const LS = { g: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, s: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+const DEV = LS.g('jp_dev', '') || (() => { const v = [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, '0')).join(''); LS.s('jp_dev', v); return v; })();
+const osName = () => /Android/.test(navigator.userAgent) ? 'Android' : /iPhone|iPad/.test(navigator.userAgent) ? 'iOS' : /Windows/.test(navigator.userAgent) ? 'Windows' : /Mac/.test(navigator.userAgent) ? 'Mac' : /Linux/.test(navigator.userAgent) ? 'Linux' : '';
+const track = (ev, x) => { try { const di = window.devInfo ? devInfo() : {}; const d = JSON.stringify(Object.assign({ ev, dev: DEV, tool: TOOL, dv: di.dv || '', inch: di.inch || '', os: osName(), pages: PAGES.length }, x || {})); navigator.sendBeacon ? navigator.sendBeacon('/api/hs/jpdf', new Blob([d], { type: 'application/json' })) : fetch('/api/hs/jpdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: d }); } catch (e) { } };
+// ---------- pustaka ----------
+const CDN = { pdfjs: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', pdflib: 'https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js', fontkit: 'https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js', xlsx: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', jszip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js', tess: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', docx: 'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js' };
+const GL = { pdfjs: 'pdfjsLib', pdflib: 'PDFLib', fontkit: 'fontkit', xlsx: 'XLSX', jszip: 'JSZip', tess: 'Tesseract', docx: 'docx' }, LIBS = {};
+function lib(k) { return LIBS[k] || (LIBS[k] = new Promise((ok, no) => { if (window[GL[k]] && (k != 'docx' || window.docx.Packer)) return ok(window[GL[k]]); const s = document.createElement('script'); s.src = CDN[k]; s.onload = () => ok(window[GL[k]]); s.onerror = () => { delete LIBS[k]; no(new Error('Komponen gagal dimuat — periksa internet')); }; document.head.appendChild(s); })); }
+async function PJS() { const p = await lib('pdfjs'); p.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; return p; }
+// ---------- data dokumen ----------
+// SRC: file sumber; PAGES: daftar halaman hasil (urutan, putaran, anotasi, sensor)
+let SRC = [], PAGES = [], TOOL = 'page', CUR = 0, SEL = new Set(), UNDO = [], FORMV = {}, MEAS = { scale: 1, unit: 'mm' }, CITES = [];
+const OPT = { num: { on: false, fmt: 'Halaman {n} dari {t}', pos: 'bc', start: 1, size: 9 }, bates: { on: false, pre: 'HT-', start: 1, digits: 6, pos: 'br' }, hf: { on: false, h: '', f: '', size: 9 }, wm: { on: false, text: 'RAHASIA', op: .15, size: 60, rot: 45, color: '#d92635' }, rs: { to: 'none', fit: 'fit' }, crop: 0, meta: { clean: true, title: '' }, enc: { on: false, user: '', owner: '', print: true, copy: false, modify: false }, flat: true };
+function snap() { UNDO.push(JSON.stringify(PAGES.map((p) => ({ ...p, th: undefined })))); if (UNDO.length > 40) UNDO.shift(); $('#undoBtn').hidden = false; }
+function undo() { const s = UNDO.pop(); if (!s) return; const th = new Map(PAGES.map((p) => [p.id, p.th])); PAGES = JSON.parse(s); PAGES.forEach((p) => (p.th = th.get(p.id))); if (CUR >= PAGES.length) CUR = PAGES.length - 1; render(); if (!UNDO.length) $('#undoBtn').hidden = true; }
+let UID = 1;
+async function openFiles(files, append) {
+  const P = await PJS(); const list = [...files].filter((f) => f.type == 'application/pdf' || /\.pdf$/i.test(f.name)); if (!list.length) return toast('Pilih file PDF');
+  if (!append) { SRC = []; PAGES = []; UNDO = []; CUR = 0; SEL.clear(); FORMV = {}; }
+  for (const f of list) {
+    if (f.size > 150 * 1048576) { toast(f.name + ': maks. 150 MB'); continue; }
+    prog('Membuka ' + f.name + '…'); const bytes = new Uint8Array(await f.arrayBuffer()), head = String.fromCharCode(...bytes.slice(0, 5));
+    if (head != '%PDF-') { toast(f.name + ': bukan file PDF'); continue; }
+    let pw = ''; const task = P.getDocument({ data: bytes.slice(), cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/', cMapPacked: true, standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/', isEvalSupported: false });
+    task.onPassword = (cb, r) => { const v = prompt(r == 2 ? 'Kata sandi salah. Coba lagi:' : `"${f.name}" dikunci. Masukkan kata sandi (tidak dikirim ke mana pun):`); if (v == null) task.destroy(); else { pw = v; cb(v); } };
+    let pj; try { pj = await task.promise; } catch (e) { toast(f.name + ': ' + (/password/i.test(e.name + e.message) ? 'kata sandi diperlukan' : 'PDF rusak')); continue; }
+    const si = SRC.push({ name: f.name, bytes, pj, pw }) - 1;
+    for (let i = 0; i < pj.numPages; i++) { const pg = await pj.getPage(i + 1), vp = pg.getViewport({ scale: 1, rotation: 0 }); PAGES.push({ id: UID++, s: si, i, rot: pg.rotate || 0, orot: pg.rotate || 0, w: vp.width, h: vp.height, ann: [], red: [] }); }
+  }
+  prog(); if (!PAGES.length) return; $('#saveBtn').hidden = false; $('#addBtn').hidden = false; track('buka', { files: list.length }); render(); thumbs();
+}
+// ---------- render thumbnail ----------
+async function thumbs() { for (const p of PAGES) { if (p.th) continue; const pg = await SRC[p.s].pj.getPage(p.i + 1), vp = pg.getViewport({ scale: 150 / Math.max(p.w, p.h), rotation: 0 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; p.th = cv.toDataURL('image/jpeg', .7); const el = document.querySelector(`.th[data-id="${p.id}"] canvas`); if (el) drawThumb(el, p); await tick(); } }
+function drawThumb(cv, p) { if (!p.th) return; const im = new Image(); im.onload = () => { const r = ((p.rot % 360) + 360) % 360, sw = r % 180 ? im.height : im.width, sh = r % 180 ? im.width : im.height; cv.width = sw; cv.height = sh; const g = cv.getContext('2d'); g.translate(sw / 2, sh / 2); g.rotate(r * Math.PI / 180); g.drawImage(im, -im.width / 2, -im.height / 2); }; im.src = p.th; }
+// ---------- tata letak utama ----------
+const RAIL = [['page', '🗂️', 'Halaman'], ['edit', '✏️', 'Edit'], ['sign', '✍️', 'Tanda tangan'], ['form', '📝', 'Formulir'], ['measure', '📏', 'Ukur'], ['stamp', '🔢', 'Nomor & cap'], ['secure', '🛡️', 'Keamanan'], ['ai', '✨', 'AI'], ['compare', '⚖️', 'Bandingkan'], ['batch', '🧾', 'Faktur → Excel']];
+function railUI() { $('#rail').innerHTML = RAIL.map((r) => `<button class="${TOOL == r[0] ? 'a' : ''}" data-t="${r[0]}"><span>${r[1]}</span>${r[2]}</button>`).join(''); }
+$('#rail').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; TOOL = b.dataset.t; ETOOL = null; railUI(); render(); $('#side').classList.add('open'); track('pilih'); });
+function render() {
+  railUI();
+  if (!PAGES.length && TOOL != 'batch') { emptyUI(); sideUI(); return; }
+  if (TOOL == 'page' || TOOL == 'stamp' || (TOOL == 'secure' && SECV == 'grid')) gridUI(); else if (TOOL == 'compare' && CMP) diffUI(); else if (TOOL == 'batch') batchWorkUI(); else editUI();
+  sideUI();
+}
+function emptyUI() {
+  $('#work').innerHTML = `<div class="empty"><h1>Edit PDF langsung di browser</h1><p>Gabung, pisah, putar, beri nomor halaman, tanda tangan, isi formulir, sensor data rahasia secara permanen, kunci kata sandi, bandingkan dua versi, sampai tanya-jawab dengan AI. File Anda <b>tidak diunggah</b> — semua diproses di perangkat ini.</p>
+  <div class="drop" id="drop"><b style="font-size:16px">📂 Pilih atau seret file PDF</b><br><small style="color:var(--mu)">Boleh beberapa file sekaligus untuk digabung · maks. 150 MB</small></div>
+  <div class="feat"><div><b>🗂️ Atur halaman</b>Gabung, pisah, putar, hapus, urutkan, ubah ukuran & potong margin</div><div><b>✏️ Edit & tanda tangan</b>Teks, gambar, coretan, stabilo, tanda tangan, isi formulir</div><div><b>🔢 Nomor & cap</b>Nomor halaman, Bates, header/footer, watermark</div><div><b>🛡️ Keamanan</b>Sensor permanen, deteksi NIK/NPWP/HP/email, kata sandi & izin, bersihkan metadata</div><div><b>📏 Ukur</b>Jarak, keliling & luas dengan skala gambar</div><div><b>✨ AI</b>Tanya-jawab dengan sitasi halaman, ringkasan, terjemahan</div><div><b>⚖️ Bandingkan</b>Sorot perbedaan kata & angka dua versi</div><div><b>🧾 Faktur → Excel</b>Ambil data banyak faktur/nota sekaligus</div></div></div>`;
+  const d = $('#drop'); d.onclick = () => $('#fileIn').click(); ['dragenter', 'dragover'].forEach((ev) => d.addEventListener(ev, (e) => { e.preventDefault(); d.classList.add('on'); })); ['dragleave', 'drop'].forEach((ev) => d.addEventListener(ev, (e) => { e.preventDefault(); d.classList.remove('on'); })); d.addEventListener('drop', (e) => openFiles(e.dataTransfer.files));
+}
+$('#fileIn').onchange = () => { openFiles([...$('#fileIn').files], PAGES.length > 0 && ADDING); ADDING = false; $('#fileIn').value = ''; };
+let ADDING = false; $('#addBtn').onclick = () => { ADDING = true; $('#fileIn').click(); };
+$('#undoBtn').onclick = undo;
+// ---------- grid halaman ----------
+let DRAGID = null;
+function gridUI() {
+  $('#work').innerHTML = `<div class="edbar"><span>${PAGES.length} halaman${SEL.size ? ` · ${SEL.size} dipilih` : ''}</span><button class="tb" data-g="all">${SEL.size == PAGES.length ? 'Batal pilih' : 'Pilih semua'}</button><button class="tb" data-g="rl" ${SEL.size ? '' : 'disabled'}>⟲</button><button class="tb" data-g="rr" ${SEL.size ? '' : 'disabled'}>⟳</button><button class="tb" data-g="del" ${SEL.size ? '' : 'disabled'}>🗑️</button><button class="tb" data-g="dup" ${SEL.size ? '' : 'disabled'}>⧉</button><button class="tb" data-g="blank">＋ Halaman kosong</button></div>
+  <div class="grid">${PAGES.map((p, k) => `<div class="th${SEL.has(p.id) ? ' sel' : ''}" data-id="${p.id}" draggable="true"><canvas></canvas><div class="bd">${p.red.length ? '<i style="background:#000">SENSOR</i>' : ''}${p.ann.length ? `<i style="background:var(--b)">${p.ann.length} edit</i>` : ''}</div><div class="n"><span>${k + 1}</span><span>${esc(SRC[p.s] ? SRC[p.s].name.slice(0, 14) : 'kosong')}</span><span>${k > 0 ? `<a data-mv="-1" style="cursor:pointer">◀</a>` : ''} ${k < PAGES.length - 1 ? `<a data-mv="1" style="cursor:pointer">▶</a>` : ''}</span></div></div>`).join('')}</div>`;
+  $$('.th').forEach((el) => { const p = PAGES.find((x) => x.id == +el.dataset.id); drawThumb(el.querySelector('canvas'), p); });
+}
+$('#work').addEventListener('click', (e) => {
+  const g = e.target.closest('[data-g]'); if (g) return gridAct(g.dataset.g);
+  const mv = e.target.closest('[data-mv]'); if (mv) { const id = +mv.closest('.th').dataset.id, k = PAGES.findIndex((p) => p.id == id), j = k + +mv.dataset.mv; snap(); [PAGES[k], PAGES[j]] = [PAGES[j], PAGES[k]]; return render(); }
+  const th = e.target.closest('.th'); if (th && (TOOL == 'page' || TOOL == 'stamp' || TOOL == 'secure')) { const id = +th.dataset.id; if (e.detail == 2) { CUR = PAGES.findIndex((p) => p.id == id); TOOL = 'edit'; return render(); } SEL.has(id) ? SEL.delete(id) : SEL.add(id); render(); }
+});
+$('#work').addEventListener('dragstart', (e) => { const th = e.target.closest('.th'); if (!th) return; DRAGID = +th.dataset.id; th.classList.add('drag'); });
+$('#work').addEventListener('dragover', (e) => { const th = e.target.closest('.th'); if (!th || DRAGID == null) return; e.preventDefault(); $$('.th.over').forEach((x) => x.classList.remove('over')); th.classList.add('over'); });
+$('#work').addEventListener('drop', (e) => { const th = e.target.closest('.th'); if (!th || DRAGID == null) return; e.preventDefault(); const a = PAGES.findIndex((p) => p.id == DRAGID), b = PAGES.findIndex((p) => p.id == +th.dataset.id); if (a >= 0 && b >= 0 && a != b) { snap(); const [x] = PAGES.splice(a, 1); PAGES.splice(b, 0, x); } DRAGID = null; render(); });
+$('#work').addEventListener('dragend', () => { DRAGID = null; $$('.th').forEach((x) => x.classList.remove('drag', 'over')); });
+function gridAct(a) {
+  if (a == 'all') { if (SEL.size == PAGES.length) SEL.clear(); else PAGES.forEach((p) => SEL.add(p.id)); return render(); }
+  if (a == 'blank') { snap(); const ref = PAGES[PAGES.length - 1] || { w: 595.28, h: 841.89 }; PAGES.push({ id: UID++, s: -1, i: 0, rot: 0, orot: 0, w: ref.w, h: ref.h, ann: [], red: [], blank: 1, th: blankThumb(ref.w, ref.h) }); return render(); }
+  if (!SEL.size) return; snap();
+  if (a == 'rl' || a == 'rr') PAGES.forEach((p) => { if (SEL.has(p.id)) p.rot = (p.rot + (a == 'rr' ? 90 : 270)) % 360; });
+  if (a == 'del') { if (SEL.size == PAGES.length) { UNDO.pop(); return toast('Sisakan minimal 1 halaman'); } PAGES = PAGES.filter((p) => !SEL.has(p.id)); SEL.clear(); CUR = 0; }
+  if (a == 'dup') { const out = []; PAGES.forEach((p) => { out.push(p); if (SEL.has(p.id)) out.push({ ...JSON.parse(JSON.stringify({ ...p, th: '' })), th: p.th, id: UID++ }); }); PAGES = out; }
+  render();
+}
+function blankThumb(w, h) { const c = document.createElement('canvas'); c.width = 106; c.height = Math.round(106 * h / w); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c.toDataURL(); }
+// ---------- editor halaman (anotasi disimpan dalam koordinat PDF asli) ----------
+let ETOOL = null, VP = null, ASEL = null, PEND = null, SECV = 'edit', CMP = null, DRAW = null, MPTS = [];
+const PJ = () => window.pdfjsLib;
+async function pageVP(p, scale) { if (p.s < 0) return new (PJ().PageViewport)({ viewBox: [0, 0, p.w, p.h], scale, rotation: p.rot, offsetX: 0, offsetY: 0 }); const pg = await SRC[p.s].pj.getPage(p.i + 1); return pg.getViewport({ scale, rotation: p.rot }); }
+async function editUI() {
+  if (CUR >= PAGES.length) CUR = PAGES.length - 1; const p = PAGES[CUR]; const W = $('#work');
+  W.innerHTML = `<div class="edbar"><button class="tb" data-nav="-1" ${CUR ? '' : 'disabled'}>◀</button><span>Halaman ${CUR + 1} / ${PAGES.length}</span><button class="tb" data-nav="1" ${CUR < PAGES.length - 1 ? '' : 'disabled'}>▶</button><button class="tb" data-z="-1">－</button><button class="tb" data-z="1">＋</button></div><div class="ed"><div class="pg" id="pg"><canvas id="pc"></canvas><div class="ov" id="ov"></div></div></div>`;
+  const avail = Math.min(W.clientWidth - 32, 1100), dw = p.rot % 180 ? p.h : p.w, scale = Math.max(.3, avail / dw) * ZOOM;
+  VP = await pageVP(p, scale); const cv = $('#pc'), dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = VP.width * dpr; cv.height = VP.height * dpr; cv.style.width = VP.width + 'px'; cv.style.height = VP.height + 'px'; $('#pg').style.width = VP.width + 'px'; $('#pg').style.height = VP.height + 'px';
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  if (p.s >= 0) { const pg = await SRC[p.s].pj.getPage(p.i + 1); await pg.render({ canvasContext: g, viewport: pg.getViewport({ scale: scale * dpr, rotation: p.rot }) }).promise; }
+  annUI(); bindOv();
+}
+let ZOOM = 1;
+$('#work').addEventListener('click', (e) => { const n = e.target.closest('[data-nav]'); if (n) { CUR += +n.dataset.nav; ASEL = null; CITES = CITES.filter((c) => c.pg == CUR); return render(); } const z = e.target.closest('[data-z]'); if (z) { ZOOM = Math.max(.5, Math.min(3, ZOOM * (z.dataset.z > 0 ? 1.25 : .8))); return render(); } });
+const toV = (x, y) => VP.convertToViewportPoint(x, y), toP = (x, y) => VP.convertToPdfPoint(x, y);
+function rectV(r) { const a = toV(r.x0, r.y0), b = toV(r.x1, r.y1); return { l: Math.min(a[0], b[0]), t: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]), h: Math.abs(a[1] - b[1]) }; }
+function annUI() {
+  const p = PAGES[CUR], ov = $('#ov'); if (!ov) return; const k = VP.scale; let h = '';
+  p.ann.forEach((a, j) => {
+    const s = ASEL === j ? ' sel' : '';
+    if (a.t == 'text') { const v = toV(a.x, a.y), d = ((p.rot - a.r) % 360 + 360) % 360; h += `<div class="an txt${s}" data-j="${j}" style="left:${v[0]}px;top:${v[1] - a.size * k * .9}px;font-size:${a.size * k}px;color:${a.color};font-family:${a.font == 'hand' ? 'Caveat,cursive' : 'Helvetica,Arial,sans-serif'};transform:rotate(${d}deg);transform-origin:0 ${a.size * k * .9}px">${esc(a.s)}<span class="del">✕</span></div>`; }
+    else if (a.t == 'img') { const v = toV(a.x, a.y), d = ((p.rot - a.r) % 360 + 360) % 360; h += `<div class="an${s}" data-j="${j}" style="left:${v[0]}px;top:${v[1] - a.h * k}px;width:${a.w * k}px;height:${a.h * k}px;transform:rotate(${d}deg);transform-origin:0 100%"><img src="${a.src}" alt=""><span class="rz"></span><span class="del">✕</span></div>`; }
+    else if (a.t == 'hl' || a.t == 'box') { const r = rectV(a); h += `<div class="an${s}" data-j="${j}" style="left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px;${a.t == 'hl' ? 'background:rgba(255,214,0,.38);mix-blend-mode:multiply' : 'background:' + (a.fill || '#fff') + ';box-shadow:0 0 0 1px #0001'}"><span class="del">✕</span></div>`; }
+  });
+  p.red.forEach((r, j) => { const v = rectV(r); h += `<div class="rd pend" data-r="${j}" style="left:${v.l}px;top:${v.t}px;width:${v.w}px;height:${v.h}px" title="Akan dihapus permanen saat disimpan"></div>`; });
+  CITES.filter((c) => c.pg == CUR).forEach((c) => c.rects.forEach((r) => { const v = rectV(r); h += `<div class="cite" style="left:${v.l}px;top:${v.t}px;width:${v.w}px;height:${v.h}px"></div>`; }));
+  const svg = p.ann.map((a, j) => { if (a.t == 'ink') return `<polyline data-j="${j}" points="${a.pts.map((q) => toV(q[0], q[1]).join(',')).join(' ')}" fill="none" stroke="${a.color}" stroke-width="${a.w * k}" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:stroke;cursor:pointer${ASEL === j ? ';filter:drop-shadow(0 0 2px #2457d6)' : ''}"/>`; if (a.t == 'meas') { const pts = a.pts.map((q) => toV(q[0], q[1])); const L = pts[pts.length - 1]; return `<g data-j="${j}" style="cursor:pointer"><polyline points="${pts.map((q) => q.join(',')).join(' ')}${a.kind == 'area' ? ' ' + pts[0].join(',') : ''}" fill="${a.kind == 'area' ? 'rgba(36,87,214,.12)' : 'none'}" stroke="#2457d6" stroke-width="2" style="pointer-events:stroke"/>${pts.map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#2457d6"/>`).join('')}<text x="${L[0] + 6}" y="${L[1] - 6}" fill="#2457d6" font-size="12" font-weight="700" font-family="sans-serif">${esc(a.label)}</text></g>`; } return ''; }).join('');
+  const live = DRAW && DRAW.pts ? `<polyline points="${DRAW.pts.map((q) => q.join(',')).join(' ')}" fill="none" stroke="${DRAW.color || '#2457d6'}" stroke-width="${(DRAW.w || 2) * k}" stroke-linecap="round"/>` : '';
+  const mlive = MPTS.length ? `<polyline points="${MPTS.map((q) => toV(q[0], q[1]).join(',')).join(' ')}" fill="none" stroke="#2457d6" stroke-dasharray="5 4" stroke-width="2"/>${MPTS.map((q) => { const v = toV(q[0], q[1]); return `<circle cx="${v[0]}" cy="${v[1]}" r="4" fill="#2457d6"/>`; }).join('')}` : '';
+  ov.innerHTML = h + `<svg style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none">${svg}${live}${mlive}</svg>` + (DRAW && DRAW.rect ? `<div class="${DRAW.kind == 'red' ? 'rd pend' : 'hl'}" style="left:${Math.min(DRAW.a[0], DRAW.b[0])}px;top:${Math.min(DRAW.a[1], DRAW.b[1])}px;width:${Math.abs(DRAW.a[0] - DRAW.b[0])}px;height:${Math.abs(DRAW.a[1] - DRAW.b[1])}px;${DRAW.kind == 'box' ? 'background:#fff;outline:1px dashed #999' : ''}"></div>` : '');
+  ov.style.cursor = ETOOL && ETOOL != 'sel' ? 'crosshair' : 'default';
+}
+function evPt(e) { const r = $('#ov').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function bindOv() {
+  const ov = $('#ov'); let mv = null;
+  ov.onpointerdown = (e) => {
+    const p = PAGES[CUR], pt = evPt(e), k = VP.scale;
+    if (e.target.classList.contains('del')) { snap(); p.ann.splice(+e.target.parentElement.dataset.j, 1); ASEL = null; annUI(); sideUI(); return; }
+    const an = e.target.closest('[data-j]'), rd = e.target.closest('[data-r]');
+    if (rd && (ETOOL == 'red' || ETOOL == 'sel' || !ETOOL)) { if (confirm('Batalkan area sensor ini?')) { snap(); p.red.splice(+rd.dataset.r, 1); annUI(); } return; }
+    if (an && (!ETOOL || ETOOL == 'sel')) { ASEL = +an.dataset.j; const a = p.ann[ASEL]; snap(); mv = { a, st: pt, rz: e.target.classList.contains('rz'), o: JSON.parse(JSON.stringify(a)) }; ov.setPointerCapture(e.pointerId); annUI(); sideUI(); return; }
+    if (!ETOOL || ETOOL == 'sel') { ASEL = null; annUI(); sideUI(); return; }
+    const P = toP(pt[0], pt[1]);
+    if (ETOOL == 'text') { snap(); p.ann.push({ t: 'text', x: P[0], y: P[1], r: p.rot, size: +($('#tSize') || { value: 14 }).value || 14, color: ($('#tCol') || { value: '#141a2e' }).value, font: ($('#tFont') || { value: 'helv' }).value, s: 'Ketik teks di panel' }); ASEL = p.ann.length - 1; ETOOL = 'sel'; annUI(); sideUI(); setTimeout(() => { const t = $('#tTxt'); if (t) { t.focus(); t.select(); } }, 50); return; }
+    if ((ETOOL == 'img' || ETOOL == 'sign') && PEND) { snap(); const wpx = Math.min(VP.width * .4, PEND.w), hpx = wpx * PEND.h / PEND.w, B = toP(pt[0], pt[1] + hpx / 2); p.ann.push({ t: 'img', x: toP(pt[0] - wpx / 2, pt[1] + hpx / 2)[0], y: B[1], r: p.rot, w: wpx / k, h: hpx / k, src: PEND.src, sign: ETOOL == 'sign' }); fixImgAnchor(p.ann[p.ann.length - 1], pt[0] - wpx / 2, pt[1] + hpx / 2); ASEL = p.ann.length - 1; ETOOL = 'sel'; annUI(); sideUI(); track('edit', { what: ETOOL }); return; }
+    if (ETOOL == 'img' || ETOOL == 'sign') { toast(ETOOL == 'sign' ? 'Buat tanda tangan dulu di panel kanan' : 'Pilih gambar dulu di panel kanan'); return; }
+    if (ETOOL == 'ink') { DRAW = { pts: [pt], color: ($('#iCol') || { value: '#2457d6' }).value, w: +($('#iW') || { value: 2 }).value }; ov.setPointerCapture(e.pointerId); return; }
+    if (ETOOL == 'hl' || ETOOL == 'red' || ETOOL == 'box') { DRAW = { rect: 1, kind: ETOOL, a: pt, b: pt }; ov.setPointerCapture(e.pointerId); return; }
+    if (ETOOL == 'mlen' || ETOOL == 'marea') { MPTS.push(P); if (ETOOL == 'mlen' && MPTS.length == 2) finishMeas(); else { annUI(); sideUI(); } }
+  };
+  ov.onpointermove = (e) => {
+    const pt = evPt(e);
+    if (mv) { const a = mv.a, o = mv.o, dx = pt[0] - mv.st[0], dy = pt[1] - mv.st[1], k = VP.scale;
+      if (mv.rz && a.t == 'img') { const nw = Math.max(10, o.w * k + dx), ratio = o.h / o.w; a.w = nw / k; a.h = a.w * ratio; }
+      else if (a.t == 'text' || a.t == 'img') { const v = toV(o.x, o.y), q = toP(v[0] + dx, v[1] + dy); a.x = q[0]; a.y = q[1]; }
+      else if (a.t == 'hl' || a.t == 'box') { const v0 = toV(o.x0, o.y0), v1 = toV(o.x1, o.y1), q0 = toP(v0[0] + dx, v0[1] + dy), q1 = toP(v1[0] + dx, v1[1] + dy); a.x0 = q0[0]; a.y0 = q0[1]; a.x1 = q1[0]; a.y1 = q1[1]; }
+      else if (a.t == 'ink' || a.t == 'meas') { a.pts = o.pts.map((q) => { const v = toV(q[0], q[1]); return toP(v[0] + dx, v[1] + dy); }); }
+      annUI(); return; }
+    if (DRAW && DRAW.pts) { DRAW.pts.push(pt); annUI(); } else if (DRAW && DRAW.rect) { DRAW.b = pt; annUI(); }
+  };
+  ov.onpointerup = () => {
+    const p = PAGES[CUR];
+    if (mv) { mv = null; sideUI(); return; }
+    if (DRAW && DRAW.pts) { if (DRAW.pts.length > 1) { snap(); p.ann.push({ t: 'ink', pts: DRAW.pts.map((q) => toP(q[0], q[1])), color: DRAW.color, w: DRAW.w }); } DRAW = null; annUI(); return; }
+    if (DRAW && DRAW.rect) { const a = toP(DRAW.a[0], DRAW.a[1]), b = toP(DRAW.b[0], DRAW.b[1]); if (Math.abs(DRAW.a[0] - DRAW.b[0]) > 4 && Math.abs(DRAW.a[1] - DRAW.b[1]) > 4) { snap(); const r = { x0: a[0], y0: a[1], x1: b[0], y1: b[1] }; if (DRAW.kind == 'red') p.red.push(r); else p.ann.push(Object.assign({ t: DRAW.kind, fill: '#ffffff' }, r)); } DRAW = null; annUI(); sideUI(); }
+  };
+  ov.ondblclick = () => { if (ETOOL == 'marea' && MPTS.length >= 3) finishMeas(); };
+}
+function fixImgAnchor(a, left, bottom) { const q = toP(left, bottom); a.x = q[0]; a.y = q[1]; }
+// ---------- ukur jarak & luas ----------
+const ptLen = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function fmtLen(pt) { const mm = pt * 25.4 / 72 * MEAS.scale; return mm >= 1000 ? (mm / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' m' : mm >= 10 ? (mm / 10).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' cm' : mm.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' mm'; }
+function fmtArea(pt2) { const mm2 = pt2 * Math.pow(25.4 / 72 * MEAS.scale, 2); return mm2 >= 1e6 ? (mm2 / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' m²' : (mm2 / 100).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' cm²'; }
+function finishMeas() {
+  const p = PAGES[CUR]; if (MPTS.length < 2) return; snap();
+  if (ETOOL == 'mlen') p.ann.push({ t: 'meas', kind: 'len', pts: MPTS.slice(), label: fmtLen(ptLen(MPTS[0], MPTS[1])), r: p.rot });
+  else { let a = 0, per = 0; for (let i = 0; i < MPTS.length; i++) { const q = MPTS[i], w = MPTS[(i + 1) % MPTS.length]; a += q[0] * w[1] - w[0] * q[1]; per += ptLen(q, w); } p.ann.push({ t: 'meas', kind: 'area', pts: MPTS.slice(), label: `${fmtArea(Math.abs(a) / 2)} · keliling ${fmtLen(per)}`, r: p.rot }); }
+  MPTS = []; annUI(); sideUI(); track('ukur');
+}
+// ---------- panel kanan ----------
+function sideUI() {
+  const S = $('#side'), p = PAGES[CUR], head = (t, d) => `<div class="grab" onclick="this.parentElement.classList.toggle('open')"><span>${t} <small style="font-weight:600;color:var(--mu)">· ketuk untuk buka/tutup</small></span><i></i></div><h3>${t}</h3><p class="d">${d}</p>`;
+  const tbtn = (id, ic, lb) => `<button class="${ETOOL == id ? 'a' : ''}" data-et="${id}"><span>${ic}</span>${lb}</button>`;
+  let h = '';
+  if (!PAGES.length && TOOL != 'batch') { S.innerHTML = head('Mulai', 'Buka file PDF untuk mulai mengedit.') + `<button class="tb p" onclick="document.getElementById('fileIn').click()">📂 Buka PDF</button>`; return; }
+  if (TOOL == 'page') h = head('Atur halaman', 'Klik untuk memilih, klik 2× untuk membuka. Seret untuk mengurutkan.') + `<div class="row"><button class="tb" onclick="document.getElementById('addBtn').click()">＋ Gabung PDF lain</button></div>
+    <h4>Pisah / ambil halaman</h4><div class="row"><button class="tb" data-x="selonly" ${SEL.size ? '' : 'disabled'}>Simpan ${SEL.size || ''} halaman terpilih</button><button class="tb" data-x="each">Pisah per halaman (ZIP)</button></div><label>Pisah tiap N halaman<input type="number" id="splitN" min="1" value="2"></label><div class="row"><button class="tb" data-x="everyN">Pisah → ZIP</button></div>
+    <h4>Ukuran & margin halaman</h4><label>Ubah ukuran semua halaman<select id="rsTo"><option value="none">Tetap seperti asli</option><option value="a4">A4</option><option value="f4">F4 / Folio</option><option value="letter">Letter</option><option value="legal">Legal</option><option value="a5">A5</option></select></label><label>Potong margin (mm)<input type="number" id="cropM" min="0" max="60" value="${OPT.crop}"></label>`;
+  else if (TOOL == 'edit') { h = head('Edit isi halaman', 'Pilih alat lalu sentuh halaman. Gunakan "Tutup putih" untuk menutup tulisan lama lalu tambahkan teks baru di atasnya.') + `<div class="tools2">${tbtn('sel', '👆', 'Pilih/geser')}${tbtn('text', '🔤', 'Teks')}${tbtn('img', '🖼️', 'Gambar')}${tbtn('ink', '🖊️', 'Coretan')}${tbtn('hl', '🖍️', 'Stabilo')}${tbtn('box', '⬜', 'Tutup putih')}</div>` + annProps(p) + (ETOOL == 'img' ? `<div class="row"><button class="tb" onclick="document.getElementById('imgIn').click()">📁 Pilih gambar</button></div>${PEND && !PEND.sign ? '<p class="note">Sentuh halaman untuk menempel gambar.</p>' : ''}` : '') + (ETOOL == 'ink' ? `<div class="g2"><label>Warna<input type="color" id="iCol" value="#2457d6"></label><label>Tebal<input type="number" id="iW" min="1" max="12" value="2"></label></div>` : ''); }
+  else if (TOOL == 'sign') h = head('Tanda tangan', 'Buat tanda tangan, lalu sentuh halaman untuk menempelkannya. Bisa digeser & diperbesar.') + `<div class="tools2">${tbtn('sign', '✍️', 'Tempel')}${tbtn('sel', '👆', 'Geser')}${tbtn('text', '📅', 'Tanggal/nama')}</div><h4>Gambar tanda tangan</h4><canvas class="sigpad" id="sig"></canvas><div class="row"><button class="tb" id="sigClr">Hapus</button><button class="tb p" id="sigUse">Pakai tanda tangan ini</button></div><h4>Atau ketik nama</h4><input type="text" id="sigTxt" placeholder="Nama lengkap"><div class="row"><button class="tb" id="sigType">Jadikan tanda tangan</button><button class="tb" onclick="document.getElementById('imgIn').click()">📁 Unggah foto TTD</button></div>${annProps(p)}<p class="note warn">Ini tanda tangan elektronik biasa (gambar). Tanda tangan digital tersertifikasi (PAdES) memerlukan sertifikat dari Penyelenggara Sertifikasi Elektronik resmi.</p>`;
+  else if (TOOL == 'form') h = head('Isi formulir', 'Kolom isian di PDF dikenali otomatis. Isi lalu simpan.') + `<div id="formBox"><p class="note">Membaca kolom formulir…</p></div><label class="ck"><input type="checkbox" id="flat" ${OPT.flat ? 'checked' : ''}> Kunci isian (flatten) agar tidak bisa diubah</label>`;
+  else if (TOOL == 'measure') h = head('Ukur jarak & luas', 'Untuk gambar teknik/denah. Atur skala dulu sesuai gambar.') + `<label>Skala gambar<select id="mScale"><option value="1">1 : 1 (ukuran asli)</option><option value="50">1 : 50</option><option value="100">1 : 100</option><option value="200">1 : 200</option><option value="500">1 : 500</option><option value="1000">1 : 1000</option></select></label><div class="row"><button class="tb" data-x="calib">📐 Kalibrasi dari ukuran diketahui</button></div><div class="tools2" style="margin-top:8px">${tbtn('mlen', '📏', 'Jarak')}${tbtn('marea', '⬠', 'Luas')}${tbtn('sel', '👆', 'Pilih')}</div>${ETOOL == 'marea' ? `<p class="note">Sentuh titik-titik sudut, lalu tekan Selesai (atau klik 2×).</p><div class="row"><button class="tb p" data-x="measdone" ${MPTS.length >= 3 ? '' : 'disabled'}>Selesai (${MPTS.length} titik)</button><button class="tb" data-x="measclr">Batal</button></div>` : ''}<div class="list">${p.ann.filter((a) => a.t == 'meas').map((a) => `<div class="li">${a.kind == 'len' ? '📏' : '⬠'} <b>${esc(a.label)}</b></div>`).join('')}</div><p class="note">Hasil ukur ikut tercetak di PDF saat disimpan. Hapus dengan alat Pilih lalu ✕.</p>`;
+  else if (TOOL == 'stamp') h = head('Nomor, header & watermark', 'Diterapkan ke semua halaman saat disimpan.') + `<label class="ck"><input type="checkbox" id="numOn" ${OPT.num.on ? 'checked' : ''}> Nomor halaman</label><div class="g2"><label>Format<input type="text" id="numFmt" value="${esc(OPT.num.fmt)}"></label><label>Posisi<select id="numPos">${posOpts(OPT.num.pos)}</select></label></div><label>Mulai dari<input type="number" id="numStart" value="${OPT.num.start}"></label>
+    <label class="ck" style="margin-top:14px"><input type="checkbox" id="batOn" ${OPT.bates.on ? 'checked' : ''}> Nomor Bates (hukum/audit)</label><div class="g2"><label>Awalan<input type="text" id="batPre" value="${esc(OPT.bates.pre)}"></label><label>Mulai<input type="number" id="batStart" value="${OPT.bates.start}"></label></div><div class="g2"><label>Digit<input type="number" id="batDig" min="1" max="10" value="${OPT.bates.digits}"></label><label>Posisi<select id="batPos">${posOpts(OPT.bates.pos)}</select></label></div>
+    <label class="ck" style="margin-top:14px"><input type="checkbox" id="hfOn" ${OPT.hf.on ? 'checked' : ''}> Header & footer</label><label>Header<input type="text" id="hfH" value="${esc(OPT.hf.h)}" placeholder="mis. PT Contoh — Rahasia"></label><label>Footer<input type="text" id="hfF" value="${esc(OPT.hf.f)}" placeholder="mis. {tanggal}"></label>
+    <label class="ck" style="margin-top:14px"><input type="checkbox" id="wmOn" ${OPT.wm.on ? 'checked' : ''}> Watermark</label><label>Teks watermark<input type="text" id="wmT" value="${esc(OPT.wm.text)}"></label><div class="g2"><label>Transparansi<input type="number" id="wmOp" min="5" max="80" value="${Math.round(OPT.wm.op * 100)}"></label><label>Warna<input type="color" id="wmC" value="${OPT.wm.color}"></label></div><p class="note">Kode: {n} nomor, {t} total halaman, {tanggal} tanggal hari ini, {file} nama file.</p>`;
+  else if (TOOL == 'secure') h = head('Keamanan & privasi', 'Sensor di JPDF benar-benar menghapus isi di bawah kotak hitam — tidak bisa disalin atau dibuka lagi.') + `<div class="row"><button class="tb ${SECV == 'edit' ? 'p' : ''}" data-x="secedit">Mode sensor</button><button class="tb ${SECV == 'grid' ? 'p' : ''}" data-x="secgrid">Lihat semua halaman</button></div><div class="tools2" style="margin-top:8px">${tbtn('red', '⬛', 'Sensor area')}${tbtn('sel', '👆', 'Pilih')}</div>
+    <h4>Deteksi data pribadi otomatis</h4><div class="row"><button class="tb" data-x="pii">🔎 Pindai NIK, NPWP, HP, email, kartu, rekening</button></div><div id="piiBox" class="list"></div>
+    <h4>Kunci PDF</h4><label class="ck"><input type="checkbox" id="encOn" ${OPT.enc.on ? 'checked' : ''}> Kunci dengan kata sandi (AES)</label><label>Kata sandi membuka<input type="password" id="encU" value="${esc(OPT.enc.user)}" autocomplete="new-password"></label><label>Kata sandi pemilik (opsional)<input type="password" id="encO" value="${esc(OPT.enc.owner)}" autocomplete="new-password"></label><label class="ck"><input type="checkbox" id="pPrint" ${OPT.enc.print ? 'checked' : ''}> Izinkan cetak</label><label class="ck"><input type="checkbox" id="pCopy" ${OPT.enc.copy ? 'checked' : ''}> Izinkan salin teks</label><label class="ck"><input type="checkbox" id="pMod" ${OPT.enc.modify ? 'checked' : ''}> Izinkan ubah</label>
+    <h4>Metadata</h4><label class="ck"><input type="checkbox" id="metaClean" ${OPT.meta.clean ? 'checked' : ''}> Hapus jejak penulis, aplikasi & metadata tersembunyi</label><label>Judul dokumen (opsional)<input type="text" id="metaTitle" value="${esc(OPT.meta.title)}"></label><p class="note warn">Halaman yang disensor disimpan ulang sebagai gambar agar isinya benar-benar hilang. Teks di halaman itu tidak bisa diblok lagi.</p>`;
+  else if (TOOL == 'ai') h = head('Asisten AI dokumen', 'Tanya isi dokumen — jawaban disertai nomor halaman & kalimat rujukan yang disorot.') + `<textarea id="aiQ" placeholder="mis. Kapan jatuh tempo pembayaran dan berapa dendanya?"></textarea><div class="row"><button class="tb p" data-x="ask">Tanya</button><button class="tb" data-x="sum">Ringkas</button><button class="tb" data-x="audit">Audit klausul</button></div><h4>Terjemahkan</h4><div class="g2"><select id="trLang"><option>Inggris</option><option>Indonesia</option><option>Arab</option><option>Mandarin</option><option>Jepang</option><option>Korea</option><option>Melayu</option></select><button class="tb" data-x="tr">Terjemahkan</button></div><div id="aiOut"></div><p class="note">Saat memakai AI, teks dokumen dikirim ke Google Gemini untuk diproses & tidak disimpan oleh HomeTech. Jangan gunakan untuk dokumen yang tidak boleh keluar dari perusahaan.</p>`;
+  else if (TOOL == 'compare') h = head('Bandingkan dua versi', 'Pilih versi kedua — perbedaan kata & angka disorot per halaman.') + `<p class="note">Versi 1: <b>${esc(SRC[0] ? SRC[0].name : '-')}</b></p><div class="row"><button class="tb p" onclick="document.getElementById('cmpIn').click()">📂 Pilih versi kedua</button></div>${CMP ? `<div class="list"><div class="li">🟢 <span>${CMP.add} kata ditambahkan</span></div><div class="li">🔴 <span>${CMP.del} kata dihapus</span></div><div class="li">🔢 <span>${CMP.num} angka berubah</span></div><div class="li">📄 <span>${CMP.chg} dari ${CMP.n} halaman berbeda</span></div></div><div class="row"><button class="tb" data-x="cmpclose">Tutup perbandingan</button></div>` : ''}`;
+  else if (TOOL == 'batch') h = head('Faktur & nota → Excel', 'Tentukan kolom, lalu masukkan banyak PDF/foto faktur sekaligus. AI mengambil datanya jadi 1 tabel.') + `<label>Kolom (pisahkan koma)<textarea id="bCols">${esc(LS.g('jp_cols', 'No. Faktur, Tanggal, Nama Vendor, NPWP Vendor, DPP, PPN, Total'))}</textarea></label><div class="row"><button class="tb p" onclick="document.getElementById('batchIn').click()">📂 Pilih file (maks. 100)</button></div><div class="row"><button class="tb" data-x="bxlsx" ${BATCH.rows.length ? '' : 'disabled'}>⬇️ Unduh Excel</button></div><p class="note">Foto & PDF scan dibaca dengan OCR di perangkat, lalu teksnya dikirim ke AI untuk dipetakan ke kolom. Setiap nilai diberi skor keyakinan — periksa yang kuning/merah.</p>`;
+  S.innerHTML = h; bindSide();
+}
+const posOpts = (v) => [['tl', 'Kiri atas'], ['tc', 'Tengah atas'], ['tr', 'Kanan atas'], ['bl', 'Kiri bawah'], ['bc', 'Tengah bawah'], ['br', 'Kanan bawah']].map((x) => `<option value="${x[0]}" ${v == x[0] ? 'selected' : ''}>${x[1]}</option>`).join('');
+function annProps(p) {
+  if (!p || ASEL == null || !p.ann[ASEL]) return ''; const a = p.ann[ASEL];
+  if (a.t == 'text') return `<h4>Teks terpilih</h4><textarea id="tTxt">${esc(a.s)}</textarea><div class="g2"><label>Ukuran<input type="number" id="tSize" min="5" max="120" value="${a.size}"></label><label>Warna<input type="color" id="tCol" value="${a.color}"></label></div><label>Huruf<select id="tFont"><option value="helv" ${a.font != 'hand' ? 'selected' : ''}>Standar</option><option value="hand" ${a.font == 'hand' ? 'selected' : ''}>Tulisan tangan</option></select></label>`;
+  return `<p class="note">Objek terpilih — seret untuk memindah${a.t == 'img' ? ', tarik kotak biru untuk ubah ukuran' : ''}, ✕ untuk hapus.</p>`;
+}
+function bindSide() {
+  $$('[data-et]').forEach((b) => (b.onclick = () => { ETOOL = b.dataset.et; if (ETOOL != 'marea') MPTS = []; if (ETOOL == 'sign' && !PEND) toast('Buat tanda tangan di bawah dulu'); sideUI(); annUI(); }));
+  const on = (id, ev, f) => { const e = document.getElementById(id); if (e) e.addEventListener(ev, f); };
+  const curA = () => PAGES[CUR] && PAGES[CUR].ann[ASEL];
+  on('tTxt', 'input', (e) => { const a = curA(); if (a) { a.s = e.target.value; annUI(); } });
+  on('tSize', 'input', (e) => { const a = curA(); if (a) { a.size = +e.target.value || 12; annUI(); } });
+  on('tCol', 'input', (e) => { const a = curA(); if (a) { a.color = e.target.value; annUI(); } });
+  on('tFont', 'change', (e) => { const a = curA(); if (a) { a.font = e.target.value; annUI(); } });
+  on('rsTo', 'change', (e) => (OPT.rs.to = e.target.value)); if ($('#rsTo')) $('#rsTo').value = OPT.rs.to; on('cropM', 'input', (e) => (OPT.crop = +e.target.value || 0));
+  on('mScale', 'change', (e) => (MEAS.scale = +e.target.value)); if ($('#mScale')) $('#mScale').value = [1, 50, 100, 200, 500, 1000].includes(MEAS.scale) ? MEAS.scale : 1;
+  on('flat', 'change', (e) => (OPT.flat = e.target.checked));
+  const bindO = (id, path, conv) => on(id, id.match(/On$|Clean$|^p[A-Z]/) ? 'change' : 'input', (e) => { const [a, b] = path; OPT[a][b] = conv ? conv(e.target) : (e.target.type == 'checkbox' ? e.target.checked : e.target.value); });
+  bindO('numOn', ['num', 'on']); bindO('numFmt', ['num', 'fmt']); bindO('numPos', ['num', 'pos']); on('numPos', 'change', (e) => (OPT.num.pos = e.target.value)); bindO('numStart', ['num', 'start'], (t) => +t.value || 1);
+  bindO('batOn', ['bates', 'on']); bindO('batPre', ['bates', 'pre']); bindO('batStart', ['bates', 'start'], (t) => +t.value || 1); bindO('batDig', ['bates', 'digits'], (t) => Math.max(1, Math.min(10, +t.value || 6))); on('batPos', 'change', (e) => (OPT.bates.pos = e.target.value));
+  bindO('hfOn', ['hf', 'on']); bindO('hfH', ['hf', 'h']); bindO('hfF', ['hf', 'f']);
+  bindO('wmOn', ['wm', 'on']); bindO('wmT', ['wm', 'text']); bindO('wmOp', ['wm', 'op'], (t) => Math.max(.05, Math.min(.8, (+t.value || 15) / 100))); bindO('wmC', ['wm', 'color']);
+  bindO('encOn', ['enc', 'on']); bindO('encU', ['enc', 'user']); bindO('encO', ['enc', 'owner']); bindO('pPrint', ['enc', 'print']); bindO('pCopy', ['enc', 'copy']); bindO('pMod', ['enc', 'modify']);
+  bindO('metaClean', ['meta', 'clean']); bindO('metaTitle', ['meta', 'title']);
+  if (TOOL == 'sign') sigPad();
+  if (TOOL == 'form') formUI();
+  $$('[data-x]').forEach((b) => (b.onclick = () => ACT[b.dataset.x] && ACT[b.dataset.x](b)));
+}
+// ---------- tanda tangan ----------
+function sigPad() {
+  const c = $('#sig'); if (!c) return; const r = c.getBoundingClientRect(), dpr = 2; c.width = r.width * dpr; c.height = r.height * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#0b2a8a'; let d = false, used = false;
+  c.onpointerdown = (e) => { d = true; used = true; c.setPointerCapture(e.pointerId); g.beginPath(); g.moveTo(e.offsetX, e.offsetY); }; c.onpointermove = (e) => { if (!d) return; g.lineTo(e.offsetX, e.offsetY); g.stroke(); }; c.onpointerup = () => (d = false);
+  $('#sigClr').onclick = () => { g.clearRect(0, 0, c.width, c.height); used = false; };
+  $('#sigUse').onclick = () => { if (!used) return toast('Gambar tanda tangan dulu'); PEND = trimCanvas(c); PEND.sign = 1; ETOOL = 'sign'; toast('Sentuh halaman untuk menempel tanda tangan'); sideUI(); };
+  $('#sigType').onclick = async () => { const t = ($('#sigTxt').value || '').trim(); if (!t) return toast('Ketik nama dulu'); await document.fonts.load('600 60px Caveat'); const cv = document.createElement('canvas'); cv.width = 900; cv.height = 200; const x = cv.getContext('2d'); x.font = '600 110px Caveat, cursive'; x.fillStyle = '#0b2a8a'; x.textBaseline = 'middle'; x.fillText(t, 20, 105); PEND = trimCanvas(cv); PEND.sign = 1; ETOOL = 'sign'; toast('Sentuh halaman untuk menempel tanda tangan'); sideUI(); };
+}
+function trimCanvas(c) { const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0; for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (d[(y * c.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; } if (x1 <= x0) return null; const o = document.createElement('canvas'); o.width = x1 - x0 + 8; o.height = y1 - y0 + 8; o.getContext('2d').drawImage(c, x0 - 4, y0 - 4, o.width, o.height, 0, 0, o.width, o.height); return { src: o.toDataURL('image/png'), w: o.width, h: o.height }; }
+$('#imgIn').onchange = () => { const f = $('#imgIn').files[0]; $('#imgIn').value = ''; if (!f) return; const im = new Image(), u = URL.createObjectURL(f); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const png = /png|webp/.test(f.type); PEND = { src: c.toDataURL(png ? 'image/png' : 'image/jpeg', .9), w: c.width, h: c.height, sign: TOOL == 'sign' }; ETOOL = TOOL == 'sign' ? 'sign' : 'img'; URL.revokeObjectURL(u); toast('Sentuh halaman untuk menempel'); sideUI(); }; im.src = u; };
+// ---------- formulir ----------
+const PLDOC = {};
+async function plDoc(si) { const L = await lib('pdflib'); if (!PLDOC[si]) { try { PLDOC[si] = await L.PDFDocument.load(SRC[si].bytes, SRC[si].pw ? { password: SRC[si].pw, ignoreEncryption: false } : { ignoreEncryption: true, updateMetadata: false }); } catch (e) { PLDOC[si] = await L.PDFDocument.load(SRC[si].bytes, { ignoreEncryption: true, updateMetadata: false }); } } return PLDOC[si]; }
+async function formUI() {
+  const box = $('#formBox'); if (!box) return; let h = '', n = 0;
+  for (let si = 0; si < SRC.length; si++) { let fields = []; try { fields = (await plDoc(si)).getForm().getFields(); } catch (e) { } if (!fields.length) continue; const L = window.PDFLib; FORMV[si] = FORMV[si] || {};
+    h += `<h4>${esc(SRC[si].name)}</h4>` + fields.map((f) => { const nm = f.getName(), id = `ff_${si}_${n++}`, v = FORMV[si][nm]; const lab = `<label for="${id}">${esc(nm)}</label>`;
+      if (f instanceof L.PDFCheckBox) return `<label class="ck"><input type="checkbox" id="${id}" data-si="${si}" data-f="${esc(nm)}" ${v != null ? (v ? 'checked' : '') : (f.isChecked() ? 'checked' : '')}> ${esc(nm)}</label>`;
+      if (f instanceof L.PDFDropdown || f instanceof L.PDFOptionList) { const o = f.getOptions(), cur = v != null ? v : (f.getSelected()[0] || ''); return lab + `<select id="${id}" data-si="${si}" data-f="${esc(nm)}">${['', ...o].map((x) => `<option ${x == cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`; }
+      if (f instanceof L.PDFRadioGroup) { const o = f.getOptions(), cur = v != null ? v : (f.getSelected() || ''); return lab + `<select id="${id}" data-si="${si}" data-f="${esc(nm)}">${['', ...o].map((x) => `<option ${x == cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`; }
+      if (f instanceof L.PDFTextField) { let cur = v; if (cur == null) { try { cur = f.getText() || ''; } catch (e) { cur = ''; } } return lab + `<input type="text" id="${id}" data-si="${si}" data-f="${esc(nm)}" value="${esc(cur)}">`; }
+      return `<p class="note">${esc(nm)} (${esc(f.constructor.name.replace('PDF', ''))}) — tidak bisa diisi di sini</p>`; }).join('');
+  }
+  box.innerHTML = h || '<p class="note">Dokumen ini tidak punya kolom formulir. Gunakan menu <b>Edit → Teks</b> untuk mengetik di atas halaman.</p>';
+  $$('#formBox [data-f]').forEach((el) => el.addEventListener(el.type == 'checkbox' || el.tagName == 'SELECT' ? 'change' : 'input', () => { FORMV[el.dataset.si][el.dataset.f] = el.type == 'checkbox' ? el.checked : el.value; }));
+}
+// ---------- aksi panel ----------
+const ACT = {
+  selonly: () => save({ only: new Set(SEL) }), each: () => save({ split: 1 }), everyN: () => save({ split: Math.max(1, +($('#splitN').value) || 2) }),
+  calib: () => { const p = PAGES[CUR]; const m = p && p.ann.filter((a) => a.t == 'meas' && a.kind == 'len').pop(); if (!m) return toast('Ukur dulu satu garis yang panjang sebenarnya Anda ketahui (alat Jarak)'); const real = prompt('Panjang sebenarnya garis terakhir (dalam meter), mis. 3.5:'); const v = parseFloat(String(real || '').replace(',', '.')); if (!v) return; const pt = ptLen(m.pts[0], m.pts[1]); MEAS.scale = (v * 1000) / (pt * 25.4 / 72); p.ann.forEach((a) => { if (a.t == 'meas') a.label = a.kind == 'len' ? fmtLen(ptLen(a.pts[0], a.pts[1])) : a.label; }); toast('Skala diatur 1 : ' + Math.round(MEAS.scale)); render(); },
+  measdone: () => finishMeas(), measclr: () => { MPTS = []; annUI(); sideUI(); },
+  secedit: () => { SECV = 'edit'; ETOOL = 'red'; render(); }, secgrid: () => { SECV = 'grid'; render(); },
+  pii: () => scanPII(), piiapply: () => applyPII(),
+  ask: () => aiAsk('qa'), sum: () => aiAsk('sum'), audit: () => aiAsk('audit'), tr: () => aiTranslate(),
+  cmpclose: () => { CMP = null; render(); }, bxlsx: () => batchXlsx()
+};
+// ---------- teks per halaman (untuk PII, AI, bandingkan) ----------
+const TXT = {};
+async function pageText(p) { const key = p.s + ':' + p.i; if (TXT[key]) return TXT[key]; if (p.s < 0) return (TXT[key] = { items: [], str: '' }); const pg = await SRC[p.s].pj.getPage(p.i + 1), tc = await pg.getTextContent(); const items = tc.items.filter((it) => it.str).map((it) => ({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width, h: Math.hypot(it.transform[2], it.transform[3]) || 10 })); return (TXT[key] = { items, str: items.map((i) => i.s).join(' ').replace(/\s+/g, ' ') }); }
+// ---------- deteksi data pribadi ----------
+let PII = [];
+const luhn = (s) => { let t = 0, a = false; for (let i = s.length - 1; i >= 0; i--) { let d = +s[i]; if (a) { d *= 2; if (d > 9) d -= 9; } t += d; a = !a; } return t % 10 == 0; };
+const PIIRX = [['NIK', /\b\d{16}\b/g, (m) => /^(1[1-9]|[2-9]\d)\d{4}([0-6]\d|7[01])/.test(m)], ['NPWP', /\b\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}\b|\b\d{15}\b/g], ['No. HP', /(?:\+62|\b62|\b0)8\d{1,2}[\s-]?\d{3,4}[\s-]?\d{3,5}\b/g], ['Email', /[\w.+-]+@[\w-]+\.[\w.-]+/g], ['Kartu', /\b(?:\d[ -]?){13,19}\b/g, (m) => luhn(m.replace(/\D/g, '')) && m.replace(/\D/g, '').length >= 13], ['Rekening', /\b(?:rek(?:ening)?\.?|no\.?\s*rek)\s*[:.]?\s*\d[\d .-]{7,20}/gi]];
+// posisi potongan teks dalam satu baris, diukur dengan lebar huruf sebenarnya (bukan rata-rata)
+const MCV = document.createElement('canvas').getContext('2d');
+function subSpan(it, a, n) { MCV.font = '100px Helvetica, Arial, sans-serif'; const W = MCV.measureText(it.s).width || 1, k = it.w / W; return [it.x + MCV.measureText(it.s.slice(0, a)).width * k, it.x + MCV.measureText(it.s.slice(0, a + n)).width * k]; }
+async function scanPII() {
+  prog('Memindai data pribadi…'); PII = []; const ov = []; 
+  for (let k = 0; k < PAGES.length; k++) { const p = PAGES[k], T = await pageText(p);
+    for (const it of T.items) for (const [lab, rx, ok] of PIIRX) { rx.lastIndex = 0; let m; while ((m = rx.exec(it.s))) { if (ok && !ok(m[0])) continue; const [x0, x1] = subSpan(it, m.index, m[0].length); if (ov.some((o) => o.k == k && Math.abs(o.x0 - x0) < 2 && Math.abs(o.y - it.y) < 2)) continue; const r = { k, lab, s: m[0], x0: x0 - it.h * .35, y0: it.y - it.h * .25, x1: x1 + it.h * .35, y1: it.y + it.h * .95, on: true }; PII.push(r); ov.push({ k, x0, y: it.y }); } } }
+  prog(); const box = $('#piiBox'); if (!box) return;
+  const scanNo = PAGES.filter((p) => { const T = TXT[p.s + ':' + p.i]; return T && !T.items.length; }).length;
+  box.innerHTML = (PII.length ? PII.map((r, j) => `<label class="li"><input type="checkbox" data-pii="${j}" checked> <span><b>${esc(r.lab)}</b> · hal ${r.k + 1}<br><small>${esc(r.s.replace(/.(?=.{4})/g, '•'))}</small></span></label>`).join('') + `<div class="row"><button class="tb p" data-x="piiapply">⬛ Sensor ${PII.length} data terpilih</button></div>` : '<p class="note">Tidak ditemukan NIK, NPWP, nomor HP, email, kartu atau rekening.</p>') + (scanNo ? `<p class="note warn">${scanNo} halaman berupa gambar scan — tidak bisa dipindai otomatis. Sensor manual dengan alat "Sensor area".</p>` : '') + '<p class="note">Tanda tangan & foto tidak dideteksi otomatis — sensor manual bila perlu.</p>';
+  $$('[data-pii]').forEach((c) => (c.onchange = () => (PII[+c.dataset.pii].on = c.checked))); $$('#piiBox [data-x]').forEach((b) => (b.onclick = () => ACT[b.dataset.x]())); track('pii', { n: PII.length });
+}
+function applyPII() { snap(); let n = 0; PII.filter((r) => r.on).forEach((r) => { PAGES[r.k].red.push({ x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }); n++; }); PII = []; toast(`${n} data ditandai untuk disensor — tersimpan permanen saat Simpan PDF`); render(); }
+// ---------- simpan / ekspor ----------
+const SIZES = { a4: [595.28, 841.89], f4: [609.45, 935.43], letter: [612, 792], legal: [612, 1008], a5: [419.53, 595.28] };
+const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return window.PDFLib.rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
+const dataBytes = (u) => Uint8Array.from(atob(u.split(',')[1]), (c) => c.charCodeAt(0));
+function fillTpl(s, n, t, fname) { const d = new Date(); return String(s || '').replace(/\{n\}/g, n).replace(/\{t\}/g, t).replace(/\{tanggal\}/g, d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })).replace(/\{file\}/g, fname); }
+// koordinat "tampilan" (kiri-bawah halaman sesudah diputar) → koordinat PDF
+function disp2user(box, r, dx, dy) { const { x: bx, y: by, width: W, height: H } = box; r = ((r % 360) + 360) % 360; return r == 90 ? [bx + W - dy, by + dx] : r == 180 ? [bx + W - dx, by + H - dy] : r == 270 ? [bx + dy, by + H - dx] : [bx + dx, by + dy]; }
+let FONTS = null;
+async function fonts(doc, need) { const L = window.PDFLib; const f = { helv: await doc.embedFont(L.StandardFonts.Helvetica), bold: await doc.embedFont(L.StandardFonts.HelveticaBold) }; if (need.uni || need.hand) { const fk = await lib('fontkit'); doc.registerFontkit(fk); const get = async (u) => new Uint8Array(await (await fetch(u)).arrayBuffer()); try { if (need.uni) f.uni = await doc.embedFont(await get('https://cdn.jsdelivr.net/gh/googlefonts/noto-fonts@main/hinted/ttf/NotoSans/NotoSans-Regular.ttf'), { subset: true }); } catch (e) { } try { if (need.hand) f.hand = await doc.embedFont(await get('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/caveat/static/Caveat-SemiBold.ttf'), { subset: true }); } catch (e) { } } return f; }
+const pickFont = (F, s, hand) => (hand && F.hand) || (/[^\u0000-ÿ]/.test(s) && F.uni) || F.helv;
+const safeTxt = (F, f, s) => f === F.helv || f === F.bold ? s.replace(/[^\u0000-ÿ]/g, '?') : s;
+async function drawAnns(out, page, p, F) {
+  const L = window.PDFLib, deg = L.degrees;
+  for (const a of p.ann) {
+    if (a.t == 'text') { const f = pickFont(F, a.s, a.font == 'hand'); a.s.split('\n').forEach((ln, i) => { const dy = i * a.size * 1.2, r = a.r * Math.PI / 180; page.drawText(safeTxt(F, f, ln), { x: a.x + Math.sin(r) * dy, y: a.y - Math.cos(r) * dy, size: a.size, font: f, color: hexRgb(a.color), rotate: deg(a.r) }); }); }
+    else if (a.t == 'img') { const b = dataBytes(a.src), im = /^data:image\/png/.test(a.src) ? await out.embedPng(b) : await out.embedJpg(b); page.drawImage(im, { x: a.x, y: a.y, width: a.w, height: a.h, rotate: deg(a.r) }); }
+    else if (a.t == 'hl' || a.t == 'box') page.drawRectangle({ x: Math.min(a.x0, a.x1), y: Math.min(a.y0, a.y1), width: Math.abs(a.x1 - a.x0), height: Math.abs(a.y1 - a.y0), color: a.t == 'hl' ? L.rgb(1, .84, 0) : hexRgb(a.fill || '#ffffff'), opacity: a.t == 'hl' ? .38 : 1, blendMode: a.t == 'hl' ? L.BlendMode.Multiply : undefined });
+    else if (a.t == 'ink') for (let i = 1; i < a.pts.length; i++) page.drawLine({ start: { x: a.pts[i - 1][0], y: a.pts[i - 1][1] }, end: { x: a.pts[i][0], y: a.pts[i][1] }, thickness: a.w, color: hexRgb(a.color), lineCap: L.LineCapStyle.Round });
+    else if (a.t == 'meas') { const q = a.kind == 'area' ? [...a.pts, a.pts[0]] : a.pts; for (let i = 1; i < q.length; i++) page.drawLine({ start: { x: q[i - 1][0], y: q[i - 1][1] }, end: { x: q[i][0], y: q[i][1] }, thickness: 1.2, color: L.rgb(.14, .34, .84) }); const e = a.pts[a.pts.length - 1]; page.drawText(safeTxt(F, F.bold, a.label), { x: e[0] + 4, y: e[1] + 4, size: 9, font: F.bold, color: L.rgb(.14, .34, .84), rotate: deg(a.r || 0) }); }
+  }
+}
+// halaman yang disensor: digambar ulang jadi gambar (isi di bawah kotak hitam benar-benar hilang)
+async function rasterPage(out, p, F) {
+  const L = window.PDFLib, dpi = 170, k = dpi / 72, vp = await pageVP(p, k), cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  if (p.s >= 0) { const pg = await SRC[p.s].pj.getPage(p.i + 1); await pg.render({ canvasContext: g, viewport: vp }).promise; }
+  const V = (x, y) => vp.convertToViewportPoint(x, y);
+  for (const a of p.ann) { g.save();
+    if (a.t == 'hl' || a.t == 'box') { const A = V(a.x0, a.y0), B = V(a.x1, a.y1); g.fillStyle = a.t == 'hl' ? 'rgba(255,214,0,.38)' : (a.fill || '#fff'); g.fillRect(Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1])); }
+    else if (a.t == 'ink' || a.t == 'meas') { g.strokeStyle = a.t == 'ink' ? a.color : '#2457d6'; g.lineWidth = (a.t == 'ink' ? a.w : 1.2) * k; g.lineCap = 'round'; g.beginPath(); a.pts.forEach((q, i) => { const v = V(q[0], q[1]); i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1]); }); if (a.kind == 'area') g.closePath(); g.stroke(); if (a.t == 'meas') { const e = V(...a.pts[a.pts.length - 1]); g.fillStyle = '#2457d6'; g.font = `bold ${9 * k}px sans-serif`; g.fillText(a.label, e[0] + 4 * k, e[1] - 4 * k); } }
+    else if (a.t == 'text' || a.t == 'img') { const v = V(a.x, a.y), d = ((p.rot - a.r) % 360 + 360) % 360; g.translate(v[0], v[1]); g.rotate(d * Math.PI / 180);
+      if (a.t == 'text') { g.fillStyle = a.color; g.font = `${a.size * k}px ${a.font == 'hand' ? 'Caveat' : 'Helvetica, Arial'}`; a.s.split('\n').forEach((ln, i) => g.fillText(ln, 0, i * a.size * k * 1.2)); }
+      else { const im = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = a.src; }); g.drawImage(im, 0, -a.h * k, a.w * k, a.h * k); } }
+    g.restore(); }
+  g.fillStyle = '#000'; for (const r of p.red) { const A = V(r.x0, r.y0), B = V(r.x1, r.y1); g.fillRect(Math.min(A[0], B[0]) - 1, Math.min(A[1], B[1]) - 1, Math.abs(A[0] - B[0]) + 2, Math.abs(A[1] - B[1]) + 2); }
+  const jpg = await out.embedJpg(dataBytes(cv.toDataURL('image/jpeg', .9))), pw = vp.width / k, ph = vp.height / k, page = out.addPage([pw, ph]); page.drawImage(jpg, { x: 0, y: 0, width: pw, height: ph }); cv.width = cv.height = 0; return page;
+}
+async function buildPdf(list) {
+  const L = await lib('pdflib'), out = await L.PDFDocument.create(), need = { uni: false, hand: false };
+  list.forEach((p) => p.ann.forEach((a) => { if ((a.s && /[^\u0000-ÿ]/.test(a.s)) || (a.label && /[^\u0000-ÿ]/.test(a.label))) need.uni = true; if (a.font == 'hand') need.hand = true; }));
+  [OPT.hf.h, OPT.hf.f, OPT.wm.text, OPT.num.fmt, OPT.bates.pre].forEach((s) => { if (/[^\u0000-ÿ]/.test(s || '')) need.uni = true; });
+  const F = await fonts(out, need);
+  // isi formulir dulu (lalu dikunci) di dokumen sumber
+  for (const si in FORMV) { const d = await plDoc(+si), fm = d.getForm(); for (const [nm, v] of Object.entries(FORMV[si])) { try { const f = fm.getField(nm); if (f instanceof L.PDFCheckBox) v ? f.check() : f.uncheck(); else if (f instanceof L.PDFTextField) f.setText(String(v)); else if (v) f.select(v); } catch (e) { } } try { fm.updateFieldAppearances(F.helv); } catch (e) { } if (OPT.flat) try { fm.flatten(); } catch (e) { } }
+  const total = list.length, fname = (SRC[0] && SRC[0].name || 'dokumen').replace(/\.pdf$/i, '');
+  for (let k = 0; k < list.length; k++) {
+    const p = list[k]; prog(`Menyusun halaman ${k + 1}/${total}…`); let page, raster = p.red.length > 0;
+    if (raster) page = await rasterPage(out, p, F);
+    else if (p.s < 0) { page = out.addPage([p.w, p.h]); page.setRotation(L.degrees(p.rot)); await drawAnns(out, page, p, F); }
+    else { const src = await plDoc(p.s); const [cp] = await out.copyPages(src, [p.i]); page = out.addPage(cp); page.setRotation(L.degrees(p.rot)); await drawAnns(out, page, p, F); }
+    let rot = raster ? 0 : ((page.getRotation().angle % 360) + 360) % 360;
+    if (OPT.rs.to != 'none') { const box = page.getCropBox(), dispW = rot % 180 ? box.height : box.width, dispH = rot % 180 ? box.width : box.height; let [tw, th] = SIZES[OPT.rs.to]; if (dispW > dispH) [tw, th] = [th, tw]; const tu = rot % 180 ? [th, tw] : [tw, th], s = Math.min(tu[0] / box.width, tu[1] / box.height); page.scaleContent(s, s); page.scaleAnnotations && page.scaleAnnotations(s, s); page.translateContent((tu[0] - box.width * s) / 2 - box.x * s, (tu[1] - box.height * s) / 2 - box.y * s); page.setMediaBox(0, 0, tu[0], tu[1]); page.setCropBox(0, 0, tu[0], tu[1]); page.setTrimBox && page.setTrimBox(0, 0, tu[0], tu[1]); page.setBleedBox && page.setBleedBox(0, 0, tu[0], tu[1]); }
+    if (OPT.crop > 0) { const b = page.getCropBox(), m = OPT.crop * 72 / 25.4; if (b.width > m * 3 && b.height > m * 3) page.setCropBox(b.x + m, b.y + m, b.width - 2 * m, b.height - 2 * m); }
+    const box = page.getCropBox(), dW = rot % 180 ? box.height : box.width, dH = rot % 180 ? box.width : box.height, deg = L.degrees(rot);
+    const put = (s, pos, size, font, color, op) => { if (!s) return; s = safeTxt(F, font, s); const tw = font.widthOfTextAtSize(s, size), mg = 22, x = pos[1] == 'l' ? mg : pos[1] == 'r' ? dW - mg - tw : (dW - tw) / 2, y = pos[0] == 't' ? dH - mg - size : mg; const [ux, uy] = disp2user(box, rot, x, y); page.drawText(s, { x: ux, y: uy, size, font, color: color || L.rgb(.2, .2, .2), rotate: deg, opacity: op == null ? 1 : op }); };
+    const n = k + OPT.num.start;
+    if (OPT.num.on) put(fillTpl(OPT.num.fmt, n, total + OPT.num.start - 1, fname), OPT.num.pos, OPT.num.size, F.helv);
+    if (OPT.bates.on) put(OPT.bates.pre + String(k + OPT.bates.start).padStart(OPT.bates.digits, '0'), OPT.bates.pos, 9, F.bold);
+    if (OPT.hf.on) { put(fillTpl(OPT.hf.h, n, total, fname), 'tc', OPT.hf.size, F.helv, L.rgb(.35, .35, .4)); put(fillTpl(OPT.hf.f, n, total, fname), OPT.num.on && OPT.num.pos == 'bc' ? 'bl' : 'bc', OPT.hf.size, F.helv, L.rgb(.35, .35, .4)); }
+    if (OPT.wm.on && OPT.wm.text) { const f = pickFont(F, OPT.wm.text) === F.helv ? F.bold : pickFont(F, OPT.wm.text), s = Math.min(dW, dH) / Math.max(4, OPT.wm.text.length) * 1.25, tw = f.widthOfTextAtSize(safeTxt(F, f, OPT.wm.text), s), a = OPT.wm.rot * Math.PI / 180, cx = dW / 2 - Math.cos(a) * tw / 2 + Math.sin(a) * s * .35, cy = dH / 2 - Math.sin(a) * tw / 2 - Math.cos(a) * s * .35, [ux, uy] = disp2user(box, rot, cx, cy); page.drawText(safeTxt(F, f, OPT.wm.text), { x: ux, y: uy, size: s, font: f, color: hexRgb(OPT.wm.color), opacity: OPT.wm.op, rotate: L.degrees(rot + OPT.wm.rot) }); }
+    await tick();
+  }
+  if (OPT.meta.clean) { out.setTitle(OPT.meta.title || ''); out.setAuthor(''); out.setSubject(''); out.setKeywords([]); out.setCreator('JPDF · HomeTech'); out.setProducer('JPDF'); try { out.catalog.delete(L.PDFName.of('Metadata')); } catch (e) { } } else if (OPT.meta.title) out.setTitle(OPT.meta.title);
+  if (OPT.enc.on) { if (!OPT.enc.user && !OPT.enc.owner) throw new Error('Isi kata sandi untuk mengunci PDF'); out.encrypt({ userPassword: OPT.enc.user, ownerPassword: OPT.enc.owner || OPT.enc.user + '#owner', permissions: { printing: OPT.enc.print ? 'highResolution' : false, copying: OPT.enc.copy, modifying: OPT.enc.modify, annotating: OPT.enc.modify, fillingForms: true, contentAccessibility: true, documentAssembly: OPT.enc.modify } }); }
+  return await out.save({ useObjectStreams: !OPT.enc.on });
+}
+function dl(blob, name) { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6000); }
+async function save(o) {
+  o = o || {}; const t0 = performance.now(); const base = (SRC[0] && SRC[0].name || 'dokumen').replace(/\.pdf$/i, '').replace(/[^\w\- ]+/g, '').slice(0, 40);
+  try {
+    if (o.split) { const Z = await lib('jszip'), z = new Z(), N = o.split; for (let i = 0; i < PAGES.length; i += N) { const b = await buildPdf(PAGES.slice(i, i + N)); z.file(`${base}_${String(i + 1).padStart(3, '0')}${N > 1 ? '-' + Math.min(PAGES.length, i + N) : ''}.pdf`, b); } dl(await z.generateAsync({ type: 'blob' }), base + '_pisah.zip'); }
+    else { const list = o.only ? PAGES.filter((p) => o.only.has(p.id)) : PAGES; if (!list.length) return toast('Tidak ada halaman'); const b = await buildPdf(list); dl(new Blob([b], { type: 'application/pdf' }), base + (o.only ? '_terpilih' : '_JPDF') + '.pdf'); }
+    prog(); toast('✅ PDF tersimpan di folder Unduhan' + (PAGES.some((p) => p.red.length) ? ' — data tersensor sudah dihapus permanen' : '')); track('simpan', { ms: Math.round(performance.now() - t0), red: PAGES.filter((p) => p.red.length).length, enc: OPT.enc.on ? 1 : 0, split: o.split || 0 });
+  } catch (e) { prog(); toast('⚠️ Gagal menyimpan: ' + e.message, 6000); track('gagal', { err: String(e.message).slice(0, 80) }); }
+}
+$('#saveBtn').onclick = () => save();
+// ---------- AI dokumen (jawaban dengan sitasi halaman) ----------
+async function docText(maxChars) { let s = '', cut = false; for (let k = 0; k < PAGES.length; k++) { const T = await pageText(PAGES[k]); const add = `\n[[HAL ${k + 1}]]\n${T.str}`; if (s.length + add.length > maxChars) { s += add.slice(0, Math.max(0, maxChars - s.length)); cut = true; break; } s += add; } return { s, cut }; }
+async function aiCall(body) { const r = await fetch('/api/hs/jpdf/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ dev: DEV }, body)) }); const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'AI sedang sibuk, coba lagi sebentar'); return j; }
+async function aiAsk(task) {
+  const out = $('#aiOut'), q = ($('#aiQ') || {}).value || ''; if (task == 'qa' && !q.trim()) return toast('Tulis pertanyaan dulu');
+  prog('Membaca isi dokumen…'); const { s, cut } = await docText(60000); if (s.replace(/\[\[HAL \d+\]\]/g, '').trim().length < 30) { prog(); return toast('Dokumen tidak punya teks yang bisa dibaca (hasil scan). Ubah dulu dengan JKonv OCR.', 6000); }
+  prog('AI sedang membaca & menjawab…'); try { const j = await aiCall({ task, q, ctx: s }); prog(); CITES = []; const cites = (j.cites || []).filter((c) => c && c.page);
+    out.innerHTML = `<div class="ans">${esc(j.answer || '').replace(/\n/g, '<br>')}${(j.points || []).length ? '<ul style="margin:6px 0 0;padding-left:18px">' + j.points.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}<div style="margin-top:8px">${cites.map((c, i) => `<span class="ct" data-ci="${i}" title="${esc(c.quote || '')}">📄 Hal ${c.page}</span>`).join('')}</div>${cut ? '<p class="note warn">Dokumen sangat panjang — AI membaca ±60.000 karakter pertama.</p>' : ''}</div>`;
+    $$('.ct').forEach((b) => (b.onclick = () => goCite(cites[+b.dataset.ci]))); if (cites[0]) goCite(cites[0], true); track('ai', { what: task });
+  } catch (e) { prog(); out.innerHTML = `<p class="note warn">${esc(e.message)}</p>`; }
+}
+// cari kalimat rujukan di halaman lalu sorot posisinya
+async function goCite(c, quiet) {
+  const k = Math.max(0, Math.min(PAGES.length - 1, (+c.page || 1) - 1)), T = await pageText(PAGES[k]); const norm = (x) => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim(), qw = norm(c.quote).split(' ').filter((w) => w.length > 2).slice(0, 12), rects = [];
+  if (qw.length) { let best = null; for (let i = 0; i < T.items.length; i++) { let txt = '', j = i; while (j < T.items.length && txt.length < c.quote.length * 1.6 + 20) { txt += ' ' + T.items[j].s; j++; } const sc = qw.filter((w) => norm(txt).includes(w)).length; if (!best || sc > best.sc) best = { sc, i, j }; } if (best && best.sc >= Math.min(3, qw.length)) for (let i = best.i; i < best.j; i++) { const it = T.items[i]; if (qw.some((w) => norm(it.s).includes(w))) rects.push({ x0: it.x, y0: it.y - it.h * .25, x1: it.x + it.w, y1: it.y + it.h * .95 }); } }
+  CITES = [{ pg: k, rects }]; CUR = k; if (TOOL != 'ai') TOOL = 'ai'; await editUI(); if (!rects.length && !quiet) toast('Halaman ' + (k + 1) + ' — kalimat persisnya tidak ditemukan, baca bagian terkait');
+}
+// terjemahan per halaman, ditampilkan berdampingan & bisa diunduh sebagai Word
+let TRN = null;
+async function aiTranslate() {
+  const lang = $('#trLang').value, res = []; TRN = null;
+  for (let k = 0; k < PAGES.length; k++) { const T = await pageText(PAGES[k]); if (!T.str.trim()) { res.push({ k, src: '', tr: '(halaman tanpa teks)' }); continue; } prog(`Menerjemahkan halaman ${k + 1}/${PAGES.length} ke ${lang}…`); try { const j = await aiCall({ task: 'tr', lang, ctx: T.str.slice(0, 6000) }); res.push({ k, src: T.str, tr: j.answer || '' }); } catch (e) { prog(); toast(e.message); break; } }
+  prog(); if (!res.length) return; TRN = { lang, res }; trUI(); track('ai', { what: 'tr' });
+}
+function trUI() { $('#work').innerHTML = `<div class="diff"><div class="edbar" style="justify-content:space-between"><span>Terjemahan ${esc(TRN.lang)} · ${TRN.res.length} halaman</span><span><button class="tb" id="trDocx">⬇️ Unduh Word (berdampingan)</button> <button class="tb" id="trClose">Tutup</button></span></div>${TRN.res.map((r) => `<div class="dp" style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div><b>Hal ${r.k + 1} — asli</b><br>${esc(r.src)}</div><div><b>Terjemahan</b><br>${esc(r.tr).replace(/\n/g, '<br>')}</div></div>`).join('')}</div>`; $('#trClose').onclick = () => { TRN = null; render(); }; $('#trDocx').onclick = trDocx; }
+async function trDocx() { const D = await lib('docx'), { Document, Packer, Paragraph, Table, TableRow, TableCell, TextRun, WidthType } = D; const rows = [new TableRow({ children: ['Asli', 'Terjemahan ' + TRN.lang].map((t) => new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: t, bold: true })] })] })) })]; TRN.res.forEach((r) => rows.push(new TableRow({ children: [new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: 'Hal ' + (r.k + 1), bold: true })] }), new Paragraph(r.src)] }), new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: r.tr.split('\n').map((x) => new Paragraph(x)) })] }))); dl(await Packer.toBlob(new Document({ sections: [{ properties: { page: { size: { orientation: 'landscape', width: 16838, height: 11906 } } }, children: [new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows })] }] })), (SRC[0].name.replace(/\.pdf$/i, '')) + '_terjemahan.docx'); }
+// ---------- bandingkan dua versi ----------
+$('#cmpIn').onchange = async () => { const f = $('#cmpIn').files[0]; $('#cmpIn').value = ''; if (!f) return; prog('Membaca versi kedua…'); try { const P = await PJS(), d = await P.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise; const B = []; for (let i = 1; i <= d.numPages; i++) { const tc = await (await d.getPage(i)).getTextContent(); B.push(tc.items.map((x) => x.str).join(' ').replace(/\s+/g, ' ').trim()); } const A = []; for (const p of PAGES) A.push((await pageText(p)).str.trim()); CMP = diffDocs(A, B, f.name); prog(); render(); track('banding', { n: CMP.chg }); } catch (e) { prog(); toast('Gagal membaca versi kedua: ' + e.message); } };
+function diffWords(a, b) { const A = a.split(' ').filter(Boolean), B = b.split(' ').filter(Boolean), n = A.length, m = B.length; if (n * m > 4e6) return [{ t: 'big' }]; const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1)); for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] == B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]); const out = []; let i = 0, j = 0; while (i < n && j < m) { if (A[i] == B[j]) { out.push({ t: '=', w: A[i] }); i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ t: '-', w: A[i] }); i++; } else { out.push({ t: '+', w: B[j] }); j++; } } while (i < n) out.push({ t: '-', w: A[i++] }); while (j < m) out.push({ t: '+', w: B[j++] }); return out; }
+function diffDocs(A, B, nameB) { const n = Math.max(A.length, B.length), pages = []; let add = 0, del = 0, num = 0, chg = 0; for (let k = 0; k < n; k++) { const d = diffWords(A[k] || '', B[k] || ''); const a = d.filter((x) => x.t == '+').length, r = d.filter((x) => x.t == '-').length; add += a; del += r; num += d.filter((x) => x.t == '+' && /\d/.test(x.w)).length; if (a || r) chg++; pages.push({ k, d, a, r }); } return { pages, add, del, num, chg, n, nameB }; }
+function diffUI() { const C = CMP; $('#work').innerHTML = `<div class="diff"><div class="edbar"><span>Versi 1: ${esc(SRC[0].name)} ↔ Versi 2: ${esc(C.nameB)}</span></div>${C.pages.map((p) => `<div class="dp"><b>Halaman ${p.k + 1}</b> ${p.a || p.r ? `<small style="color:var(--mu)">· +${p.a} / −${p.r} kata</small>` : '<small style="color:var(--ok)">· sama</small>'}<br>${p.d[0] && p.d[0].t == 'big' ? '<i>Halaman terlalu panjang untuk dibandingkan kata per kata.</i>' : (p.a || p.r ? compactDiff(p.d) : '')}</div>`).join('')}</div>`; }
+function compactDiff(d) { let h = '', run = []; const flush = () => { if (run.length > 16) h += esc(run.slice(0, 6).join(' ')) + ' <span style="color:#99a">…</span> ' + esc(run.slice(-6).join(' ')) + ' '; else h += esc(run.join(' ')) + ' '; run = []; }; for (const x of d) { if (x.t == '=') run.push(x.w); else { flush(); h += x.t == '+' ? `<ins>${esc(x.w)}</ins> ` : `<del>${esc(x.w)}</del> `; } } flush(); return h; }
+// ---------- faktur & nota massal → Excel ----------
+const BATCH = { rows: [], files: [] };
+async function ocrImage(src) { const T = await lib('tess'); if (!window._jpOcr) window._jpOcr = await T.createWorker('ind', 1, { workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1', langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/ind/4.0.0_best_int' }); const r = await window._jpOcr.recognize(src, { rotateAuto: true }); return r.data.text || ''; }
+async function fileText(f) {
+  if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) { const P = await PJS(), d = await P.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise; let s = ''; for (let i = 1; i <= Math.min(d.numPages, 6); i++) { const pg = await d.getPage(i), tc = await pg.getTextContent(); let t = tc.items.map((x) => x.str).join(' ').trim(); if (t.length < 20) { const vp = pg.getViewport({ scale: 2.4 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; t = await ocrImage(c); } s += `\n[hal ${i}] ` + t; } return s; }
+  const im = await createImageBitmap(f); return ocrImage(im);
+}
+$('#batchIn').onchange = async () => {
+  const files = [...$('#batchIn').files].slice(0, 100); $('#batchIn').value = ''; if (!files.length) return; const cols = ($('#bCols').value || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20); if (!cols.length) return toast('Isi nama kolom dulu'); LS.s('jp_cols', cols.join(', '));
+  BATCH.cols = cols; BATCH.rows = []; BATCH.files = files.map((f) => f.name); batchWorkUI();
+  for (let i = 0; i < files.length; i++) { prog(`File ${i + 1}/${files.length}: membaca ${files[i].name}…`); let row = { file: files[i].name, v: {}, c: {}, err: '' }; try { const t = await fileText(files[i]); if (t.replace(/\[hal \d+\]/g, '').trim().length < 15) throw new Error('tidak ada tulisan terbaca'); prog(`File ${i + 1}/${files.length}: AI mengambil data…`); const j = await aiCall({ task: 'extract', cols, ctx: t.slice(0, 12000) }); for (const c of cols) { const f = (j.fields || {})[c] || {}; row.v[c] = f.value == null ? '' : String(f.value); row.c[c] = f.conf == null ? null : +f.conf; } } catch (e) { row.err = e.message; } BATCH.rows.push(row); batchWorkUI(); await tick(); }
+  prog(); sideUI(); toast('Selesai — periksa nilai berwarna kuning/merah'); track('batch', { n: files.length });
+};
+function batchWorkUI() { const B = BATCH; $('#work').innerHTML = `<div class="diff">${B.rows.length || B.files.length ? `<div class="dp" style="overflow:auto"><table style="border-collapse:collapse;font-size:12.5px;min-width:100%"><tr><th style="text-align:left;padding:6px;border-bottom:2px solid #ddd">File</th>${(B.cols || []).map((c) => `<th style="text-align:left;padding:6px;border-bottom:2px solid #ddd">${esc(c)}</th>`).join('')}</tr>${B.rows.map((r) => `<tr><td style="padding:6px;border-bottom:1px solid #eee">${esc(r.file)}${r.err ? `<br><small style="color:var(--r)">${esc(r.err)}</small>` : ''}</td>${(B.cols || []).map((c) => { const cf = r.c[c]; return `<td style="padding:6px;border-bottom:1px solid #eee;background:${cf == null ? '' : cf >= .85 ? '#e9f8ef' : cf >= .6 ? '#fff6e0' : '#fde7e9'}" title="keyakinan ${cf == null ? '-' : Math.round(cf * 100) + '%'}">${esc(r.v[c] || '')}</td>`; }).join('')}</tr>`).join('')}</table><p style="color:var(--mu);font-size:12px">${B.rows.length}/${B.files.length} file selesai · hijau = yakin, kuning = periksa, merah = kemungkinan salah</p></div>` : `<div class="empty"><h1>Faktur & nota → Excel</h1><p>Masukkan sampai 100 file PDF atau foto faktur sekaligus. Kolom yang Anda tentukan diisi otomatis, lengkap dengan tingkat keyakinan.</p><button class="tb p" onclick="document.getElementById('batchIn').click()">📂 Pilih file</button></div>`}</div>`; }
+async function batchXlsx() { const X = await lib('xlsx'), aoa = [['File', ...BATCH.cols, 'Catatan']]; BATCH.rows.forEach((r) => aoa.push([r.file, ...BATCH.cols.map((c) => { const v = r.v[c] || '', n = /^(Rp\.?\s*)?[\d.]+(,\d+)?$/.test(v.trim()) ? +v.replace(/Rp\.?\s*/i, '').replace(/\./g, '').replace(',', '.') : null; return n != null && isFinite(n) && !/^0\d/.test(v) ? n : v; }), r.err || BATCH.cols.filter((c) => r.c[c] != null && r.c[c] < .6).map((c) => c + ' perlu dicek').join(', ')])); const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = aoa[0].map((h, i) => ({ wch: i ? 18 : 28 })); const ws2 = X.utils.aoa_to_sheet([['File', ...BATCH.cols.map((c) => 'Keyakinan ' + c)], ...BATCH.rows.map((r) => [r.file, ...BATCH.cols.map((c) => r.c[c] == null ? '' : r.c[c])])]); const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Data'); X.utils.book_append_sheet(wb, ws2, 'Keyakinan'); X.writeFile(wb, 'faktur_JPDF.xlsx'); }
+// ---------- mulai ----------
+window.addEventListener('resize', () => { if (PAGES.length && !['page', 'stamp', 'compare', 'batch'].includes(TOOL) && !(TOOL == 'secure' && SECV == 'grid')) { clearTimeout(window._rz); window._rz = setTimeout(editUI, 200); } });
+document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key == 'z') { e.preventDefault(); undo(); } if (e.key == 'Delete' && ASEL != null && PAGES[CUR] && document.activeElement.tagName != 'TEXTAREA' && document.activeElement.tagName != 'INPUT') { snap(); PAGES[CUR].ann.splice(ASEL, 1); ASEL = null; annUI(); sideUI(); } });
+const q0 = new URLSearchParams(location.search).get('alat'); if (q0 && RAIL.some((r) => r[0] == q0)) TOOL = q0;
+render(); track('kunjung');
+(window.requestIdleCallback || ((f) => setTimeout(f, 1200)))(() => { PJS().catch(() => { }); });
+if (/[?&]dbg/.test(location.search)) window.JPD = { get PAGES() { return PAGES; }, OPT, save, buildPdf, openFiles, set TOOL(v) { TOOL = v; render(); }, set CUR(v) { CUR = v; }, render, scanPII, applyPII };
+})();
+</script>
+</body>
+</html>
