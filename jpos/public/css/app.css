@@ -910,3 +910,14 @@ html[data-lay=d] :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 html[data-lay=d] .ha .seg.hatabs{flex-wrap:wrap!important;overflow:visible;-webkit-mask-image:none;mask-image:none}
 html[data-lay=d] .ha .seg.hatabs button{padding:8px 12px!important}
 html[data-lay=m] .ha .hahead h2{font-size:20px}
+/* Head Admin — sub-menu per grup & strip produk web */
+.ha .hasub{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-bottom:1px solid rgba(255,255,255,.1);margin-top:2px}
+.ha .hasub::-webkit-scrollbar{display:none}
+.ha .hasub button{flex:0 0 auto;background:none;border:0;border-bottom:2.5px solid transparent;color:inherit;opacity:.7;padding:9px 12px 8px;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border-radius:0}
+.ha .hasub button.a{opacity:1;border-bottom-color:#e8c977;color:#f0d88f}
+.ha .hasub button:hover{opacity:1}
+.ha .hatabs button .hbdg+.hbdg{margin-left:2px}
+.wpstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.wps{text-align:left;background:#ffffff0d;border:1px solid #ffffff17;border-radius:12px;padding:10px;color:inherit;cursor:pointer;display:grid;gap:2px;font:inherit}
+.wps b{font-size:17px;color:#f0d88f}
+.wps small{font-size:11.5px}
