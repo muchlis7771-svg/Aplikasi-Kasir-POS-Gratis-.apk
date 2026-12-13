@@ -288,7 +288,7 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn s" type="button" id="addIt">＋ Tambah baris</button><button class="btn s" type="button" id="auto">✨ Isi contoh otomatis</button></div>
     <div class="g3"><label class="f">Diskon (Rp/%)<input id="disc" maxlength="12" placeholder="0 atau 10%"></label><label class="f">Pajak/PPN %<input id="tax" type="number" min="0" max="100" step="0.5" placeholder="0"></label><label class="f" id="shipL">Ongkir / biaya<input id="ship" inputmode="numeric" placeholder="0"></label></div>
     <div class="g3"><label class="f">Metode bayar<select id="pay"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Debit</option><option>Tempo</option></select></label><label class="f">Dibayar<input id="paid" inputmode="numeric" placeholder="otomatis"></label><label class="f">Cap<select id="stamp"><option value="">Tanpa cap</option><option selected>LUNAS</option><option>DP</option><option>BELUM LUNAS</option></select></label></div>
-    <div class="g2" id="mtrL"><label class="f">Meterai<select id="mtr"><option value="auto">Otomatis (≥ Rp5 juta)</option><option value="on">Selalu tampilkan</option><option value="off">Tidak pakai</option></select></label><label class="f">Jenis meterai<select id="mtt"><option value="e">e-Meterai (digital)</option><option value="t">Meterai tempel (kertas)</option></select></label></div>
+    <div class="g2" id="mtrL"><label class="f">Meterai<select id="mtr"><option value="off">Tidak pakai</option><option value="auto">Otomatis (≥ Rp5 juta)</option><option value="on">Selalu tampilkan</option></select></label><label class="f">Jenis meterai<select id="mtt"><option value="e">e-Meterai (digital)</option><option value="t">Meterai tempel (kertas)</option></select></label></div>
     <p class="note" id="mtrN" style="margin-top:4px">ℹ️ Sudah punya meterai? <b>e-Meterai</b>: unduh PDF di sini lalu bubuhkan lewat portal resmi — <button type="button" class="btn s" id="mtrHow" style="padding:3px 8px">lihat caranya</button>. <b>Meterai tempel</b>: cetak kwitansi, tempel meterai di kotak, lalu tanda tangan melewati meterai.</p>
     <label class="chk" id="hwL" style="margin-top:6px"><input type="checkbox" id="hw" checked><span>✍️ Isian bergaya tulisan tangan (untuk Kwitansi Asli)</span></label>
     <label class="f" id="forL">Untuk pembayaran<input id="for" maxlength="120" placeholder="otomatis dari daftar di atas"></label>
@@ -456,7 +456,7 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
     return (PATC[col] = { gu: g1.toDataURL('image/png'), ha: g2.toDataURL('image/png') });
   }
   // kotak tempat e-Meterai resmi (dibeli sendiri dari distributor resmi Peruri) — JTemplate tidak membuat gambar meterai
-  function emBox(amt, cls) { const m = V('mtr') || 'auto'; if (m == 'off' || (m == 'auto' && amt < 5000000)) return ''; return V('mtt') == 't' ? `<div class="${cls || 'em'}">tempel<br>meterai<br>Rp10.000<br>di sini</div>` : `<div class="${cls || 'em'} emd">area<br>e-Meterai</div>`; }
+  function emBox(amt, cls) { const m = V('mtr') || 'off'; if (m == 'off' || (m == 'auto' && amt < 5000000)) return ''; return V('mtt') == 't' ? `<div class="${cls || 'em'}">tempel<br>meterai<br>Rp10.000<br>di sini</div>` : `<div class="${cls || 'em'} emd">area<br>e-Meterai</div>`; }
   // ---------- gambar kertas ----------
   function render() {
     const P = $('#paper'), K = calc(), tc = V('col') || '#1f4fd8', biz = esc(V('biz') || catOf()[4]), addr = esc(V('addr')), tel = esc(V('tel')), no = esc(V('no')), dt = V('dt'), tm = V('tm'), cust = esc(V('cust')), staff = esc(V('staff')), note = esc(V('note')), st = V('stamp'), city = esc(V('city')), sign = esc(V('sign') || V('staff'));
@@ -612,7 +612,7 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
     try {
       if (f == 'print') { if (document.body.dataset.m == 'edit' && innerWidth <= 900) { document.body.dataset.m = 'view'; fit(); } setTimeout(() => window.print(), 100); }
       else if (f == 'pdf') await toPDF(); else if (f == 'png') await toPNG(); else if (f == 'xlsx') await toXLSX(); else if (f == 'docx') await toDOCX();
-      track('unduh', { fmt: f }); if (f == 'pdf' && mtrShown()) { toast('✅ PDF tersimpan — lanjut bubuhkan e-Meterai di portal resmi', 4000); setTimeout(() => { mtrM.hidden = false; }, 900); } else if (f != 'print') toast('✅ File tersimpan di folder Unduhan');
+      track('unduh', { fmt: f }); if (f == 'pdf' && mtrShown()) toast('✅ PDF tersimpan. Kalau mau dibubuhi e-Meterai, tekan "lihat caranya" di formulir.', 4500); else if (f != 'print') toast('✅ File tersimpan di folder Unduhan');
     } catch (err) { toast('Gagal membuat file: ' + (err.message || err), 4500); }
     finally { busy = false; b.innerHTML = lbl; $$('.dl button').forEach((x) => (x.disabled = false)); }
   });
