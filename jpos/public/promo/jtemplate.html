@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231f4fd8'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M19 12h26v38l-4.3-3-4.4 3-4.3-3-4.4 3-4.3-3-4.3 3z' fill='%23fff'/%3E%3Cpath d='M24 21h16M24 28h16M24 35h10' stroke='%231f4fd8' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='46' cy='44' r='9' fill='%23e5484d' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='m42 44 3 3 5-6' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Libre+Baskerville:wght@400;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
 <script src="/js/device.js"></script>
 <style>
 :root{--ink:#121a2c;--mu:#5d6779;--line:#dfe4ec;--bg:#eef1f6;--card:#fff;--acc:#1f4fd8;--acc2:#7c3aed;--red:#e5484d;--ok:#12805c;--f:"Plus Jakarta Sans",system-ui,sans-serif}
@@ -185,6 +185,41 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .p-km .sg{margin-top:20px;text-align:center}
 .p-km .sg .s{margin-top:46px;border-top:1px solid #222;padding-top:4px;font-weight:700}
 .p-km .stamp{right:70px;bottom:70px;font-size:24px}
+
+/* kwitansi asli (gaya buku kwitansi: bonggol + kertas pengaman bermotif) */
+.p-ka{width:900px;padding:0;font-family:"Libre Baskerville",Georgia,serif;font-size:14px;color:#222;display:flex;background:#fff}
+.p-ka .stub{width:200px;flex:0 0 200px;padding:16px 14px;font-size:11.5px;position:relative;background-size:240px 120px}
+.p-ka .stub::after{content:"";position:absolute;right:-1px;top:6px;bottom:6px;border-right:2px dashed #9aa1ad}
+.p-ka .stub b.t{display:block;text-align:center;letter-spacing:.2em;font-size:12px;color:var(--tc);margin-bottom:8px}
+.p-ka .stub .sl{margin:7px 0}
+.p-ka .stub .sl small{display:block;color:#555;font-size:10px}
+.p-ka .stub .sl div{border-bottom:1px dotted #777;min-height:18px;padding:1px 0;line-height:1.25}
+.p-ka .body{flex:1;padding:18px 26px 16px 30px;background-size:240px 120px;position:relative}
+.p-ka .hd{display:flex;align-items:center;gap:12px;border-bottom:2px solid var(--tc);padding-bottom:8px}
+.p-ka .hd .lg{width:52px;height:52px}
+.p-ka .hd .bz b{display:block;font-size:15px;font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;color:var(--tc)}
+.p-ka .hd .bz small{font-size:10.5px;color:#444;font-family:"Plus Jakarta Sans",sans-serif}
+.p-ka .hd .tt{margin-left:auto;text-align:right}
+.p-ka .hd .tt b{display:block;font-size:30px;letter-spacing:.32em;color:var(--tc);line-height:1}
+.p-ka .hd .tt span{font-size:12px}
+.p-ka .ln{display:flex;align-items:flex-end;margin:12px 0 0}
+.p-ka .ln > span:first-child{width:170px;flex:0 0 170px;font-style:italic}
+.p-ka .ln > span:first-child::after{content:":";float:right;margin-right:10px;font-style:normal}
+.p-ka .ln .v{flex:1;border-bottom:1px dotted #555;min-height:24px;padding:0 4px 1px;line-height:1.35}
+.p-ka .ln .v.band{background-size:12px 12px;border:1px solid var(--t50);border-radius:3px;padding:6px 10px;font-style:italic;font-weight:700}
+.p-ka .ln2{margin-left:170px;border-bottom:1px dotted #555;min-height:24px;padding:0 4px 1px;margin-top:4px;line-height:1.35}
+.p-ka .ft{display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px}
+.p-ka .rp{display:flex;align-items:center;gap:0;border:2px solid #222;font-weight:700}
+.p-ka .rp span{padding:8px 12px;font-size:15px;background:#222;color:#fff;font-family:"Plus Jakarta Sans",sans-serif}
+.p-ka .rp b{padding:6px 18px;font-size:24px;min-width:220px;background-size:12px 12px}
+.p-ka .sg{text-align:center;width:250px;font-size:13px;position:relative}
+.p-ka .sg .mt{position:absolute;left:8px;top:26px;width:62px;height:72px;border:1.5px dashed #999;font:9px/1.2 "Plus Jakarta Sans",sans-serif;color:#888;display:grid;place-items:center;text-align:center}
+.p-ka .sg .s{margin-top:72px;border-top:1px solid #222;padding-top:3px;font-weight:700}
+.p-ka .stamp{left:42%;bottom:54px;font-size:24px}
+.p-ka .hw{font-family:"Caveat",cursive;font-size:21px;font-weight:700;color:#1b2b78;font-style:normal;letter-spacing:.01em}
+.p-ka .stub .hw{font-size:16px}
+.p-ka .rp b.hw{font-size:28px}
+.p-ka .jtf{position:absolute;right:12px;bottom:3px;margin:0}
 @media (max-width:900px){
   .app{grid-template-columns:1fr;padding-bottom:140px}
   .view{position:static}
@@ -238,6 +273,7 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn s" type="button" id="addIt">＋ Tambah baris</button><button class="btn s" type="button" id="auto">✨ Isi contoh otomatis</button></div>
     <div class="g3"><label class="f">Diskon (Rp/%)<input id="disc" maxlength="12" placeholder="0 atau 10%"></label><label class="f">Pajak/PPN %<input id="tax" type="number" min="0" max="100" step="0.5" placeholder="0"></label><label class="f" id="shipL">Ongkir / biaya<input id="ship" inputmode="numeric" placeholder="0"></label></div>
     <div class="g3"><label class="f">Metode bayar<select id="pay"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Debit</option><option>Tempo</option></select></label><label class="f">Dibayar<input id="paid" inputmode="numeric" placeholder="otomatis"></label><label class="f">Cap<select id="stamp"><option value="">Tanpa cap</option><option selected>LUNAS</option><option>DP</option><option>BELUM LUNAS</option></select></label></div>
+    <label class="chk" id="hwL" style="margin-top:6px"><input type="checkbox" id="hw" checked><span>✍️ Isian bergaya tulisan tangan (untuk Kwitansi Asli)</span></label>
     <label class="f" id="forL">Untuk pembayaran<input id="for" maxlength="120" placeholder="otomatis dari daftar di atas"></label>
     <label class="f">Catatan kaki<input id="note" maxlength="120"></label>
     <div class="g2"><label class="f">Kota (tanda tangan)<input id="city" maxlength="30"></label><label class="f">Nama penanda tangan<input id="sign" maxlength="30"></label></div>
@@ -298,7 +334,7 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
       ['kwumum', '📄', 'Usaha lainnya', '#1f4fd8', 'Usaha Saya', [['Pembayaran', 1, 'kali', 500000]], '']
     ]
   };
-  const TPL = { nota: [['th58', 'Struk 58mm', 'printer kasir kecil', 'th'], ['th80', 'Struk 80mm', 'printer kasir besar', 'th w'], ['modern', 'Modern', 'kirim lewat WA', 'th m'], ['faktur', 'Faktur A5', 'grosir & proyek', 'th w']], kw: [['klasik', 'Kwitansi Klasik', 'gaya kwitansi buku', 'th k'], ['kmodern', 'Kwitansi Modern', 'bersih & rapi', 'th m'], ['kfaktur', 'Kwitansi + Rincian', 'hotel, rental, proyek', 'th w'], ['k58', 'Kwitansi Struk', 'printer kasir', 'th']] };
+  const TPL = { nota: [['th58', 'Struk 58mm', 'printer kasir kecil', 'th'], ['th80', 'Struk 80mm', 'printer kasir besar', 'th w'], ['modern', 'Modern', 'kirim lewat WA', 'th m'], ['faktur', 'Faktur A5', 'grosir & proyek', 'th w']], kw: [['asli', 'Kwitansi Asli', 'seperti buku kwitansi', 'th k'], ['klasik', 'Kwitansi Klasik', 'bingkai & sisi logo', 'th k'], ['kmodern', 'Kwitansi Modern', 'bersih & rapi', 'th m'], ['kfaktur', 'Kwitansi + Rincian', 'hotel, rental, proyek', 'th w'], ['k58', 'Kwitansi Struk', 'printer kasir', 'th']] };
   const S = LS.g('jt_state', null) || {};
   Object.assign(S, Object.assign({ kind: 'nota', cat: 'minimarket', tpl: 'th58', logoSeed: 0, logo: '' }, S));
   const catOf = () => CAT[S.kind].find((c) => c[0] == S.cat) || CAT[S.kind][0];
@@ -381,12 +417,22 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
   function fmtShort(v) { if (!v) return ''; const d = new Date(v + 'T00:00:00'); return isNaN(d) ? v : d.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
   function forText(K) { if (V('for')) return V('for'); const c = catOf(), t = c[7]; let s = K.its.map((x) => x.n + (x.q != 1 ? ` (${x.q} ${x.u})` : '')).join(', '); if (t == 'rent' && V('x1')) s = `Sewa ${V('x1')}${V('x2') ? ' ' + V('x2') : ''}${V('x3') ? ', ' + fmtShort(V('x3')) + ' s/d ' + fmtShort(V('x4')) : ''}`; if (t == 'stay' && V('x1')) s = `Menginap ${V('x1')}${V('x3') ? ', ' + fmtShort(V('x3')) + ' – ' + fmtShort(V('x4')) : ''}${K.its.length > 1 ? ' + ' + K.its.slice(1).map((x) => x.n).join(', ') : ''}`; return s || 'Pembayaran'; }
   function detLine() { const t = catOf()[7]; if (t == 'rent' && V('x1')) return `Kendaraan: ${esc(V('x1'))}${V('x2') ? ' · ' + esc(V('x2')) : ''}${V('x3') ? ' · ' + fmtShort(V('x3')) + ' s/d ' + fmtShort(V('x4')) : ''}`; if (t == 'stay' && V('x1')) return `Unit: ${esc(V('x1'))}${V('x2') ? ' · ' + esc(V('x2')) : ''}${V('x3') ? ' · Check-in ' + fmtShort(V('x3')) + ' · Check-out ' + fmtShort(V('x4')) : ''}`; return ''; }
+  // motif kertas pengaman (guilloche) & arsiran — dibuat di kanvas supaya ikut tercetak di PDF/gambar
+  const PATC = {};
+  function patterns(col) {
+    if (PATC[col]) return PATC[col];
+    const g1 = document.createElement('canvas'); g1.width = 480; g1.height = 240; let g = g1.getContext('2d'); g.fillStyle = tint(col, .05); g.fillRect(0, 0, 480, 240); g.lineWidth = 1;
+    for (let k = 0; k < 14; k++) { g.strokeStyle = k % 2 ? tint(col, .22) : tint(col, .14); g.beginPath(); for (let x = 0; x <= 480; x += 3) { const y = 120 + Math.sin(x / 480 * Math.PI * 4 + k * .45) * (70 - k * 3) + Math.sin(x / 480 * Math.PI * 12 + k) * 9; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+    const g2 = document.createElement('canvas'); g2.width = g2.height = 24; g = g2.getContext('2d'); g.fillStyle = tint(col, .1); g.fillRect(0, 0, 24, 24); g.strokeStyle = tint(col, .32); g.lineWidth = 1.2; for (let i = -24; i <= 24; i += 6) { g.beginPath(); g.moveTo(i, 24); g.lineTo(i + 24, 0); g.stroke(); }
+    return (PATC[col] = { gu: g1.toDataURL('image/png'), ha: g2.toDataURL('image/png') });
+  }
   // ---------- gambar kertas ----------
   function render() {
     const P = $('#paper'), K = calc(), tc = V('col') || '#1f4fd8', biz = esc(V('biz') || catOf()[4]), addr = esc(V('addr')), tel = esc(V('tel')), no = esc(V('no')), dt = V('dt'), tm = V('tm'), cust = esc(V('cust')), staff = esc(V('staff')), note = esc(V('note')), st = V('stamp'), city = esc(V('city')), sign = esc(V('sign') || V('staff'));
     const lg = LOGO ? `<img class="lg" src="${LOGO}" alt="">` : '', stamp = st ? `<div class="stamp">${esc(st)}</div>` : '', jtf = '<div class="jtf">dibuat dengan JTemplate · HomeTech</div>';
     P.style.setProperty('--tc', tc); [['--t08', .08], ['--t09', .09], ['--t12', .12], ['--t50', .5]].forEach(([k, a]) => P.style.setProperty(k, tint(tc, a))); P.className = 'paper';
     const T = S.tpl;
+    const hwl = $('#hwL'); if (hwl) hwl.style.display = T == 'asli' ? '' : 'none';
     if (T == 'th58' || T == 'th80' || T == 'k58') {
       P.classList.add('p-th', T == 'th80' ? 'w80' : 'w58'); const kw = T == 'k58';
       P.innerHTML = `<div class="c">${lg}<div class="nm">${biz}</div>${addr ? `<div>${addr}</div>` : ''}${tel ? `<div>${tel}</div>` : ''}</div><hr>
@@ -413,6 +459,16 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
         <div class="sum"><div class="r"><span>Subtotal</span><span>${rp(K.sub)}</span></div>${K.disc ? `<div class="r"><span>Diskon</span><span>-${rp(K.disc)}</span></div>` : ''}${K.tax ? `<div class="r"><span>Pajak</span><span>${rp(K.tax)}</span></div>` : ''}${K.ship ? `<div class="r"><span>Biaya lain</span><span>${rp(K.ship)}</span></div>` : ''}<div class="r gt"><span>TOTAL</span><span>${rp(K.total)}</span></div><div class="r"><span>Dibayar</span><span>${rp(K.paid)}</span></div>${K.rest ? `<div class="r"><span>Sisa</span><b>${rp(K.rest)}</b></div>` : ''}</div>
         <div class="tb">Terbilang: ${terbilang(kw ? K.paid : K.total)}</div>
         <div class="sg"><div>${kw ? 'Penyetor' : 'Penerima'}<div class="ln">${cust || '(....................)'}</div></div><div>${city ? city + ', ' : ''}${fmtDate(dt)}<div class="ln">${sign || '(....................)'}</div></div></div>${note ? `<div class="nt">${note}</div>` : ''}${stamp}${jtf}`;
+    } else if (T == 'asli') {
+      P.classList.add('p-ka'); const pt = patterns(tc), hw = $('#hw').checked ? ' hw' : '', amt = K.paid, tb = terbilang(amt), ft = forText(K), dl = detLine(), mat = amt >= 5000000;
+      const fp = ft.length > 70 ? [ft.slice(0, ft.lastIndexOf(' ', 70) > 30 ? ft.lastIndexOf(' ', 70) : 70), ft.slice(ft.lastIndexOf(' ', 70) > 30 ? ft.lastIndexOf(' ', 70) + 1 : 70)] : [ft, ''];
+      P.innerHTML = `<div class="stub" style="background-image:url(${pt.gu})"><b class="t">KWITANSI</b><div class="sl"><small>No.</small><div class="${hw}">${no}</div></div><div class="sl"><small>Tanggal</small><div class="${hw}">${fmtShort(dt)}</div></div><div class="sl"><small>Terima dari</small><div class="${hw}">${cust || '&nbsp;'}</div></div><div class="sl"><small>Untuk</small><div class="${hw}">${esc(ft.length > 58 ? ft.slice(0, ft.lastIndexOf(' ', 56) > 20 ? ft.lastIndexOf(' ', 56) : 56) + '…' : ft)}</div></div><div class="sl"><small>Jumlah</small><div class="${hw}"><b>${rp(amt)}</b></div></div></div>
+        <div class="body" style="background-image:url(${pt.gu})"><div class="hd">${lg}<div class="bz"><b>${biz}</b><small>${addr}${tel ? ' · ' + tel : ''}</small></div><div class="tt"><b>KWITANSI</b><span>No. <span class="${hw}" style="font-size:${hw ? 18 : 12}px">${no}</span></span></div></div>
+        <div class="ln"><span>Sudah terima dari</span><span class="v${hw}">${cust || '&nbsp;'}</span></div>
+        <div class="ln"><span>Banyaknya uang</span><span class="v band${hw}" style="background-image:url(${pt.ha})">### ${tb} ###</span></div>
+        <div class="ln"><span>Untuk pembayaran</span><span class="v${hw}">${esc(fp[0])}</span></div><div class="ln2${hw}">${esc(fp[1]) || (dl ? '' : '&nbsp;')}${dl ? `<span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:500;color:#333">${fp[1] ? ' · ' : ''}${dl}</span>` : ''}</div>
+        <div class="ft"><div><div class="rp"><span>Rp</span><b class="${hw}" style="background-image:url(${pt.ha})">${Math.round(amt).toLocaleString('id-ID')},-</b></div>${K.rest ? `<div style="font-size:12px;margin-top:6px;font-family:'Plus Jakarta Sans',sans-serif">Total ${rp(K.total)} · Sisa <b>${rp(K.rest)}</b></div>` : ''}${note ? `<div style="font-size:11px;margin-top:6px;color:#555;font-family:'Plus Jakarta Sans',sans-serif;max-width:340px">${note}</div>` : ''}</div>
+        <div class="sg">${city ? `<span class="${hw}">${city}</span>, ` : ''}<span class="${hw}">${fmtDate(dt)}</span>${mat ? '<div class="mt">tempel<br>meterai<br>Rp10.000</div>' : ''}<div class="s${hw}">${sign || '(....................)'}</div></div></div>${stamp}${jtf}</div>`;
     } else if (T == 'klasik') {
       P.classList.add('p-kw'); const dl = detLine();
       P.innerHTML = `<div class="fr"><div class="side">${lg}<b style="font-size:11px">${biz}</b><span>${addr}</span><span>${tel}</span></div><div class="main">
