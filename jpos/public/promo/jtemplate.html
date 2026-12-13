@@ -198,6 +198,12 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .p-km .stamp{right:40px;bottom:104px;font-size:20px}
 .p-kw .sg,.p-fk .sg div{position:relative}.paper .emi{position:absolute;left:-82px;top:18px}
 .paper .emd{border-style:solid;border-color:#c9cfda;background:#f7f8fb}
+.paper .emd .emx{display:none}
+.paper .emd.demo{border:2px solid #8b93a3!important;background:repeating-linear-gradient(45deg,#d9dde5 0 6px,#eef0f4 6px 12px)!important;color:#4b5563!important;font-weight:800}
+.paper .emd.demo .eml{display:none}.paper .emd.demo .emx{display:block}
+body.cap .paper .emd.demo{border:1.5px solid #c9cfda!important;background:#f7f8fb!important;color:#7b8494!important;font-weight:400}
+body.cap .paper .emd.demo .eml{display:block}body.cap .paper .emd.demo .emx{display:none}
+@media print{.paper .emd.demo{border:1.5px solid #c9cfda!important;background:#f7f8fb!important}.paper .emd.demo .eml{display:block!important}.paper .emd.demo .emx{display:none!important}}
 .paper .em{width:70px;height:78px;border:1.5px dashed #9aa1ad;border-radius:6px;display:grid;place-items:center;text-align:center;font:9px/1.25 "Plus Jakarta Sans",sans-serif;color:#7b8494;background:rgba(255,255,255,.6)}
 
 /* kwitansi asli (gaya buku kwitansi: bonggol + kertas pengaman bermotif) */
@@ -247,7 +253,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
   .top a.bk span{display:none}
 }
 @media (max-width:420px){.it,.ith{grid-template-columns:1fr 42px 54px 78px 28px}.g3{grid-template-columns:1fr 1fr}}
-body.cap .view{display:block!important;position:absolute!important;left:-10000px;top:0;width:900px}
+body.caph .view{display:block!important;position:absolute!important;left:-10000px;top:0;width:900px}
 #mtrM[hidden]{display:none!important}
 @media print{body *{visibility:hidden}#paper,#paper *{visibility:visible}#paper{position:absolute;left:0;top:0;box-shadow:none}.stage .sc{transform:none!important}@page{margin:6mm}}
 </style>
@@ -290,6 +296,7 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
     <div class="g3"><label class="f">Metode bayar<select id="pay"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Debit</option><option>Tempo</option></select></label><label class="f">Dibayar<input id="paid" inputmode="numeric" placeholder="otomatis"></label><label class="f">Cap<select id="stamp"><option value="">Tanpa cap</option><option selected>LUNAS</option><option>DP</option><option>BELUM LUNAS</option></select></label></div>
     <div class="g2" id="mtrL"><label class="f">Meterai<select id="mtr"><option value="off">Tidak pakai</option><option value="auto">Otomatis (≥ Rp5 juta)</option><option value="on">Selalu tampilkan</option></select></label><label class="f">Jenis meterai<select id="mtt"><option value="e">e-Meterai (digital)</option><option value="t">Meterai tempel (kertas)</option></select></label></div>
     <p class="note" id="mtrN" style="margin-top:4px">ℹ️ Sudah punya meterai? <b>e-Meterai</b>: unduh PDF di sini lalu bubuhkan lewat portal resmi — <button type="button" class="btn s" id="mtrHow" style="padding:3px 8px">lihat caranya</button>. <b>Meterai tempel</b>: cetak kwitansi, tempel meterai di kotak, lalu tanda tangan melewati meterai.</p>
+    <label class="chk" id="mdL" style="margin-top:6px"><input type="checkbox" id="mdemo"><span>👁️ Tampilkan contoh posisi e-Meterai di pratinjau (tidak ikut terunduh/tercetak)</span></label>
     <label class="chk" id="hwL" style="margin-top:6px"><input type="checkbox" id="hw" checked><span>✍️ Isian bergaya tulisan tangan (untuk Kwitansi Asli)</span></label>
     <label class="f" id="forL">Untuk pembayaran<input id="for" maxlength="120" placeholder="otomatis dari daftar di atas"></label>
     <label class="f">Catatan kaki<input id="note" maxlength="120"></label>
@@ -456,14 +463,14 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
     return (PATC[col] = { gu: g1.toDataURL('image/png'), ha: g2.toDataURL('image/png') });
   }
   // kotak tempat e-Meterai resmi (dibeli sendiri dari distributor resmi Peruri) — JTemplate tidak membuat gambar meterai
-  function emBox(amt, cls) { const m = V('mtr') || 'off'; if (m == 'off' || (m == 'auto' && amt < 5000000)) return ''; return V('mtt') == 't' ? `<div class="${cls || 'em'}">tempel<br>meterai<br>Rp10.000<br>di sini</div>` : `<div class="${cls || 'em'} emd">area<br>e-Meterai</div>`; }
+  function emBox(amt, cls) { const m = V('mtr') || 'off'; if (m == 'off' || (m == 'auto' && amt < 5000000)) return ''; return V('mtt') == 't' ? `<div class="${cls || 'em'}">tempel<br>meterai<br>Rp10.000<br>di sini</div>` : `<div class="${cls || 'em'} emd${$('#mdemo') && $('#mdemo').checked ? ' demo' : ''}"><span class="eml">area<br>e-Meterai</span><span class="emx">CONTOH<br>posisi<br>e-Meterai</span></div>`; }
   // ---------- gambar kertas ----------
   function render() {
     const P = $('#paper'), K = calc(), tc = V('col') || '#1f4fd8', biz = esc(V('biz') || catOf()[4]), addr = esc(V('addr')), tel = esc(V('tel')), no = esc(V('no')), dt = V('dt'), tm = V('tm'), cust = esc(V('cust')), staff = esc(V('staff')), note = esc(V('note')), st = V('stamp'), city = esc(V('city')), sign = esc(V('sign') || V('staff'));
     const lg = LOGO ? `<img class="lg" src="${LOGO}" alt="">` : '', stamp = st ? `<div class="stamp">${esc(st)}</div>` : '', jtf = '<div class="jtf">dibuat dengan JTemplate · HomeTech</div>';
     P.style.setProperty('--tc', tc); P.style.setProperty('--tcd', shade(tc, .7)); [['--t08', .08], ['--t09', .09], ['--t12', .12], ['--t50', .5]].forEach(([k, a]) => P.style.setProperty(k, tint(tc, a))); P.className = 'paper';
     const T = S.tpl;
-    const hwl = $('#hwL'); if (hwl) hwl.style.display = T == 'asli' ? '' : 'none'; ['#mtrL', '#mtrN'].forEach((q) => { const e = $(q); if (e) e.style.display = S.kind == 'kw' ? '' : 'none'; });
+    const hwl = $('#hwL'); if (hwl) hwl.style.display = T == 'asli' ? '' : 'none'; ['#mtrL', '#mtrN', '#mdL'].forEach((q) => { const e = $(q); if (e) e.style.display = S.kind == 'kw' ? '' : 'none'; });
     if (T == 'th58' || T == 'th80' || T == 'k58') {
       P.classList.add('p-th', T == 'th80' ? 'w80' : 'w58'); const kw = T == 'k58';
       P.innerHTML = `<div class="c">${lg}<div class="nm">${biz}</div>${addr ? `<div>${addr}</div>` : ''}${tel ? `<div>${tel}</div>` : ''}</div><hr>
@@ -552,10 +559,10 @@ body.cap .view{display:block!important;position:absolute!important;left:-10000px
   function saveBlob(blob, name) { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
   let SNAP = null;
   async function snap() {
-    const h2c = await H2C(), P = $('#paper'), sc = $('#sc'), old = sc.style.transform; const hid = !P.offsetWidth; if (hid) document.body.classList.add('cap'); sc.style.transform = 'none'; await document.fonts.ready;
-    const key = P.innerHTML.length + '|' + P.className + '|' + P.innerHTML.slice(-400) + P.innerHTML.slice(0, 400); if (SNAP && SNAP.key == key) { sc.style.transform = old; document.body.classList.remove('cap'); return SNAP.cv; }
+    const h2c = await H2C(), P = $('#paper'), sc = $('#sc'), old = sc.style.transform; document.body.classList.add('cap'); if (!P.offsetWidth) document.body.classList.add('caph'); sc.style.transform = 'none'; await document.fonts.ready;
+    const key = (document.body.classList.contains('cap') ? 'c' : '') + P.innerHTML.length + '|' + P.className + '|' + P.innerHTML.slice(-400) + P.innerHTML.slice(0, 400); if (SNAP && SNAP.key == key) { sc.style.transform = old; document.body.classList.remove('cap', 'caph'); return SNAP.cv; }
     const mob = Math.min(screen.width, screen.height) < 700, k = /p-th|p-md/.test(P.className) ? (mob ? 2.5 : 3) : (mob ? 1.6 : 2);
-    try { const cv = await h2c(P, { scale: k, backgroundColor: '#ffffff', useCORS: true, logging: false, imageTimeout: 3000, removeContainer: true, ignoreElements: (el) => el.tagName == 'SCRIPT' || el.classList && (el.classList.contains('dl') || el.classList.contains('panel') || el.classList.contains('hero') || el.classList.contains('top')) }); cv._k = k; SNAP = { key, cv }; return cv; } finally { sc.style.transform = old; document.body.classList.remove('cap'); }
+    try { const cv = await h2c(P, { scale: k, backgroundColor: '#ffffff', useCORS: true, logging: false, imageTimeout: 3000, removeContainer: true, ignoreElements: (el) => el.tagName == 'SCRIPT' || el.classList && (el.classList.contains('dl') || el.classList.contains('panel') || el.classList.contains('hero') || el.classList.contains('top')) }); cv._k = k; SNAP = { key, cv }; return cv; } finally { sc.style.transform = old; document.body.classList.remove('cap', 'caph'); }
   }
   async function toPDF() {
     await lib('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'jspdf'); const cv = await snap(), P = $('#paper');
