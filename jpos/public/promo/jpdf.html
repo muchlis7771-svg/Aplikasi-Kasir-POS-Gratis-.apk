@@ -136,7 +136,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pnav button:disabled{opacity:.3}.pnav button:active{background:#ffffff22}
 .pnav span{font-size:13px;font-weight:800;padding:0 6px;white-space:nowrap}.pnav i{width:1px;height:24px;background:#ffffff30;margin:0 3px}
 /* progres */
-.prog{position:fixed;inset:0;background:rgba(20,26,46,.35);backdrop-filter:blur(2px);z-index:90;display:none;align-items:center;justify-content:center;padding:20px}
+.prog{position:fixed;inset:0;left:0;bottom:0;transform:none;max-width:none;border-radius:0;box-shadow:none;background:rgba(20,26,46,.35);backdrop-filter:blur(2px);z-index:90;display:none;align-items:center;justify-content:center;padding:20px}
 .prog.on{display:flex}
 .prog>div{background:#fff;color:var(--ink);border-radius:18px;padding:18px 20px;min-width:min(320px,86vw);box-shadow:0 30px 60px -20px #141a2e88;font-weight:700;font-size:14px}
 .prog .spin{width:22px;height:22px;border:3px solid #f3c6ca;border-top-color:var(--r);border-radius:50%;animation:sp 0.8s linear infinite;display:inline-block;vertical-align:-6px;margin-right:10px}
@@ -318,6 +318,15 @@ html[data-lay=m] .mdl label.l{margin:10px 0 5px}
 
 .drcard{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px auto;max-width:560px;padding:12px 14px;border:1.5px solid #f0c36d;background:#fff8e6;border-radius:14px;text-align:left}.drcard small{display:block;color:var(--mu);margin-top:2px}.drcard .row{display:flex;gap:8px}
 [hidden]{display:none!important}
+#sideTg{display:none}
+/* tablet tegak & jendela sedang: panel pengaturan jadi laci samping agar halaman PDF memakai lebar penuh */
+@media (max-width:1099px){html[data-lay=t] .main{grid-template-columns:70px 1fr}
+html[data-lay=t] .side{position:fixed;right:0;top:0;bottom:0;width:min(360px,88vw);z-index:60;transform:translateX(104%);transition:transform .22s ease;box-shadow:-14px 0 40px -10px #0003;border-left:1px solid var(--line)}
+html[data-lay=t] .side.open{transform:none}
+html[data-lay=t] body[data-tool=""] #sideTg{display:none}
+html[data-lay=t] #sideTg{display:flex;flex-direction:column;align-items:center;gap:2px;position:fixed;right:0;top:46%;z-index:61;border:1px solid var(--line);border-right:0;border-radius:14px 0 0 14px;background:#fff;padding:10px 8px;font-size:11px;color:var(--ink);box-shadow:-6px 4px 20px -8px #0004;transition:right .22s ease}
+html[data-lay=t] #sideTg span{font-size:20px}
+html[data-lay=t].sopen #sideTg{right:min(360px,88vw)}}
 </style>
 </head>
 <body>
@@ -337,6 +346,7 @@ html[data-lay=m] .mdl label.l{margin:10px 0 5px}
   <aside class="pages" id="pages" aria-label="Daftar halaman"></aside>
   <section class="work" id="work"><div class="hero"><h1>Edit PDF gratis di HP, tablet & komputer</h1><p>JPDF dari HomeTech: tanda tangan PDF, tambah teks, gabung & pisah halaman, nomor halaman, watermark, sensor data, kunci kata sandi, ubah PDF ke Excel, Word & JPG — langsung di browser, file tidak diunggah.</p><noscript><p>Aktifkan JavaScript untuk memakai JPDF.</p></noscript></div></section>
   <aside class="side" id="side"></aside>
+  <button id="sideTg" type="button" aria-label="Buka/tutup panel pengaturan"><span>⚙️</span><b>Panel</b></button>
 </div>
 <input type="file" id="fileIn" accept="application/pdf,image/*" multiple hidden>
 <input type="file" id="imgIn" accept="image/*" hidden>
@@ -358,8 +368,12 @@ const track = (ev, x) => { try { const di = window.devInfo ? devInfo() : {}; con
 // ---------- pustaka ----------
 const CDN = { pdfjs: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', pdflib: 'https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js', fontkit: 'https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js', xlsx: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', jszip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js', tess: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', docx: 'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js' };
 const GL = { pdfjs: 'pdfjsLib', pdflib: 'PDFLib', fontkit: 'fontkit', xlsx: 'XLSX', jszip: 'JSZip', tess: 'Tesseract', docx: 'docx' }, LIBS = {};
-function lib(k) { return LIBS[k] || (LIBS[k] = new Promise((ok, no) => { if (window[GL[k]] && (k != 'docx' || window.docx.Packer)) return ok(window[GL[k]]); const s = document.createElement('script'); s.src = CDN[k]; s.onload = () => ok(window[GL[k]]); s.onerror = () => { delete LIBS[k]; no(new Error('Komponen gagal dimuat — periksa internet')); }; document.head.appendChild(s); })); }
-async function PJS() { const p = await lib('pdfjs'); p.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; return p; }
+// komponen disimpan di server HomeTech sendiri (cepat & tidak diblokir); bila gagal, coba cadangan jsDelivr
+const LOC = { pdfjs: '/promo/lib/pdfjs/pdf.min.js', pdflib: '/promo/lib/pdf-lib.min.js', fontkit: '/promo/lib/fontkit.umd.min.js', xlsx: '/promo/lib/xlsx.full.min.js', jszip: '/promo/lib/jszip.min.js', tess: '/promo/lib/tesseract.min.js', docx: '/promo/lib/docx.umd.js' }, PJB = '/promo/lib/pdfjs/';
+function lib(k) { return LIBS[k] || (LIBS[k] = new Promise((ok, no) => { if (window[GL[k]] && (k != 'docx' || window.docx.Packer)) return ok(window[GL[k]]); const srcs = [LOC[k], CDN[k]].filter(Boolean); const tryLoad = (i) => { const s = document.createElement('script'); s.src = srcs[i]; s.onload = () => (window[GL[k]] ? ok(window[GL[k]]) : i + 1 < srcs.length ? tryLoad(i + 1) : no(new Error('Komponen gagal dimuat'))); s.onerror = () => { s.remove(); if (i + 1 < srcs.length) return tryLoad(i + 1); delete LIBS[k]; no(new Error('Komponen gagal dimuat — periksa internet')); }; document.head.appendChild(s); }; tryLoad(0); })); }
+// muat komponen simpan lebih awal saat perangkat senggang, agar tombol Simpan langsung jalan
+function warmLibs() { const go = () => { lib('pdflib').then(() => lib('fontkit')).catch(() => { }); }; 'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 3000 }) : setTimeout(go, 1500); }
+async function PJS() { const p = await lib('pdfjs'); p.GlobalWorkerOptions.workerSrc = PJB + 'pdf.worker.min.js'; return p; }
 // ---------- data dokumen ----------
 // SRC: file sumber; PAGES: daftar halaman hasil (urutan, putaran, anotasi, sensor)
 let SRC = [], PAGES = [], TOOL = 'page', CUR = 0, SEL = new Set(), UNDO = [], FORMV = {}, MEAS = { scale: 1, unit: 'mm' }, CITES = [];
@@ -379,13 +393,13 @@ async function openFiles(files, append) {
     if (f.size > 150 * 1048576) { toast(f.name + ': maks. 150 MB'); continue; } if (isM() && f.size > 60 * 1048576) toast('File besar di HP — proses bisa lebih lambat, mohon tunggu', 5000);
     prog('Membuka ' + f.name + '…', .05); let bytes; if (isImg(f)) { try { bytes = await imgToPdf(f); } catch (e) { toast(f.name + ': ' + e.message); continue; } } else bytes = new Uint8Array(await f.arrayBuffer()); const head = String.fromCharCode(...bytes.slice(0, 5));
     if (head != '%PDF-') { toast(f.name + ': bukan file PDF'); continue; }
-    let pw = ''; const task = P.getDocument({ data: bytes.slice(), cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/', cMapPacked: true, standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/', isEvalSupported: false });
+    let pw = ''; const task = P.getDocument({ data: bytes.slice(), cMapUrl: PJB + 'cmaps/', cMapPacked: true, standardFontDataUrl: PJB + 'standard_fonts/', isEvalSupported: false });
     task.onPassword = (cb, r) => { const v = prompt(r == 2 ? 'Kata sandi salah. Coba lagi:' : `"${f.name}" dikunci. Masukkan kata sandi (tidak dikirim ke mana pun):`); if (v == null) task.destroy(); else { pw = v; cb(v); } };
     let pj; try { pj = await task.promise; } catch (e) { toast(f.name + ': ' + (/password/i.test(e.name + e.message) ? 'kata sandi diperlukan' : 'PDF rusak')); continue; }
     const si = SRC.push({ name: f.name, bytes, pj, pw }) - 1;
     for (let i = 0; i < pj.numPages; i++) { if (i % 5 == 0) prog(`Membaca ${f.name} — halaman ${i + 1} dari ${pj.numPages}…`, (i + 1) / pj.numPages); const pg = await pj.getPage(i + 1), vp = pg.getViewport({ scale: 1, rotation: 0 }); PAGES.push({ id: UID++, s: si, i, rot: pg.rotate || 0, orot: pg.rotate || 0, w: vp.width, h: vp.height, ann: [], red: [] }); }
   }
-  prog(); if (!PAGES.length) return; $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (append) dirty(); else draftSame(); guardOn(); track('buka', { files: list.length }); if (!append && TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; } render(); thumbs();
+  prog(); if (!PAGES.length) return; $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (append) dirty(); else draftSame(); guardOn(); warmLibs(); track('buka', { files: list.length }); if (!append && TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; } render(); thumbs();
 }
 // ---------- render thumbnail ----------
 async function thumbs() { for (const p of PAGES) { if (p.th) continue; const pg = await SRC[p.s].pj.getPage(p.i + 1), vp = pg.getViewport({ scale: 220 / Math.max(p.w, p.h), rotation: 0 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; p.th = cv.toDataURL('image/jpeg', .75); THC.set(p.id, p.th); document.querySelectorAll(`[data-id="${p.id}"] canvas, [data-pid="${p.id}"] canvas`).forEach((el) => drawThumb(el, p)); await tick(); } }
@@ -393,7 +407,7 @@ function drawThumb(cv, p) { if (!p.th) return; const im = new Image(); im.onload
 // ---------- tata letak utama ----------
 const RAIL = [['page', '🗂️', 'Halaman'], ['edit', '✏️', 'Edit'], ['sign', '✍️', 'Tanda tangan'], ['form', '📝', 'Formulir'], ['stamp', '🔢', 'Nomor & cap'], ['conv', '🔄', 'Konversi'], ['secure', '🛡️', 'Keamanan'], ['measure', '📏', 'Ukur'], ['ai', '✨', 'AI'], ['compare', '⚖️', 'Bandingkan'], ['batch', '🧾', 'Faktur → Excel'], ['help', 'ℹ️', 'Panduan']];
 const isM = () => document.documentElement.getAttribute('data-lay') == 'm';
-const sheet = (open) => $('#side').classList.toggle('open', !!open);
+const sheet = (open) => sideOpen(open);
 // status tampilan untuk CSS: panel bawah terbuka, alat aktif
 new MutationObserver(() => document.body.classList.toggle('sheet', isM() && $('#side').classList.contains('open'))).observe($('#side'), { attributes: true, attributeFilter: ['class'] });
 new MutationObserver(() => document.documentElement.classList.toggle('mopen', !!document.querySelector('.mdl'))).observe(document.body, { childList: true });
@@ -1045,6 +1059,12 @@ function openPro(f) {
   document.body.appendChild(m); fixMdl(m); const b = m.querySelector('#buyMonth'); if (b) b.onclick = () => { m.remove(); payFlow('month'); };
   m.querySelector('#proGo').onclick = async () => { const r = await claimAccess(m.querySelector('#proCode').value); if (r) m.remove(); };
 }
+// tablet: laci panel samping
+const drawerT = () => document.documentElement.getAttribute('data-lay') == 't' && innerWidth < 1100;
+function sideOpen(v) { $('#side').classList.toggle('open', !!v); document.documentElement.classList.toggle('sopen', !!v && drawerT()); }
+$('#sideTg').onclick = () => sideOpen(!$('#side').classList.contains('open'));
+$('#work').addEventListener('pointerdown', () => { if (drawerT() && $('#side').classList.contains('open')) sideOpen(false); });
+$('#rail').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !drawerT()) return; setTimeout(() => sideOpen(!['edit', 'sign', 'help', 'pro'].includes(b.dataset.t)), 0); });
 // laporkan galat tak terduga ke Head Admin (tanpa isi dokumen)
 window.addEventListener('error', (e) => { try { if (!e.message || /ResizeObserver|Script error/.test(e.message)) return; track('gagal', { err: ('js: ' + e.message).slice(0, 80) }); } catch (x) { } });
 window.addEventListener('unhandledrejection', (e) => { try { const m = String((e.reason && e.reason.message) || e.reason || ''); if (m) track('gagal', { err: ('js: ' + m).slice(0, 80) }); } catch (x) { } });
@@ -1438,6 +1458,8 @@ $('#batchIn').onchange = async () => {
 function batchWorkUI() { const B = BATCH; $('#work').innerHTML = `<div class="diff">${B.rows.length || B.files.length ? `<div class="dp" style="overflow:auto"><table style="border-collapse:collapse;font-size:12.5px;min-width:100%"><tr><th style="text-align:left;padding:6px;border-bottom:2px solid #ddd">File</th>${(B.cols || []).map((c) => `<th style="text-align:left;padding:6px;border-bottom:2px solid #ddd">${esc(c)}</th>`).join('')}</tr>${B.rows.map((r) => `<tr><td style="padding:6px;border-bottom:1px solid #eee">${esc(r.file)}${r.err ? `<br><small style="color:var(--r)">${esc(r.err)}</small>` : ''}</td>${(B.cols || []).map((c) => { const cf = r.c[c]; return `<td style="padding:6px;border-bottom:1px solid #eee;background:${cf == null ? '' : cf >= .85 ? '#e9f8ef' : cf >= .6 ? '#fff6e0' : '#fde7e9'}" title="keyakinan ${cf == null ? '-' : Math.round(cf * 100) + '%'}">${esc(r.v[c] || '')}</td>`; }).join('')}</tr>`).join('')}</table><p style="color:var(--mu);font-size:12px">${B.rows.length}/${B.files.length} file selesai · hijau = yakin, kuning = periksa, merah = kemungkinan salah</p></div>` : `<div class="empty"><h1>Faktur & nota → Excel</h1><p>Masukkan sampai 100 file PDF atau foto faktur sekaligus. Kolom yang Anda tentukan diisi otomatis, lengkap dengan tingkat keyakinan.</p><button class="tb p" onclick="document.getElementById('batchIn').click()">📂 Pilih file</button></div>`}</div>`; }
 async function batchXlsx() { if (!(await dlGate('batch'))) return; const X = await lib('xlsx'), aoa = [['File', ...BATCH.cols, 'Catatan']]; BATCH.rows.forEach((r) => aoa.push([r.file, ...BATCH.cols.map((c) => { const v = r.v[c] || '', n = /^(Rp\.?\s*)?[\d.]+(,\d+)?$/.test(v.trim()) ? +v.replace(/Rp\.?\s*/i, '').replace(/\./g, '').replace(',', '.') : null; return n != null && isFinite(n) && !/^0\d/.test(v) ? n : v; }), r.err || BATCH.cols.filter((c) => r.c[c] != null && r.c[c] < .6).map((c) => c + ' perlu dicek').join(', ')])); const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = aoa[0].map((h, i) => ({ wch: i ? 18 : 28 })); const ws2 = X.utils.aoa_to_sheet([['File', ...BATCH.cols.map((c) => 'Keyakinan ' + c)], ...BATCH.rows.map((r) => [r.file, ...BATCH.cols.map((c) => r.c[c] == null ? '' : r.c[c])])]); const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Data'); X.utils.book_append_sheet(wb, ws2, 'Keyakinan'); dl(new Blob([X.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'faktur_JPDF.xlsx'); }
 // ---------- mulai ----------
+(() => { let lw = 0, t = 0; try { new ResizeObserver((es) => { const w = Math.round(es[0].contentRect.width); if (!lw) { lw = w; return; } if (Math.abs(w - lw) < 8) return; lw = w; clearTimeout(t); t = setTimeout(() => { if (PAGES.length && !READ && $('#pg') && !['page', 'conv', 'compare', 'batch'].includes(TOOL) && !(TOOL == 'secure' && SECV == 'grid')) editUI(); }, 180); }).observe($('#work')); } catch (e) { } })();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && PAGES.length && $('#pg')) { const W = $('#work'), pg = $('#pg'); if (ZOOM == 1 && Math.abs(pg.offsetWidth - (Math.min(W.clientWidth - (isM() ? 12 : 32), 1100))) > 24) editUI(); } });
 window.addEventListener('resize', () => { if (PAGES.length && !['page', 'conv', 'compare', 'batch'].includes(TOOL) && !(TOOL == 'secure' && SECV == 'grid')) { clearTimeout(window._rz); window._rz = setTimeout(render, 200); } });
 document.addEventListener('keydown', (e) => { const inF = /TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName); if ((e.ctrlKey || e.metaKey) && !inF && ((e.key == 'z' && e.shiftKey) || e.key == 'y' || e.key == 'Z')) { e.preventDefault(); return redo(); } if ((e.ctrlKey || e.metaKey) && e.key == 'z' && !inF) { e.preventDefault(); undo(); } if (e.key == 'Escape') { closeSig(); if (ASEL != null) { ASEL = null; annUI(); optsUI(); } } if (e.key == 'Delete' && ASEL != null && PAGES[CUR] && document.activeElement.tagName != 'TEXTAREA' && document.activeElement.tagName != 'INPUT') { snap(); PAGES[CUR].ann.splice(ASEL, 1); ASEL = null; annUI(); optsUI(); } });
 const q0 = new URLSearchParams(location.search).get('alat'); if (q0 && RAIL.some((r) => r[0] == q0)) { TOOL = q0; ETOOL = DEFET[q0] || null; }
@@ -1463,11 +1485,11 @@ window.addEventListener('pagehide', () => { if (DIRTY) draftPut(); });
 const agoTxt = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'baru saja' : m < 60 ? m + ' menit lalu' : m < 1440 ? Math.round(m / 60) + ' jam lalu' : new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 async function draftRestore(D) {
   prog('Memulihkan draf…'); try { const P = await PJS(); SRC = [];
-    for (const x of D.src.list) { const pj = await P.getDocument({ data: x.bytes.slice(), password: x.pw || undefined, cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/', cMapPacked: true, standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/', isEvalSupported: false }).promise; SRC.push({ name: x.name, bytes: x.bytes, pj, pw: x.pw || '' }); }
+    for (const x of D.src.list) { const pj = await P.getDocument({ data: x.bytes.slice(), password: x.pw || undefined, cMapUrl: PJB + 'cmaps/', cMapPacked: true, standardFontDataUrl: PJB + 'standard_fonts/', isEvalSupported: false }).promise; SRC.push({ name: x.name, bytes: x.bytes, pj, pw: x.pw || '' }); }
     JOB = D.st.job; USEDPRO = new Set(); JOBOK = null; for (const k in PLDOC) delete PLDOC[k]; for (const k in TXT) delete TXT[k];
     THC.clear(); PAGES = JSON.parse(D.st.pages); PAGES.forEach((p) => (p.th = p.s < 0 ? blankThumb(p.w, p.h) : '')); UID = Math.max(0, ...PAGES.map((p) => p.id)) + 1;
     FORMV = D.st.formv || {}; if (D.st.opt) Object.assign(OPT, D.st.opt); CUR = Math.min(D.st.cur || 0, PAGES.length - 1); UNDO = []; REDO = []; SEL.clear(); ASEL = null; DIRTY = true; SAVED = false; DRLAST = D.st.pages; DRJOB = JOB + ':' + SRC.length;
-    prog(); $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; } render(); thumbs(); guardOn(); toast('✅ Draf dipulihkan — lanjutkan mengedit', 4000); track('pilih', { what: 'draf:pulih' });
+    prog(); $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; } render(); thumbs(); guardOn(); warmLibs(); toast('✅ Draf dipulihkan — lanjutkan mengedit', 4000); track('pilih', { what: 'draf:pulih' });
   } catch (e) { prog(); toast('⚠️ Draf tidak bisa dipulihkan: ' + e.message, 6000); draftDel(); }
 }
 // tawarkan draf di layar awal
