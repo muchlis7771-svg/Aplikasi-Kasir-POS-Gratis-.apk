@@ -14,6 +14,7 @@ import { gemAdmin } from './gem.js';
 import { JTSCHEMA, jtPublic, jtAdmin } from './jt.js';
 import { KVSCHEMA, kvPublic, kvAdmin } from './kv.js';
 import { JPSCHEMA, jpdfPublic, jpAdmin } from './jpdf.js';
+import { IBSCHEMA, ibPublic, ibAdmin, ibGo } from './inbound.js';
 const TRYSCHEMA = ['CREATE TABLE IF NOT EXISTS web_try(id INTEGER PRIMARY KEY AUTOINCREMENT,t INTEGER,app TEXT,how TEXT,src TEXT,dv TEXT,inch TEXT,ip TEXT)'];
 import { aiJudge, ruleScore } from './agent.js';
 import { backupDaily, backupList, backupGet, backupPreReset } from './backup.js';
@@ -95,7 +96,7 @@ let READY = false;
 async function ready(env) {
   if (READY) return;
   await (async () => {
-    await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA].map((q) => env.DB.prepare(q)));
+    await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA, ...IBSCHEMA].map((q) => env.DB.prepare(q)));
     for (const c of [...SALTER, ...RALTER, ...LALTER, ...GALTER]) { try { await env.DB.prepare('ALTER TABLE ' + c).run(); } catch (e) { } }
     for (const c of ['phone TEXT', 'exp INTEGER', "plan TEXT DEFAULT 'trial'", 'note TEXT', "tier TEXT DEFAULT 'high'", 'perm TEXT', 'ref_by TEXT']) { try { await env.DB.prepare('ALTER TABLE stores ADD COLUMN ' + c).run(); } catch (e) { } }
     for (const c of ['sess TEXT']) { try { await env.DB.prepare('ALTER TABLE staff ADD COLUMN ' + c).run(); } catch (e) { } }
@@ -187,6 +188,7 @@ export default {
     // Aplikasi Capacitor aman: WebView-nya jalan dari origin lokal https://localhost, tidak pernah membuka
     // root domain production secara langsung.
     if (p == '/') return Response.redirect(new URL('/promo/', req.url).href, 302);
+    if (p.startsWith('/go/')) { try { await ready(env); const r = await ibGo(env, p, u, ip, await cfgAll(env), limited, u.origin); if (r) return r; } catch (e) { } return Response.redirect(new URL('/promo/', req.url).href, 302); } // link terlacak dari balasan Inbound Leads
     // html_handling="none" (dimatikan sengaja supaya ?m=... pada /index.html tidak terpotong oleh
     // redirect otomatis Cloudflare) juga mematikan auto-index Cloudflare untuk folder (mis. /promo/
     // dulunya otomatis me-render /promo/index.html, sekarang jadi 404). Jadi di sini kita tangani
@@ -199,7 +201,7 @@ export default {
     const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     if (M == 'OPTIONS') return new Response(null, { headers: cors });
     let b = {};
-    if ((M == 'POST' || M == 'PUT' || M == 'PATCH') && p != '/api/pay/hook' && !p.startsWith('/api/wa/hook/') && p != '/api/admin/apk/chunk' && p != '/api/admin/media/chunk') { try { b = await req.json(); } catch { } }
+    if ((M == 'POST' || M == 'PUT' || M == 'PATCH') && p != '/api/pay/hook' && !p.startsWith('/api/wa/hook/') && p != '/api/admin/apk/chunk' && p != '/api/admin/media/chunk' && !p.startsWith('/api/hs/ib/')) { try { b = await req.json(); } catch { } }
     const bearer = (req.headers.get('Authorization') || '').slice(7);
     try {
       if (!env.DB) return J({ e: 'Database D1 belum terhubung ke Worker (binding DB)' }, 500);
@@ -220,6 +222,7 @@ export default {
       if (p == '/api/hs/jt') { const r = await jtPublic({ env, p, M, b, ip, J, limited }); if (r) return r; }
       if (p == '/api/hs/vid' || p == '/api/hs/vscript' || p == '/api/hs/tts') { const r = await vidPublic({ env, p, M, b, ip, J, limited, C: await cfgAll(env) }); if (r) return r; }
       if (p == '/api/hs/try' && M == 'POST') { if (await limited(env, 'try:' + ip, 30, 36e5)) return J({ ok: 1 }); const c = (v, n) => String(v || '').slice(0, n); await env.DB.prepare('INSERT INTO web_try(t,app,how,src,dv,inch,ip) VALUES(?,?,?,?,?,?,?)').bind(Date.now(), c(b.app, 12), c(b.how, 12), c(b.src, 30), c(b.dv, 10), c(b.inch, 6), c(ip, 45)).run(); return J({ ok: 1 }); }
+      if (p.startsWith('/api/hs/ib/')) { const r = await ibPublic({ env, p, M, req, u, ip, J, limited, C: await cfgAll(env), origin: u.origin }); if (r) return r; } // DM & komentar TikTok/FB/IG/Zapier → Inbound Leads
       if (p.startsWith('/api/hs/')) { const r = await lifePublic({ env, p, M, b, u, ip, J, limited, pkgAll, C: await cfgAll(env), origin: u.origin }); if (r) return r; } // wizard daftar/perpanjang website HomeTech
       if ((p == '/api/hub/users' || p == '/api/hub/event') && M == 'POST') return hubIntake(env, req, p, b, J, await cfgAll(env)); // aplikasi HomeTech lain kirim data pengguna
       if (p.startsWith('/api/wa/hook/') && M == 'POST') return lifeHook(env, req, p, J, await cfgAll(env), pkgAll); // WA masuk (Fonnte) → AI follow-up
@@ -433,7 +436,7 @@ export default {
           }
         }
         { const hr = await hqAdmin({ env, p, M, b, J, C: await cfgAll(env), cfgSet, origin: u.origin, u, req }); if (hr) return hr; }
-        { const ax = { env, p, M, b, J, C: await cfgAll(env), cfgSet, origin: u.origin, u, req, pkgAll }; const hr = (await agentAdmin(ax)) || (await csAdmin(ax)) || (await lifeAdmin(ax)) || (await growAdmin(ax)) || (await candAdmin(ax, ruleScore)) || (await lexAdmin(ax)) || (await gemAdmin(ax)) || (await jtAdmin(ax)) || (await kvAdmin(ax)) || (await jpAdmin(ax)); if (hr) return hr; }
+        { const ax = { env, p, M, b, J, C: await cfgAll(env), cfgSet, origin: u.origin, u, req, pkgAll }; const hr = (await agentAdmin(ax)) || (await csAdmin(ax)) || (await lifeAdmin(ax)) || (await growAdmin(ax)) || (await candAdmin(ax, ruleScore)) || (await lexAdmin(ax)) || (await gemAdmin(ax)) || (await jtAdmin(ax)) || (await kvAdmin(ax)) || (await jpAdmin(ax)) || (await ibAdmin(ax)); if (hr) return hr; }
         if (p == '/api/admin/announce' && M == 'POST') {
           const tx = String(b.text || '').trim().slice(0, 500);
           if (!tx) return J({ e: 'Pesan kosong' }, 400);
