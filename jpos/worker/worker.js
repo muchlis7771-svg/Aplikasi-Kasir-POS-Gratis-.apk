@@ -14,7 +14,7 @@ import { gemAdmin } from './gem.js';
 import { JTSCHEMA, jtPublic, jtAdmin } from './jt.js';
 import { KVSCHEMA, kvPublic, kvAdmin } from './kv.js';
 import { JPSCHEMA, jpdfPublic, jpAdmin } from './jpdf.js';
-import { IBSCHEMA, ibPublic, ibAdmin, ibGo } from './inbound.js';
+import { IBSCHEMA, IBALTER, ibPublic, ibAdmin, ibGo, ibCron } from './inbound.js';
 const TRYSCHEMA = ['CREATE TABLE IF NOT EXISTS web_try(id INTEGER PRIMARY KEY AUTOINCREMENT,t INTEGER,app TEXT,how TEXT,src TEXT,dv TEXT,inch TEXT,ip TEXT)'];
 import { aiJudge, ruleScore } from './agent.js';
 import { backupDaily, backupList, backupGet, backupPreReset } from './backup.js';
@@ -97,7 +97,7 @@ async function ready(env) {
   if (READY) return;
   await (async () => {
     await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA, ...IBSCHEMA].map((q) => env.DB.prepare(q)));
-    for (const c of [...SALTER, ...RALTER, ...LALTER, ...GALTER]) { try { await env.DB.prepare('ALTER TABLE ' + c).run(); } catch (e) { } }
+    for (const c of [...SALTER, ...RALTER, ...LALTER, ...GALTER, ...IBALTER]) { try { await env.DB.prepare('ALTER TABLE ' + c).run(); } catch (e) { } }
     for (const c of ['phone TEXT', 'exp INTEGER', "plan TEXT DEFAULT 'trial'", 'note TEXT', "tier TEXT DEFAULT 'high'", 'perm TEXT', 'ref_by TEXT']) { try { await env.DB.prepare('ALTER TABLE stores ADD COLUMN ' + c).run(); } catch (e) { } }
     for (const c of ['sess TEXT']) { try { await env.DB.prepare('ALTER TABLE staff ADD COLUMN ' + c).run(); } catch (e) { } }
   })();
@@ -750,5 +750,5 @@ export default {
     } catch (x) { console.error(x && x.stack || x); let pp = ''; try { pp = new URL(req.url).pathname; } catch (e) { } return J({ e: 'Server error' + (pp.startsWith('/api/admin/') ? ': ' + String(x && x.message || x).slice(0, 200) : '') }, 500); } // Head Admin melihat penyebab error supaya cepat diperbaiki
   },
   // Cron Trigger (tiap jam): laporan harian otomatis ke WA & email pemilik toko
-  async scheduled(ev, env, ctx) { await ready(env); const now = ev.scheduledTime || Date.now(), CFG = await cfgAll(env); ctx.waitUntil(Promise.all([cronDaily(env, CFG, now), dueCronCheck(env, CFG, now).catch((e) => console.error('dueCronCheck', e && e.stack || e)), backupDaily(env, now).catch((e) => console.error('backupDaily', e && e.stack || e)), notifRetryRun(env, now).catch((e) => console.error('notifRetryRun', e && e.stack || e)), pruneTrail(env, Date.now()).catch(() => { }), pruneVisits(env, Date.now()).catch(() => { }), agentCron(env, CFG, cfgSet, now).catch((e) => console.error('agentCron', e && e.stack || e)), lifeCron(env, CFG, pkgAll, now).catch((e) => console.error('lifeCron', e && e.stack || e)), growCron(env, CFG, cfgSet, now, ruleScore).catch((e) => console.error('growCron', e && e.stack || e)), botDesc(env, CFG, cfgSet)])); }, // tiap jam: laporan harian + pengingat piutang/stok cadangan (kalau HP tidak aktif) + backup harian ke R2 (1×/hari per toko) + retry notifikasi gagal + hapus riwayat > 30 hari
+  async scheduled(ev, env, ctx) { await ready(env); const now = ev.scheduledTime || Date.now(), CFG = await cfgAll(env); ctx.waitUntil(Promise.all([cronDaily(env, CFG, now), dueCronCheck(env, CFG, now).catch((e) => console.error('dueCronCheck', e && e.stack || e)), backupDaily(env, now).catch((e) => console.error('backupDaily', e && e.stack || e)), notifRetryRun(env, now).catch((e) => console.error('notifRetryRun', e && e.stack || e)), pruneTrail(env, Date.now()).catch(() => { }), pruneVisits(env, Date.now()).catch(() => { }), agentCron(env, CFG, cfgSet, now).catch((e) => console.error('agentCron', e && e.stack || e)), lifeCron(env, CFG, pkgAll, now).catch((e) => console.error('lifeCron', e && e.stack || e)), growCron(env, CFG, cfgSet, now, ruleScore).catch((e) => console.error('growCron', e && e.stack || e)), ibCron(env, CFG, cfgSet, now).catch((e) => console.error('ibCron', e && e.stack || e)), botDesc(env, CFG, cfgSet)])); }, // tiap jam: laporan harian + pengingat piutang/stok cadangan (kalau HP tidak aktif) + backup harian ke R2 (1×/hari per toko) + retry notifikasi gagal + hapus riwayat > 30 hari
 };

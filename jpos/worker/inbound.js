@@ -15,7 +15,11 @@ export const IBSCHEMA = [
   'CREATE INDEX IF NOT EXISTS ib_log_t ON ib_log(t)',
   'CREATE TABLE IF NOT EXISTS ib_click(id INTEGER PRIMARY KEY AUTOINCREMENT,t INTEGER,dest TEXT,prod TEXT,lead INTEGER,src TEXT,ip TEXT)',
   'CREATE INDEX IF NOT EXISTS ib_click_t ON ib_click(t)',
+  // bank konten siap-posting (dibuat AI otomatis tiap jam) — Head Admin tinggal Salin & posting sendiri
+  'CREATE TABLE IF NOT EXISTS ib_content(id INTEGER PRIMARY KEY AUTOINCREMENT,t INTEGER,prod TEXT,angle TEXT,hook TEXT,caption TEXT,tags TEXT,cta TEXT,ai INTEGER DEFAULT 0,used INTEGER DEFAULT 0,used_t INTEGER)',
+  'CREATE INDEX IF NOT EXISTS ib_content_t ON ib_content(used,t)',
 ];
+export const IBALTER = ['ib_leads ADD COLUMN fu INTEGER DEFAULT 0'];
 const DAY = 864e5, clip = (s, n) => String(s == null ? '' : s).slice(0, n), E = new TextEncoder();
 const GRAPH = 'https://graph.facebook.com/v21.0';
 
@@ -38,8 +42,18 @@ export function ibCfg(C) {
     min: Math.max(30, Math.min(95, +C.ib_min || 60)), kw: String(C.ib_kw || KW0).split(',').map((s) => s.trim().toUpperCase()).filter(Boolean).slice(0, 30),
     lynk: C.lynk || 'https://lynk.id/mucus', links,
     pubMsg: C.ib_pub || 'Halo kak 👋 terima kasih komentarnya! Info lengkap & link sudah kami siapkan — kirim DM kata *INFO* ya, atau cek link di bio 🙏',
+    autoContent: C.ib_auto_content !== '0', bank: Math.max(6, Math.min(40, +C.ib_bank || 15)),
   };
 }
+// sudut pandang konten yang dirotasi supaya materi tidak monoton
+const ANGLES = [
+  ['masalah', 'mulai dari masalah/keluhan yang dirasakan pemilik usaha, lalu tawarkan solusinya'],
+  ['sebelum-sesudah', 'bandingkan cara lama yang ribet vs cara baru yang cepat pakai aplikasi ini'],
+  ['fitur', 'tonjolkan 3 fitur unggulan yang paling bikin penasaran'],
+  ['hemat', 'tekankan hemat waktu & biaya, harga terjangkau'],
+  ['sosial', 'kesan ramai dipakai banyak usaha, ajak ikut mencoba'],
+  ['cara', 'jelaskan betapa gampang memakainya dalam 3 langkah'],
+];
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
 async function hmac(secret, msg) { const k = await crypto.subtle.importKey('raw', E.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return hex(await crypto.subtle.sign('HMAC', k, E.encode(msg))); }
 function same(a, b) { a = String(a || ''); b = String(b || ''); if (a.length != b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
@@ -178,6 +192,58 @@ function ttItems(b) {
   return [{ src: 'tiktok', kind: /comment/.test(ev) ? 'comment' : 'dm', uid: String(pick(c, ['from_user_id', 'user_openid', 'sender.id', 'user.id']) || pick(b, ['user_openid']) || ''), uname: String(pick(c, ['from_user_name', 'display_name', 'username', 'user.name']) || ''), mid: String(pick(c, ['message_id', 'comment_id', 'id']) || (b.create_time ? 't' + b.create_time : '')), ref: String(pick(c, ['video_id', 'item_id']) || ''), text }];
 }
 
+// ---------- mesin konten otomatis (dibuat AI, dipost manual oleh Head Admin) ----------
+const CPROD = ['jpos', 'jtemplate', 'jpdf', 'jkonv', 'video', 'jcoffe', 'jdata'];
+function tplContent(prod, angle, L) {
+  const P = ALL[prod] || { n: 'HomeTech', d: 'aplikasi usaha' };
+  return { hook: `Masih repot urus ${P.n}?\nAda cara yang jauh lebih cepat 👇\nCek sampai habis ya`, caption: `${P.n} — ${P.d}. Dipakai langsung di HP, tablet & laptop. Coba gratis dulu, baru putuskan.\n\nLink ada di bio 👇`, tags: '#usahaindonesia #umkm #aplikasiusaha #' + P.n.toLowerCase().replace(/[^a-z0-9]/g, ''), cta: `Coba & info lengkap: ${L.lynk}` };
+}
+export async function ibGenContent(env, C, origin, n) {
+  const G = ibCfg(C); n = Math.max(1, Math.min(6, n || 1)); const out = [];
+  const last = (await env.DB.prepare('SELECT prod FROM ib_content ORDER BY id DESC LIMIT 6').all()).results.map((r) => r.prod);
+  for (let i = 0; i < n; i++) {
+    const prod = CPROD[(last.length + i) % CPROD.length], A = ANGLES[Math.floor(Math.random() * ANGLES.length)], P = ALL[prod] || {};
+    const L = { lynk: /^https:\/\//.test(G.links[prod] || '') ? G.links[prod] : G.lynk, site: origin + '/go/w/' + prod };
+    let c = null;
+    const sys = `Kamu pembuat konten TikTok/Reels untuk HomeTech (software house Indonesia). Produk: ${P.n} — ${P.d}. Buat 1 ide konten promosi dengan sudut pandang: ${A[1]}.\nBahasa Indonesia santai, menjual, tanpa berlebihan. Balas HANYA JSON: {"hook":"3 baris teks yang muncul di layar untuk menahan penonton, pisahkan dengan \\n","caption":"caption 2-4 kalimat, akhiri dengan ajakan cek link di bio","tags":"5-7 hashtag relevan dipisah spasi"}`;
+    let raw = '';
+    if (gemKey(env, C) && C.gem_cs !== '0') { try { raw = await gemChat(env, C, [{ role: 'system', content: sys }, { role: 'user', content: 'Buat sekarang.' }], 320, 0.9); } catch (e) { } }
+    if (!raw && env.AI) { try { raw = await aiRun(env, ['@cf/meta/llama-3.3-70b-instruct-fp8-fast'], { messages: [{ role: 'system', content: sys }, { role: 'user', content: 'Buat sekarang.' }], max_tokens: 360, temperature: 0.9 }); } catch (e) { } }
+    const m = raw && raw.match(/\{[\s\S]*\}/);
+    if (m) { try { const j = JSON.parse(m[0]); c = { hook: clip(j.hook, 300), caption: clip(j.caption, 600), tags: clip(j.tags, 200), cta: `Coba & info: ${L.lynk}`, ai: 1 }; } catch (e) { } }
+    if (!c) c = { ...tplContent(prod, A[0], L), ai: 0 };
+    await env.DB.prepare('INSERT INTO ib_content(t,prod,angle,hook,caption,tags,cta,ai) VALUES(?,?,?,?,?,?,?,?)').bind(Date.now(), prod, A[0], c.hook, c.caption, c.tags, c.cta, c.ai).run();
+    out.push({ prod, ...c });
+  }
+  await ibLog(env, 'konten', 'dibuat', n + ' konten');
+  return out;
+}
+// cron tiap jam: jaga bank konten tetap terisi, buang konten lama yang sudah dipakai
+export async function ibCron(env, C, cfgSet, now) {
+  const G = ibCfg(C); if (!G.on || !G.autoContent) return;
+  const origin = C.site_origin || 'https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev';
+  const n = (await env.DB.prepare('SELECT COUNT(*) n FROM ib_content WHERE used=0').first()).n;
+  if (n < G.bank) await ibGenContent(env, C, origin, Math.min(2, G.bank - n));
+  await env.DB.prepare('DELETE FROM ib_content WHERE used=1 AND used_t<?').bind(now - 14 * DAY).run();
+  // auto follow-up: lead yang sudah dibalas tapi belum klik link dalam 2 hari → siapkan draf FU closing (tidak dikirim otomatis)
+  try {
+    const due = (await env.DB.prepare("SELECT id FROM ib_leads WHERE st='dibalas' AND clicks=0 AND COALESCE(fu,0)<2 AND sent_t<? AND sent_t>? LIMIT 20").bind(now - 2 * DAY, now - 9 * DAY).all()).results;
+    for (const r of due) await ibMakeFu(env, C, origin, r.id);
+  } catch (e) { }
+}
+// buat / perbarui draf follow-up closing untuk 1 lead (dikirim manual oleh Head Admin)
+export async function ibMakeFu(env, C, origin, id) {
+  const G = ibCfg(C), L = await env.DB.prepare('SELECT * FROM ib_leads WHERE id=?').bind(id).first(); if (!L) return null;
+  const stage = Math.min(2, (L.fu || 0)) + 1, prod = L.prod, lk = links(origin, G, prod, id), P = ALL[prod] || {};
+  const sys = `Kamu CS penjualan HomeTech. Calon pembeli ini sebelumnya menghubungi lewat ${L.src} dan sudah kami balas, tapi belum merespons/klik. Buat 1 pesan follow-up singkat (maks 3 kalimat), ramah, tidak memaksa, mendorong untuk mencoba/membeli ${P.n || 'produk kami'}. ${stage >= 2 ? 'Ini follow-up kedua: tambahkan dorongan lembut seperti menanyakan kendala atau menawarkan bantuan sampai bisa.' : ''} Sebut kata LINK di tempat tautan. Balas HANYA pesannya.`;
+  let msg = '';
+  if (gemKey(env, C) && C.gem_cs !== '0') { try { msg = clip(await gemChat(env, C, [{ role: 'system', content: sys }, { role: 'user', content: clip(L.txt, 300) }], 160, 0.6), 500); } catch (e) { } }
+  if (!msg) msg = `Halo${L.uname ? ' ' + clip(L.uname, 30) : ''} 👋 masih berminat dengan ${P.n || 'aplikasi kami'}? Kalau ada yang mau ditanya kami bantu sampai bisa dipakai ya. Coba di sini: LINK`;
+  msg = msg.replace(/LINK/g, lk.lynk);
+  await env.DB.prepare("UPDATE ib_leads SET draft=?,fu=?,st=CASE WHEN st='abaikan' THEN st ELSE 'baru' END,upd=? WHERE id=?").bind(msg, stage, Date.now(), id).run();
+  return msg;
+}
+
 // ---------- rute publik ----------
 export async function ibPublic(x) {
   const { env, p, M, req, u, ip, J, limited, C, origin } = x;
@@ -230,7 +296,7 @@ export async function ibAdmin(x) {
   if (p == '/api/admin/ib' && M == 'GET') {
     const q = clip(u.searchParams.get('q') || '', 60), st = u.searchParams.get('st') || '', tier = u.searchParams.get('tier') || '', src = u.searchParams.get('src') || '';
     const w = [], a = []; if (st) { w.push('st=?'); a.push(st); } if (tier) { w.push('tier=?'); a.push(tier); } if (src) { w.push('src=?'); a.push(src); } if (q) { w.push('(txt LIKE ? OR uname LIKE ?)'); a.push('%' + q + '%', '%' + q + '%'); }
-    const leads = (await env.DB.prepare('SELECT id,t,src,kind,uid,uname,ref,url,txt,kw,prod,score,tier,summary,draft,pub,ai,st,how,sent_t,err,clicks FROM ib_leads' + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY (st=\'baru\') DESC, (tier=\'hot\') DESC, t DESC LIMIT 120').bind(...a).all()).results;
+    const leads = (await env.DB.prepare('SELECT id,t,src,kind,uid,uname,ref,url,txt,kw,prod,score,tier,summary,draft,pub,ai,st,how,sent_t,err,clicks,fu FROM ib_leads' + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY (st=\'baru\') DESC, (tier=\'hot\') DESC, t DESC LIMIT 120').bind(...a).all()).results;
     const one = async (sql, ...v) => (await env.DB.prepare(sql).bind(...v).first()) || {};
     const tot = await one("SELECT COUNT(*) n, SUM(tier='hot') hot, SUM(tier='warm') warm, SUM(st='baru' AND tier!='cold') todo, SUM(st='dibalas') rep, SUM(clicks>0) clk FROM ib_leads");
     const t1 = await one("SELECT COUNT(*) n, SUM(tier='hot') hot, SUM(st='dibalas') rep FROM ib_leads WHERE t>?", today);
@@ -241,18 +307,21 @@ export async function ibAdmin(x) {
     const cdays = (await env.DB.prepare("SELECT CAST((t+28800000)/86400000 AS INTEGER) d, COUNT(*) n, SUM(dest='lynk') lynk FROM ib_click WHERE t>? GROUP BY d ORDER BY d").bind(today - 13 * DAY).all()).results;
     const log = (await env.DB.prepare('SELECT t,src,ev,det FROM ib_log ORDER BY id DESC LIMIT 40').all()).results;
     const lastHook = await one("SELECT MAX(t) t FROM ib_log WHERE ev='webhook'");
+    const content = (await env.DB.prepare('SELECT id,t,prod,angle,hook,caption,tags,cta,ai,used FROM ib_content WHERE used=0 ORDER BY id DESC LIMIT 30').all()).results.map((r) => ({ ...r, name: ALL[r.prod] ? ALL[r.prod].n : r.prod }));
+    const ctot = await one('SELECT COUNT(*) n, SUM(used=0) siap, SUM(used=1) dipakai FROM ib_content');
     const mask = (v) => (v ? clip(v, 4) + '…' + String(v).slice(-4) : '');
     return J({
-      cfg: { on: G.on, autoDm: G.autoDm, autoCm: G.autoCm, autoPr: G.autoPr, min: G.min, kw: G.kw.join(','), pub: G.pubMsg, links: G.links, lynk: G.lynk, metaTok: mask(C.ib_meta_tok), metaSecret: mask(C.ib_meta_secret), ttSecret: mask(C.ib_tt_secret), verify: C.ib_meta_verify },
+      cfg: { on: G.on, autoDm: G.autoDm, autoCm: G.autoCm, autoPr: G.autoPr, min: G.min, kw: G.kw.join(','), pub: G.pubMsg, links: G.links, lynk: G.lynk, autoContent: G.autoContent, bank: G.bank, metaTok: mask(C.ib_meta_tok), metaSecret: mask(C.ib_meta_secret), ttSecret: mask(C.ib_tt_secret), verify: C.ib_meta_verify },
       urls: { meta: origin + '/api/hs/ib/meta', tiktok: origin + '/api/hs/ib/tiktok', hook: origin + '/api/hs/ib/hook/' + C.ib_hook_key },
       ai: gemKey(env, C) ? 'Gemini' : env.AI ? 'Workers AI' : 'aturan', prods: Object.fromEntries(Object.entries(ALL).map(([k, v]) => [k, v.n])), web: Object.keys(WEB),
-      tot, t1, c1, c7, bySrc, byProd, days, cdays, log, lastHook: lastHook.t || 0, leads,
+      tot, t1, c1, c7, bySrc, byProd, days, cdays, log, lastHook: lastHook.t || 0, leads, content, ctot,
     });
   }
   if (p == '/api/admin/ib/cfg' && M == 'POST') {
     const bool = (k, v) => (v != null ? cfgSet(env, k, v ? '1' : '0') : 0);
-    await bool('ib_on', b.on); await bool('ib_auto_dm', b.autoDm); await bool('ib_auto_cm', b.autoCm); await bool('ib_auto_pr', b.autoPr);
+    await bool('ib_on', b.on); await bool('ib_auto_dm', b.autoDm); await bool('ib_auto_cm', b.autoCm); await bool('ib_auto_pr', b.autoPr); await bool('ib_auto_content', b.autoContent);
     if (b.min != null) await cfgSet(env, 'ib_min', Math.max(30, Math.min(95, Math.round(+b.min) || 60)));
+    if (b.bank != null) await cfgSet(env, 'ib_bank', Math.max(6, Math.min(40, Math.round(+b.bank) || 15)));
     if (typeof b.kw == 'string') await cfgSet(env, 'ib_kw', b.kw.toUpperCase().replace(/[^A-Z0-9, ]/g, '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 30).join(','));
     if (typeof b.pub == 'string' && b.pub.trim()) await cfgSet(env, 'ib_pub', clip(b.pub.trim(), 400));
     if (b.links && typeof b.links == 'object') { const o = {}; for (const [k, v] of Object.entries(b.links)) { if (!ALL[k]) continue; const s = String(v || '').trim(); if (!s) continue; if (!/^https:\/\/[^\s"'<>]+$/.test(s)) return J({ e: 'Link ' + ALL[k].n + ' harus diawali https://' }, 400); o[k] = clip(s, 200); } await cfgSet(env, 'ib_links', JSON.stringify(o)); }
@@ -269,7 +338,16 @@ export async function ibAdmin(x) {
     if (b.act == 'ignore') { await env.DB.prepare("UPDATE ib_leads SET st='abaikan',upd=? WHERE id=?").bind(now, id).run(); return J({ ok: 1 }); }
     if (b.act == 'reopen') { await env.DB.prepare("UPDATE ib_leads SET st='baru',upd=? WHERE id=?").bind(now, id).run(); return J({ ok: 1 }); }
     if (b.act == 'draft') { await env.DB.prepare('UPDATE ib_leads SET draft=?,upd=? WHERE id=?').bind(clip(b.text, 1900), now, id).run(); return J({ ok: 1 }); }
+    if (b.act == 'fu') { const msg = await ibMakeFu(env, C, origin, id); if (!msg) return J({ e: 'Lead tidak ditemukan' }, 400); return J({ ok: 1, msg }); }
     if (b.act == 'del') { await env.DB.prepare('DELETE FROM ib_leads WHERE id=?').bind(id).run(); return J({ ok: 1 }); }
+    return J({ e: 'aksi?' }, 400);
+  }
+  // mesin konten: bank materi siap-posting
+  if (p == '/api/admin/ib/content' && M == 'POST') {
+    await cfgSet(env, 'site_origin', origin);
+    if (b.act == 'gen') { const out = await ibGenContent(env, C, origin, Math.max(1, Math.min(6, +b.n || 3))); return J({ ok: 1, n: out.length }); }
+    if (b.act == 'use') { await env.DB.prepare('UPDATE ib_content SET used=1,used_t=? WHERE id=?').bind(now, Math.round(+b.id || 0)).run(); return J({ ok: 1 }); }
+    if (b.act == 'del') { await env.DB.prepare('DELETE FROM ib_content WHERE id=?').bind(Math.round(+b.id || 0)).run(); return J({ ok: 1 }); }
     return J({ e: 'aksi?' }, 400);
   }
   // Opsi B tanpa API: tempel komentar/DM dari TikTok/FB (1 baris = 1 pesan, format "nama: isi" opsional)

@@ -30,7 +30,16 @@ function ibView() {
   const filt = `<div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px">${sel('tier', [['', 'Semua tingkat'], ['hot', '🔥 Hot'], ['warm', '🌤 Warm'], ['cold', '❄️ Biasa']], f.tier)}${sel('st', [['', 'Semua status'], ['baru', 'Belum dibalas'], ['dibalas', 'Sudah dibalas'], ['abaikan', 'Diabaikan']], f.st)}${sel('src', [['', 'Semua sumber'], ...Object.entries(IBSRC)], f.src)}<input placeholder="Cari isi / nama…" value="${esc(f.q)}" onchange="HIBF.q=this.value;HIB=null;R()" style="flex:1;min-width:140px"></div>`;
   const rows = (T.leads || []).map((L) => ibCard(L, T)).join('') || '<p class="mu">Belum ada lead. Hubungkan webhook di ⚙️ Pengaturan, atau tempel komentar di atas.</p>';
   const log = `<details class="cd"><summary><b>Log sistem</b> <small class="mu">(webhook, kirim otomatis, error)</small></summary>${(T.log || []).map((x) => `<div class="row" style="margin:2px 0;font-size:12px"><span>${jtTime(x.t)} · ${esc(x.src)} · <b>${esc(x.ev)}</b></span><span class="mu">${esc(x.det || '')}</span></div>`).join('') || '<small class="mu">Kosong</small>'}</details>`;
-  return head + quick + set + chart + tools + `<div class="cd"><b>Leads</b>${filt}${rows}</div>` + log;
+  return head + ibContentCard(T) + quick + set + chart + tools + `<div class="cd"><b>Leads</b>${filt}${rows}</div>` + log;
+}
+function ibContentCard(T) {
+  const ct = T.ctot || {}, posts = T.content || [];
+  const cards = posts.map((x) => `<div class="cd" style="margin:8px 0"><div class="row" style="margin:0"><span>🎬 <b>${esc(x.name)}</b>${x.ai ? ' · 🤖' : ''}</span><small class="mu">${jtTime(x.t)}</small></div>
+      <div style="white-space:pre-wrap;font-size:13px;margin:6px 0;line-height:1.45"><b>${esc(x.hook || '')}</b>\n\n${esc(x.caption || '')}\n\n${esc(x.cta || '')}\n<span style="color:#7aa2ff">${esc(x.tags || '')}</span></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin:0"><button class="gh pri" onclick="ibPostCopy(${x.id})">⧉ Salin & buka TikTok</button><button class="gh" onclick="ibPostCopy(${x.id},1)">Salin caption</button><button class="gh d" onclick="ibPost(this,${x.id},'del')">🗑</button></div></div>`).join('') || '<p class="mu" style="margin:6px 0">Belum ada konten. Tekan "Buat konten sekarang" atau tunggu dibuat otomatis tiap jam.</p>';
+  return `<div class="cd" style="border-color:#b45309"><div class="row" style="margin:0"><h3 style="margin:0">🎬 Studio Konten Otomatis</h3><span class="wrap"><button class="gh pri" onclick="ibGen(this)">✨ Buat konten sekarang</button></span></div>
+    <small class="mu">Head Admin membuat materi promosi siap-posting (hook + caption + hashtag + link terlacak) secara otomatis tiap jam. Kamu tinggal <b>Salin & buka TikTok</b>, tempel, posting. <b>${ct.siap || 0}</b> siap dipakai · <b>${ct.dipakai || 0}</b> sudah dipakai.</small>
+    <details style="margin-top:8px"><summary><b>${(T.content || []).length} materi siap diposting</b> <small class="mu">(tekan untuk lihat)</small></summary>${cards}</details></div>`;
 }
 function ibCard(L, T) {
   const prod = T.prods[L.prod] || 'Umum', canApi = (L.src == 'facebook' || L.src == 'instagram') && T.cfg.metaTok;
@@ -41,7 +50,7 @@ function ibCard(L, T) {
     <small class="mu">Produk: <b>${esc(prod)}</b> · ${esc(L.summary || '')} · ${st}${L.clicks ? ` · 🔗 <b>${L.clicks}</b> klik link` : ''}${L.err ? `<br><span style="color:#ff6b6b">⚠️ ${esc(L.err)}</span>` : ''}</small>
     ${L.kind == 'comment' && L.pub ? `<div style="margin:6px 0 0"><small class="mu">Balasan publik:</small><div style="font-size:13px">${esc(L.pub)}</div></div>` : ''}
     <textarea id="ibd${L.id}" rows="4" style="width:100%;margin-top:6px" onchange="ibAct(null,${L.id},'draft',this.value)">${esc(L.draft || '')}</textarea>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 0;justify-content:flex-start">${send}${L.st != 'dibalas' ? `<button class="gh" onclick="ibAct(this,${L.id},'mark')">✓ Tandai dibalas</button>` : ''}${L.st == 'baru' ? `<button class="gh" onclick="ibAct(this,${L.id},'ignore')">Abaikan</button>` : `<button class="gh" onclick="ibAct(this,${L.id},'reopen')">↺ Buka lagi</button>`}<button class="gh d" onclick="if(confirm('Hapus lead ini?'))ibAct(this,${L.id},'del')">🗑</button></div></div>`;
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 0;justify-content:flex-start">${send}<button class="gh" onclick="ibFu(this,${L.id})" title="Buat pesan follow-up untuk mendorong closing">🔁 Follow-up closing${L.fu ? ' (' + L.fu + ')' : ''}</button>${L.st != 'dibalas' ? `<button class="gh" onclick="ibAct(this,${L.id},'mark')">✓ Tandai dibalas</button>` : ''}${L.st == 'baru' ? `<button class="gh" onclick="ibAct(this,${L.id},'ignore')">Abaikan</button>` : `<button class="gh" onclick="ibAct(this,${L.id},'reopen')">↺ Buka lagi</button>`}<button class="gh d" onclick="if(confirm('Hapus lead ini?'))ibAct(this,${L.id},'del')">🗑</button></div></div>`;
 }
 function ibSetView(T) {
   const c = T.cfg, U = T.urls, ln = (k) => esc((c.links || {})[k] || '');
@@ -51,6 +60,8 @@ function ibSetView(T) {
     <label class="row" style="margin:6px 0"><span>Balas DM otomatis <small class="mu">(🔥 hot / berisi kata kunci, 1x per orang per 24 jam — Facebook & Instagram)</small></span><input type="checkbox" id="ibAd"${c.autoDm ? ' checked' : ''}></label>
     <label class="row" style="margin:6px 0"><span>Balas komentar publik otomatis <small class="mu">("cek DM / ketik INFO", maks 30/jam)</small></span><input type="checkbox" id="ibAc"${c.autoCm ? ' checked' : ''}></label>
     <label class="row" style="margin:6px 0"><span>Pesan pribadi pembuka dari komentar 🔥 <small class="mu">(private reply, maks 1x per komentar)</small></span><input type="checkbox" id="ibAp"${c.autoPr ? ' checked' : ''}></label>
+    <label class="row" style="margin:6px 0"><span>🎬 Buat konten promosi otomatis tiap jam <small class="mu">(materi siap-posting, bukan auto-posting)</small></span><input type="checkbox" id="ibAco"${c.autoContent ? ' checked' : ''}></label>
+    <div class="row" style="margin:6px 0;gap:6px"><span>Jumlah materi di bank</span><input type="number" id="ibBank" min="6" max="40" value="${c.bank || 15}" style="width:80px"></div>
     <div class="row" style="margin:6px 0;gap:6px"><span>Batas skor 🔥 Hot</span><input type="number" id="ibMin" min="30" max="95" value="${c.min}" style="width:80px"></div>
     <div style="margin:6px 0"><small class="mu">Kata kunci DM (pisahkan koma) — sebut di video: "DM kata <b>INFO</b> untuk link-nya"</small><input id="ibKw" value="${esc(c.kw)}" style="width:100%"></div>
     <div style="margin:6px 0"><small class="mu">Balasan publik untuk komentar</small><textarea id="ibPub" rows="2" style="width:100%">${esc(c.pub)}</textarea></div>
@@ -70,8 +81,17 @@ function ibSetView(T) {
 }
 function ibSave(b) {
   const links = {}; document.querySelectorAll('[data-ibl]').forEach((i) => { links[i.dataset.ibl] = i.value.trim(); });
-  busy(b, async () => { try { await haApi('/api/admin/ib/cfg', { method: 'POST', body: hubJ({ on: $('#ibOn').checked, autoDm: $('#ibAd').checked, autoCm: $('#ibAc').checked, autoPr: $('#ibAp').checked, min: +$('#ibMin').value, kw: $('#ibKw').value, pub: $('#ibPub').value, links }) }); toast('✅ Tersimpan'); HIB = null; R(); } catch (e) { toast(e.message); } });
+  busy(b, async () => { try { await haApi('/api/admin/ib/cfg', { method: 'POST', body: hubJ({ on: $('#ibOn').checked, autoDm: $('#ibAd').checked, autoCm: $('#ibAc').checked, autoPr: $('#ibAp').checked, autoContent: $('#ibAco').checked, bank: +$('#ibBank').value, min: +$('#ibMin').value, kw: $('#ibKw').value, pub: $('#ibPub').value, links }) }); toast('✅ Tersimpan'); HIB = null; R(); } catch (e) { toast(e.message); } });
 }
+function ibGen(b) { busy(b, async () => { try { const r = await haApi('/api/admin/ib/content', { method: 'POST', body: hubJ({ act: 'gen', n: 3 }), ms: 90000 }); toast(`✅ ${r.n} materi konten dibuat`); HIB = null; R(); } catch (e) { toast(e.message); } }); }
+function ibPost(b, id, act) { busy(b, async () => { try { await haApi('/api/admin/ib/content', { method: 'POST', body: hubJ({ act, id }) }); HIB = null; R(); } catch (e) { toast(e.message); } }); }
+async function ibPostCopy(id, capOnly) {
+  const x = (HIB.content || []).find((p) => p.id == id); if (!x) return;
+  const t = capOnly ? `${x.caption || ''}\n${x.cta || ''}\n${x.tags || ''}` : `${x.hook || ''}\n\n${x.caption || ''}\n\n${x.cta || ''}\n${x.tags || ''}`;
+  await ibCopy(t, capOnly ? 'Caption disalin' : 'Materi disalin — tempel saat posting di TikTok');
+  if (!capOnly) { try { await haApi('/api/admin/ib/content', { method: 'POST', body: hubJ({ act: 'use', id }) }); } catch (e) { } window.open('https://www.tiktok.com/tiktokstudio/upload', '_blank', 'noopener'); HIB = null; R(); }
+}
+function ibFu(b, id) { busy(b, async () => { try { const r = await haApi('/api/admin/ib/lead', { method: 'POST', body: hubJ({ id, act: 'fu' }), ms: 60000 }); toast('✅ Follow-up dibuat — cek draf lalu kirim'); HIB = null; R(); } catch (e) { toast(e.message); } }); }
 function ibSaveKeys(b) {
   const o = {}; const ms = $('#ibMs'), mt = $('#ibMt'), ts = $('#ibTs');
   if (ms && ms.value.trim()) o.metaSecret = ms.value.trim(); if (mt && mt.value.trim()) o.metaTok = mt.value.trim(); if (ts && ts.value.trim()) o.ttSecret = ts.value.trim();
