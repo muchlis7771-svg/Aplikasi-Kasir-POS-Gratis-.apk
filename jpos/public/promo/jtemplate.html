@@ -17,19 +17,19 @@ html,body{margin:0}
 body{font-family:var(--f);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
-.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px clamp(12px,3vw,28px);background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px 24px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none}
 .brand svg{width:40px;height:40px;flex:0 0 40px;filter:drop-shadow(0 6px 12px #1f4fd840)}
 .brand b{font-size:19px;letter-spacing:-.02em}
 .brand small{display:block;font-size:11.5px;color:var(--mu);font-weight:600;margin-top:-2px}
 .top .sp{flex:1}
 .top a.bk{font-size:13px;font-weight:700;color:var(--mu);text-decoration:none;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fff}
-.hero{padding:22px clamp(14px,3vw,28px) 6px;max-width:1380px;margin:0 auto}
-.hero h1{font-size:clamp(23px,3.2vw,36px);letter-spacing:-.03em;margin:0 0 6px;line-height:1.12}
+.hero{padding:22px 24px 6px;max-width:1380px;margin:0 auto}
+.hero h1{font-size:34px;letter-spacing:-.03em;margin:0 0 6px;line-height:1.12}
 .hero p{margin:0;color:var(--mu);max-width:720px;line-height:1.55}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .badges span{font-size:12px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 10px}
-.app{max-width:1380px;margin:0 auto;padding:14px clamp(12px,3vw,28px) 120px;display:grid;grid-template-columns:minmax(330px,440px) 1fr;gap:18px;align-items:start}
+.app{max-width:1380px;margin:0 auto;padding:14px 24px 120px;display:grid;grid-template-columns:minmax(360px,450px) 1fr;gap:18px;align-items:start}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 18px 40px -30px #0b1f4d55}
 .panel h3{font-size:14.5px;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
 .panel h3:first-child{margin-top:0}
@@ -87,7 +87,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .dl .lb{color:#9aa6bd;font-size:12px;font-weight:700;align-self:center;padding:0 4px 0 6px;white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#121a2c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:90vw;text-align:center;box-shadow:0 10px 30px #0006}
 .mtab{display:none}
-.foot{max-width:1380px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 40px;color:var(--mu);font-size:12.5px;line-height:1.6}
+.foot{max-width:1380px;margin:0 auto;padding:0 24px 40px;color:var(--mu);font-size:12.5px;line-height:1.6}
 /* ===== kertas nota/kwitansi ===== */
 .paper{background:#fff;color:#111;box-shadow:0 22px 50px -24px #0b1f4d66,0 2px 6px #0b1f4d14;position:relative}
 .paper *{box-sizing:border-box}
@@ -240,19 +240,62 @@ body.cap .paper .emd.demo .eml{display:block}body.cap .paper .emd.demo .emx{disp
 .p-ka .stub .hw{font-size:16px}
 .p-ka .rp b.hw{font-size:28px}
 .p-ka .jtf{position:absolute;right:12px;bottom:3px;margin:0}
-@media (max-width:900px){
-  .app{grid-template-columns:1fr;padding-bottom:140px}
-  .view{position:static}
-  .mtab{display:grid;grid-template-columns:1fr 1fr;gap:6px;position:sticky;top:61px;z-index:25;background:var(--bg);padding:8px 12px}
-  .mtab button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px;font-weight:800}
-  .mtab button.a{background:var(--ink);color:#fff;border-color:var(--ink)}
-  body[data-m=edit] .view{display:none}
-  body[data-m=view] .panel{display:none}
-  .stage{padding:12px;min-height:300px}
-  .dl .lb{display:none}
-  .top a.bk span{display:none}
-}
-@media (max-width:420px){.it,.ith{grid-template-columns:1fr 42px 54px 78px 28px}.g3{grid-template-columns:1fr 1fr}}
+/* ===== tata letak otomatis per perangkat (data-lay dari device.js: m = HP, t = tablet/jendela sedang, d = laptop/PC) — tetap benar walau browser memakai mode "situs desktop" ===== */
+html,body{overflow-x:hidden;max-width:100%}
+html[data-lay=t] .top,html[data-lay=t] .hero,html[data-lay=t] .app,html[data-lay=t] .foot{padding-left:16px;padding-right:16px}
+html[data-lay=t] .hero h1{font-size:28px}
+html[data-lay=t] .app{grid-template-columns:minmax(310px,380px) 1fr;gap:14px}
+html[data-lay=t] .view{top:66px}
+html[data-lay=m] .top{padding:8px 12px;gap:8px}
+html[data-lay=m] .brand svg{width:34px;height:34px;flex-basis:34px}
+html[data-lay=m] .brand b{font-size:17px}html[data-lay=m] .brand small{font-size:11px}
+html[data-lay=m] .top a.bk{padding:7px 10px;font-size:12.5px}html[data-lay=m] .top a.bk span{display:none}
+html[data-lay=m] .hero{padding:12px 12px 2px}
+html[data-lay=m] .hero h1{font-size:21px;line-height:1.2}
+html[data-lay=m] .hero p.lg{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html[data-lay=m] .badges{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}html[data-lay=m] .badges span{flex:0 0 auto}
+html[data-lay=m] .app{grid-template-columns:1fr;padding:8px 10px 150px;gap:10px}
+html[data-lay=m] .panel{padding:10px;border-radius:16px}
+html[data-lay=m] .view{position:static}
+html[data-lay=m] .mtab{display:grid;grid-template-columns:1fr 1fr;gap:6px;position:sticky;top:54px;z-index:25;background:var(--bg);padding:8px 10px}
+html[data-lay=m] .mtab button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px;font-weight:800}
+html[data-lay=m] .mtab button.a{background:var(--ink);color:#fff;border-color:var(--ink)}
+html[data-lay=m] body[data-m=edit] .view{display:none}
+html[data-lay=m] body[data-m=view] .panel{display:none}
+html[data-lay=m] .stage{padding:10px;min-height:300px;border-radius:14px}
+html[data-lay=m] .dl{max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
+html[data-lay=m] .dl .lb{display:none}html[data-lay=m] .dl button{padding:10px 11px}
+html[data-lay=m] .foot{padding:0 12px 40px}
+html[data-lay=m] .g3{grid-template-columns:1fr 1fr}
+html[data-lay=m] .it,html[data-lay=m] .ith{grid-template-columns:1fr 40px 52px 76px 28px;gap:4px}
+html[data-lay=m] .cats{grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-lay=m] .tpls{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* cadangan untuk browser tanpa skrip deteksi */
+@media (max-width:719px){html:not([data-lay]) .app{grid-template-columns:1fr}}
+/* langkah ringkas (bisa dibuka-tutup) */
+.prog{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:0 0 10px}.prog span{height:5px;border-radius:3px;background:#e3e7ef;transition:background .2s}.prog span.ok{background:var(--ok)}.prog span.on{background:var(--acc)}
+.stp{border:1px solid var(--line);border-radius:14px;margin:0 0 8px;background:#fff;overflow:hidden}
+.stp>summary{list-style:none;display:flex;gap:10px;align-items:center;padding:12px 12px;cursor:pointer;user-select:none}
+.stp>summary::-webkit-details-marker{display:none}
+.stp>summary::after{content:'';width:9px;height:9px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);margin:0 4px 4px auto;transition:transform .2s;flex:0 0 auto}
+.stp[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.stp>summary i{font-style:normal;width:26px;height:26px;border-radius:9px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;flex:0 0 auto}
+.stp.ok>summary i{background:var(--ok)}.stp.ok>summary i::before{content:'✓'}.stp.ok>summary i{font-size:0}.stp.ok>summary i::before{font-size:14px}
+.stp>summary b{display:block;font-size:14.5px}.stp>summary small{display:block;font-size:12px;color:var(--mu);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stp>summary span{min-width:0;flex:1}
+.stp[open]>summary{border-bottom:1px solid var(--line);background:#fafbfd}
+.stp .sb{padding:4px 12px 12px}
+.sl{font-size:12px;font-weight:700;color:var(--mu);margin:12px 0 6px}
+.btn.nx{width:100%;justify-content:center;margin-top:12px;padding:11px;background:#f1f4fb;border-color:#dfe5f2;color:var(--acc)}.btn.p.nx{background:var(--acc);color:#fff}
+.panel>.note{margin-top:10px}
+/* galeri logo */
+.lgm{position:fixed;inset:0;z-index:90;background:rgba(10,15,30,.55);display:grid;place-items:center;padding:12px}
+.lgb{background:#fff;border-radius:18px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:14px 14px 12px}
+.lgh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.lgh b{font-size:15px}
+.lgg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lgg button{border:1px solid var(--line);background:#f7f8fb;border-radius:14px;padding:8px;cursor:pointer;display:grid;gap:4px;justify-items:center}
+.lgg button.a{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}.lgg img{width:100%;max-width:120px;aspect-ratio:1;object-fit:contain}.lgg small{font-size:10.5px;color:var(--mu);font-weight:700;text-align:center}
+html[data-lay=m] .lgg{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}html[data-lay=m] .lgb{max-height:92vh;padding:12px 10px}
 body.caph .view{display:block!important;position:absolute!important;left:-10000px;top:0;width:900px}
 #mtrM[hidden]{display:none!important}
 @media print{body *{visibility:hidden}#paper,#paper *{visibility:visible}#paper{position:absolute;left:0;top:0;box-shadow:none}.stage .sc{transform:none!important}@page{margin:6mm}}
@@ -269,23 +312,26 @@ body.caph .view{display:block!important;position:absolute!important;left:-10000p
 </header>
 <section class="hero">
   <h1>Buat nota & kwitansi usaha Anda dalam 1 menit</h1>
-  <p>Pilih jenis usaha, ketik nama toko — logo, contoh barang & nomor nota terisi otomatis. Ubah sesuka hati, lalu unduh sebagai PDF, gambar, Excel atau Word. Gratis, tanpa daftar.</p>
+  <p class="lg">Pilih jenis usaha, ketik nama toko — logo, contoh barang & nomor nota terisi otomatis. Ubah sesuka hati, lalu unduh sebagai PDF, gambar, Excel atau Word. Gratis, tanpa daftar.</p>
   <div class="badges"><span>🧾 Nota & struk</span><span>✍️ Kwitansi + terbilang otomatis</span><span>🎨 Logo otomatis</span><span>🔒 Isi nota tidak disimpan di server</span></div>
 </section>
 <div class="mtab"><button type="button" data-m="edit" class="a">✏️ Isi data</button><button type="button" data-m="view">👁️ Lihat hasil</button></div>
 <main class="app">
   <section class="panel" id="ed">
-    <h3><i>1</i> Jenis dokumen & usaha</h3>
+    <div class="prog" aria-hidden="true"><span data-pg="1"></span><span data-pg="2"></span><span data-pg="3"></span><span data-pg="4"></span><span data-pg="5"></span></div>
+    <details class="stp" data-s="1" open><summary><i>1</i><span><b>Jenis & template</b><small id="sum1">Nota atau kwitansi, pilih jenis usaha</small></span></summary><div class="sb">
     <div class="tabs2" id="kind"><button type="button" data-k="nota" class="a">🧾 Nota / Struk</button><button type="button" data-k="kw">✍️ Kwitansi</button></div>
     <div class="cats" id="cats"></div>
-    <h3><i>2</i> Pilih template</h3>
+    <p class="sl">Gaya template</p>
     <div class="tpls" id="tpls"></div>
-    <h3><i>3</i> Data usaha</h3>
+    <button class="btn nx" type="button" data-nx="2">Lanjut: data usaha ›</button></div></details>
+    <details class="stp" data-s="2"><summary><i>2</i><span><b>Data usaha</b><small id="sum2">Nama, logo, alamat, kontak</small></span></summary><div class="sb">
     <label class="f">Nama usaha<input id="biz" maxlength="50" placeholder="mis. Toko Bangunan Sinar Jaya"></label>
-    <div class="logo-row"><img id="logoImg" alt="Logo"><div class="bt"><button class="btn s" type="button" id="lgNext">🎲 Logo lain</button><button class="btn s" type="button" id="lgUp">⬆️ Unggah logo</button><button class="btn s" type="button" id="lgOff">Tanpa logo</button><input type="file" id="lgFile" accept="image/*" hidden></div></div>
+    <div class="logo-row"><img id="logoImg" alt="Logo"><div class="bt"><button class="btn s p" type="button" id="lgGal">🎨 Galeri logo</button><button class="btn s" type="button" id="lgNext">🎲 Logo lain</button><button class="btn s" type="button" id="lgUp">⬆️ Unggah logo</button><button class="btn s" type="button" id="lgOff">Tanpa logo</button><input type="file" id="lgFile" accept="image/*" hidden></div></div>
     <label class="f">Alamat<input id="addr" maxlength="90" placeholder="Jl. ... , Kota"></label>
     <div class="g2"><label class="f">No. HP / WA<input id="tel" maxlength="24" inputmode="tel"></label><label class="f">Warna tema<input id="col" type="color" value="#1f4fd8" style="height:40px;padding:3px"></label></div>
-    <h3><i>4</i> Isi transaksi</h3>
+    <button class="btn nx" type="button" data-nx="3">Lanjut: barang & transaksi ›</button></div></details>
+    <details class="stp" data-s="3"><summary><i>3</i><span><b>Barang & transaksi</b><small id="sum3">Nomor, tanggal, daftar barang</small></span></summary><div class="sb">
     <div class="g3"><label class="f">No. dokumen<input id="no" maxlength="24"></label><label class="f">Tanggal<input id="dt" type="date"></label><label class="f">Jam<input id="tm" type="time"></label></div>
     <div class="g2"><label class="f" id="custL">Nama pelanggan<input id="cust" maxlength="40"></label><label class="f">Petugas / kasir<input id="staff" maxlength="30"></label></div>
     <div id="extra"></div>
@@ -293,15 +339,20 @@ body.caph .view{display:block!important;position:absolute!important;left:-10000p
     <div class="items" id="items"></div>
     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn s" type="button" id="addIt">＋ Tambah baris</button><button class="btn s" type="button" id="auto">✨ Isi contoh otomatis</button></div>
     <div class="g3"><label class="f">Diskon (Rp/%)<input id="disc" maxlength="12" placeholder="0 atau 10%"></label><label class="f">Pajak/PPN %<input id="tax" type="number" min="0" max="100" step="0.5" placeholder="0"></label><label class="f" id="shipL">Ongkir / biaya<input id="ship" inputmode="numeric" placeholder="0"></label></div>
+    <button class="btn nx" type="button" data-nx="4">Lanjut: pembayaran & cap ›</button></div></details>
+    <details class="stp" data-s="4"><summary><i>4</i><span><b>Pembayaran, cap & meterai</b><small id="sum4">Metode bayar, LUNAS, meterai</small></span></summary><div class="sb">
     <div class="g3"><label class="f">Metode bayar<select id="pay"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Debit</option><option>Tempo</option></select></label><label class="f">Dibayar<input id="paid" inputmode="numeric" placeholder="otomatis"></label><label class="f">Cap<select id="stamp"><option value="">Tanpa cap</option><option selected>LUNAS</option><option>DP</option><option>BELUM LUNAS</option></select></label></div>
     <div class="g2" id="mtrL"><label class="f">Meterai<select id="mtr"><option value="off">Tidak pakai</option><option value="auto">Otomatis (≥ Rp5 juta)</option><option value="on">Selalu tampilkan</option></select></label><label class="f">Jenis meterai<select id="mtt"><option value="e">e-Meterai (digital)</option><option value="t">Meterai tempel (kertas)</option></select></label></div>
     <p class="note" id="mtrN" style="margin-top:4px">ℹ️ Sudah punya meterai? <b>e-Meterai</b>: unduh PDF di sini lalu bubuhkan lewat portal resmi — <button type="button" class="btn s" id="mtrHow" style="padding:3px 8px">lihat caranya</button>. <b>Meterai tempel</b>: cetak kwitansi, tempel meterai di kotak, lalu tanda tangan melewati meterai.</p>
     <label class="chk" id="mdL" style="margin-top:6px"><input type="checkbox" id="mdemo"><span>👁️ Tampilkan contoh posisi e-Meterai di pratinjau (tidak ikut terunduh/tercetak)</span></label>
     <label class="chk" id="hwL" style="margin-top:6px"><input type="checkbox" id="hw" checked><span>✍️ Isian bergaya tulisan tangan (untuk Kwitansi Asli)</span></label>
     <label class="f" id="forL">Untuk pembayaran<input id="for" maxlength="120" placeholder="otomatis dari daftar di atas"></label>
+    <button class="btn nx" type="button" data-nx="5">Lanjut: tanda tangan ›</button></div></details>
+    <details class="stp" data-s="5"><summary><i>5</i><span><b>Tanda tangan & selesai</b><small id="sum5">Catatan, kota, penanda tangan, persetujuan</small></span></summary><div class="sb">
     <label class="f">Catatan kaki<input id="note" maxlength="120"></label>
     <div class="g2"><label class="f">Kota (tanda tangan)<input id="city" maxlength="30"></label><label class="f">Nama penanda tangan<input id="sign" maxlength="30"></label></div>
     <label class="chk"><input type="checkbox" id="agree"><span>Saya pemilik/pengelola usaha ini dan dokumen dibuat untuk transaksi sungguhan. Saya tidak membuat nota/kwitansi palsu atas nama usaha lain.</span></label>
+    <button class="btn p nx" type="button" data-nx="done">✅ Selesai — lihat & unduh</button></div></details>
     <p class="note">🔒 Isi nota & kwitansi hanya ada di perangkat Anda — tidak dikirim atau disimpan di server. Kami hanya mencatat jenis template, format unduhan, nama usaha & jenis perangkat untuk statistik.</p>
   </section>
   <section class="view">
@@ -353,11 +404,21 @@ body.caph .view{display:block!important;position:absolute!important;left:-10000p
       ['apotek', '💊', 'Apotek / Toko Obat', '#00838f', 'Apotek Sehat', [['Paracetamol 500mg', 1, 'strip', 6000], ['Vitamin C 1000', 1, 'tube', 45000], ['Masker Medis', 1, 'box', 25000]], 'Obat yang sudah dibeli tidak dapat dikembalikan.'],
       ['resto', '🍜', 'Rumah Makan / Kafe', '#bf360c', 'Warung Makan Sedap', [['Nasi Goreng Spesial', 2, 'porsi', 25000], ['Ayam Bakar', 1, 'porsi', 28000], ['Es Teh Manis', 3, 'gls', 5000]], 'Terima kasih, silakan datang kembali!'],
       ['elektronik', '📱', 'Elektronik / HP', '#283593', 'Cell Center', [['Charger Fast 25W', 1, 'pcs', 135000], ['Tempered Glass', 1, 'pcs', 35000], ['Pulsa 50rb', 1, 'trx', 51000]], 'Garansi toko 7 hari sesuai ketentuan.'],
+      ['kopi', '☕', 'Kedai Kopi', '#5d4037', 'Kopi Senja', [['Es Kopi Susu Aren', 2, 'gls', 22000], ['Americano', 1, 'gls', 20000], ['Croissant', 2, 'pcs', 18000]], 'Terima kasih — sampai jumpa di Kopi Senja!'],
+      ['bakery', '🎂', 'Toko Kue & Roti', '#c2185b', 'Dapur Kue Manis', [['Bolu Pandan', 1, 'loyang', 85000], ['Roti Sobek', 2, 'bks', 22000], ['Kue Lapis', 10, 'pcs', 5000]], 'Pesanan kue ulang tahun minimal H-2.'],
+      ['laundry', '🧺', 'Laundry', '#0277bd', 'Laundry Bersih Wangi', [['Cuci + setrika', 6, 'kg', 8000], ['Bed cover', 1, 'pcs', 35000], ['Ekspres 1 hari', 1, 'paket', 15000]], 'Cucian tidak diambil > 30 hari bukan tanggung jawab kami.'],
+      ['salon', '💈', 'Salon & Barbershop', '#6a1b9a', 'Barbershop Gentleman', [['Potong rambut', 1, 'org', 45000], ['Cuci + pijat kepala', 1, 'org', 25000], ['Pomade', 1, 'pcs', 65000]], 'Booking via WhatsApp untuk antrean cepat.'],
+      ['cuci', '🚿', 'Cuci Mobil & Motor', '#00838f', 'Cuci Kilat Express', [['Cuci mobil + vacuum', 1, 'unit', 50000], ['Cuci motor', 2, 'unit', 15000], ['Poles body', 1, 'unit', 150000]], 'Barang berharga harap dibawa sebelum kendaraan dicuci.'],
+      ['emas', '💍', 'Toko Emas & Perhiasan', '#b8860b', 'Toko Emas Cahaya', [['Cincin emas 17K', 2.5, 'gr', 1050000], ['Ongkos bikin', 1, 'pcs', 50000]], 'Simpan nota ini untuk penjualan kembali.'],
+      ['cetak', '🖨️', 'Percetakan & Fotokopi', '#37474f', 'Digital Printing Prima', [['Spanduk 3x1 m', 2, 'lbr', 75000], ['Kartu nama', 2, 'box', 45000], ['Fotokopi', 150, 'lbr', 300]], 'Desain yang sudah disetujui tidak dapat diubah.'],
+      ['ekspedisi', '🚚', 'Ekspedisi & Kurir', '#ef6c00', 'Kirim Cepat Express', [['Paket reguler (Jakarta)', 3, 'kg', 12000], ['Packing kayu', 1, 'paket', 35000]], 'Klaim kerusakan maks. 2×24 jam dengan foto & nota.'],
       ['umum', '🏬', 'Toko lainnya', '#1f4fd8', 'Toko Serba Ada', [['Barang A', 1, 'pcs', 25000], ['Barang B', 2, 'pcs', 15000]], 'Terima kasih atas kunjungan Anda.']
     ],
     kw: [
       ['rentalmobil', '🚗', 'Rental Mobil', '#0d47a1', 'Rental Mobil Amanah', [['Sewa Avanza (lepas kunci)', 3, 'hari', 350000], ['Antar-jemput bandara', 1, 'kali', 100000]], 'Kendaraan wajib dikembalikan dalam kondisi baik & BBM seperti semula.', 'rent'],
       ['rentalmotor', '🛵', 'Rental Motor', '#00695c', 'Rental Motor Lancar', [['Sewa Vario 125', 2, 'hari', 85000], ['Helm tambahan', 2, 'hari', 10000]], 'Keterlambatan pengembalian dikenakan biaya per jam.', 'rent'],
+      ['hotel5', '🏰', 'Hotel Bintang 5', '#1a237e', 'The Grand Samudra Hotel', [['Executive Suite', 2, 'malam', 3250000], ['Breakfast buffet', 4, 'pax', 275000], ['Spa 90 menit', 1, 'sesi', 850000], ['Airport transfer', 1, 'kali', 450000]], 'Check-in 15.00 · Check-out 12.00 · Harga termasuk pajak & layanan.', 'stay'],
+      ['resort', '🌴', 'Resort & Spa', '#00695c', 'Lagoon Bay Resort', [['Pool Villa', 3, 'malam', 4800000], ['Paket honeymoon', 1, 'paket', 1500000]], 'Kebijakan pembatalan: 7 hari sebelum kedatangan.', 'stay'],
       ['hotel', '🏨', 'Hotel', '#4527a0', 'Hotel Nusantara', [['Kamar Deluxe', 2, 'malam', 450000], ['Extra bed', 1, 'malam', 150000], ['Sarapan tambahan', 2, 'pax', 45000]], 'Check-in 14.00 · Check-out 12.00.', 'stay'],
       ['penginapan', '🛏️', 'Penginapan / Homestay', '#5d4037', 'Homestay Damai', [['Kamar Standar', 2, 'malam', 200000]], 'Terima kasih telah menginap.', 'stay'],
       ['villa', '🏡', 'Villa', '#1b5e20', 'Villa Puncak Asri', [['Sewa Villa 3 kamar', 2, 'malam', 1500000], ['Paket BBQ', 1, 'paket', 350000]], 'Deposit kerusakan dikembalikan saat check-out.', 'stay'],
@@ -367,6 +428,13 @@ body.caph .view{display:block!important;position:absolute!important;left:-10000p
       ['jasa', '🛠️', 'Jasa / Servis', '#455a64', 'Jasa Servis Mandiri', [['Servis AC + freon', 2, 'unit', 250000]], 'Garansi pekerjaan 30 hari.'],
       ['sewa', '🎪', 'Sewa Gedung / Tenda', '#ad1457', 'Sewa Tenda Barokah', [['Tenda 6x12 m', 1, 'paket', 2500000], ['Kursi', 200, 'bh', 3500]], 'DP 50% saat pemesanan, pelunasan H-1.'],
       ['les', '🎓', 'Pendidikan / Les', '#1565c0', 'Bimbel Cerdas', [['SPP les Matematika', 1, 'bulan', 350000]], 'Terima kasih atas kepercayaan Anda.'],
+      ['travel', '✈️', 'Travel & Tour', '#0277bd', 'Nusa Travel & Tour', [['Paket tur Bali 4H3M', 2, 'org', 3750000], ['Tiket pesawat PP', 2, 'org', 1850000]], 'DP 30% tidak dapat dikembalikan bila batal.'],
+      ['kontraktor', '🏗️', 'Kontraktor & Renovasi', '#e65100', 'CV Bangun Karya', [['Renovasi dapur (termin 1)', 1, 'termin', 15000000], ['Material keramik', 40, 'm²', 125000]], 'Pembayaran sesuai termin dalam kontrak kerja.'],
+      ['catering', '🍱', 'Catering', '#bf360c', 'Catering Dapur Ibu', [['Nasi kotak menu A', 150, 'kotak', 35000], ['Snack box', 150, 'box', 15000]], 'Pelunasan paling lambat H-1 acara.'],
+      ['klinik', '🩺', 'Klinik & Praktik', '#00838f', 'Klinik Pratama Sehat', [['Konsultasi dokter umum', 1, 'kali', 100000], ['Obat', 1, 'paket', 85000]], 'Semoga lekas sembuh.'],
+      ['wo', '💐', 'Wedding & Event', '#ad1457', 'Bunga Wedding Organizer', [['Paket dekorasi pelaminan', 1, 'paket', 12500000], ['MC & band', 1, 'paket', 4500000]], 'DP 30% mengikat tanggal acara.'],
+      ['foto', '📷', 'Fotografi & Video', '#212121', 'Lensa Studio', [['Prewedding outdoor', 1, 'paket', 3500000], ['Cetak album', 1, 'album', 750000]], 'File diserahkan 14 hari kerja setelah acara.'],
+      ['bengkelmobil', '🚘', 'Bengkel Mobil', '#263238', 'Bengkel Mobil Prima', [['Tune up + ganti oli', 1, 'jasa', 450000], ['Kampas rem', 1, 'set', 380000]], 'Garansi servis 1 bulan / 1.000 km.'],
       ['kwumum', '📄', 'Usaha lainnya', '#1f4fd8', 'Usaha Saya', [['Pembayaran', 1, 'kali', 500000]], '']
     ]
   };
@@ -381,11 +449,13 @@ body.caph .view{display:block!important;position:absolute!important;left:-10000p
   function tint(h, a) { const n = parseInt((h || '#1f4fd8').slice(1), 16), m = (v) => Math.round(255 - (255 - v) * a); return '#' + [m(n >> 16), m((n >> 8) & 255), m(n & 255)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
   function hue(h, deg, sat, lit) { let n = parseInt(h.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let H = 0, S = 0, L = (mx + mn) / 2; if (mx != mn) { const d = mx - mn; S = L > .5 ? d / (2 - mx - mn) : d / (mx + mn); H = mx == r ? (g - b) / d + (g < b ? 6 : 0) : mx == g ? (b - r) / d + 2 : (r - g) / d + 4; H /= 6; } H = (H + deg / 360 + 1) % 1; S = Math.min(1, S * (sat || 1)); L = Math.max(.12, Math.min(.85, L * (lit || 1))); const q = L < .5 ? L * (1 + S) : L + S - L * S, p = 2 * L - q, f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return '#' + [f(H + 1 / 3), f(H), f(H - 1 / 3)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); }
   // ikon gambar per jenis usaha — tombol "Logo lain" mengganti gambar, tata letak, bentuk & warna
-  const ICONS = { minimarket: ['🏪', '🛒', '🧺', '🥫', '🛍️'], supermarket: ['🛒', '🍎', '🥖', '🧃', '🏬'], retail: ['👕', '👗', '👟', '🧢', '👜'], grosir: ['📦', '🚚', '🏷️', '⚖️', '🏬'], bangunan: ['🧱', '🔨', '🏗️', '🪚', '🏠'], pertanian: ['🌾', '🌱', '🚜', '🌽', '🍃'], motor: ['🏍️', '🔧', '⚙️', '🛵', '🛞'], apotek: ['💊', '🩺', '⚕️', '🌿', '🧴'], resto: ['🍜', '🍛', '☕', '🍗', '🍲'], elektronik: ['📱', '💻', '🔌', '🎧', '📶'], umum: ['🏬', '⭐', '🛍️', '🏷️', '💼'], rentalmobil: ['🚗', '🚙', '🔑', '🛣️', '🚘'], rentalmotor: ['🛵', '🏍️', '🔑', '⛽', '🛣️'], hotel: ['🏨', '🛎️', '🛏️', '🔑', '🌴'], penginapan: ['🛏️', '🏠', '🌙', '🔑', '🌿'], villa: ['🏡', '🌴', '⛰️', '🏊', '🌅'], kos: ['🔑', '🏠', '🛏️', '🚪', '🏘️'], kwbangunan: ['🧱', '🔨', '🏗️', '🪚', '🏠'], kwtani: ['🌾', '🌱', '🚜', '🌽', '🍃'], jasa: ['🛠️', '🔧', '❄️', '⚡', '🧰'], sewa: ['🎪', '🎉', '🪑', '💒', '🎈'], les: ['🎓', '📚', '✏️', '🧮', '💡'], kwumum: ['📄', '⭐', '💼', '🏷️', '🤝'] };
-  const LAYOUTS = ['ikon+inisial', 'ikon besar', 'inisial', 'lencana nama', 'nama usaha'];
+  const ICONS = { minimarket: ['🏪', '🛒', '🧺', '🥫', '🛍️'], supermarket: ['🛒', '🍎', '🥖', '🧃', '🏬'], retail: ['👕', '👗', '👟', '🧢', '👜'], grosir: ['📦', '🚚', '🏷️', '⚖️', '🏬'], bangunan: ['🧱', '🔨', '🏗️', '🪚', '🏠'], pertanian: ['🌾', '🌱', '🚜', '🌽', '🍃'], motor: ['🏍️', '🔧', '⚙️', '🛵', '🛞'], apotek: ['💊', '🩺', '⚕️', '🌿', '🧴'], resto: ['🍜', '🍛', '☕', '🍗', '🍲'], elektronik: ['📱', '💻', '🔌', '🎧', '📶'], umum: ['🏬', '⭐', '🛍️', '🏷️', '💼'], rentalmobil: ['🚗', '🚙', '🔑', '🛣️', '🚘'], rentalmotor: ['🛵', '🏍️', '🔑', '⛽', '🛣️'], hotel: ['🏨', '🛎️', '🛏️', '🔑', '🌴'], penginapan: ['🛏️', '🏠', '🌙', '🔑', '🌿'], villa: ['🏡', '🌴', '⛰️', '🏊', '🌅'], kos: ['🔑', '🏠', '🛏️', '🚪', '🏘️'], kwbangunan: ['🧱', '🔨', '🏗️', '🪚', '🏠'], kwtani: ['🌾', '🌱', '🚜', '🌽', '🍃'], jasa: ['🛠️', '🔧', '❄️', '⚡', '🧰'], sewa: ['🎪', '🎉', '🪑', '💒', '🎈'], les: ['🎓', '📚', '✏️', '🧮', '💡'], kwumum: ['📄', '⭐', '💼', '🏷️', '🤝'], kopi: ['☕', '🫘', '🥐', '🍪', '🧋'], bakery: ['🎂', '🍰', '🥐', '🧁', '🍞'], laundry: ['🧺', '👕', '🫧', '🧼', '👔'], salon: ['💈', '✂️', '💇', '💅', '🪒'], cuci: ['🚿', '🚗', '🫧', '🧽', '✨'], emas: ['💍', '💎', '👑', '✨', '📿'], cetak: ['🖨️', '📄', '🎨', '🏷️', '📇'], ekspedisi: ['🚚', '📦', '✈️', '🛵', '🗺️'], hotel5: ['🏰', '👑', '🛎️', '🥂', '⭐'], resort: ['🌴', '🏝️', '🌅', '🏊', '🐚'], travel: ['✈️', '🧳', '🗺️', '🏝️', '🌏'], kontraktor: ['🏗️', '👷', '📐', '🧱', '🏠'], catering: ['🍱', '🍽️', '🥘', '🍛', '👨‍🍳'], klinik: ['🩺', '💊', '❤️', '⚕️', '🏥'], wo: ['💐', '💍', '🎉', '🕊️', '💒'], foto: ['📷', '🎞️', '🎥', '🌄', '✨'], bengkelmobil: ['🚘', '🔧', '⚙️', '🛞', '🧰'] };
+  // gaya awal yang paling cocok per jenis usaha (seed 0): hotel bintang 5 & perhiasan → mewah, jasa profesional → emblem
+  const PREF = { hotel5: 5, resort: 5, emas: 5, villa: 5, wo: 5, kontraktor: 6, klinik: 6, travel: 7, foto: 7, salon: 5, kopi: 3 };
+  const LAYOUTS = ['ikon+inisial', 'ikon besar', 'inisial', 'lencana nama', 'nama usaha', 'mewah bintang 5', 'emblem garis', 'modern'];
   function makeLogo(name, col, cat, seed) {
     const c = document.createElement('canvas'), Z = 256; c.width = c.height = Z; const g = c.getContext('2d');
-    const icons = ICONS[cat] || ['⭐'], lay = seed % 5, shp = Math.floor(seed / 5) % 5, emo = icons[Math.floor(seed / 2) % icons.length], pal = Math.floor(seed / 3) % 4, ini = initials(name);
+    const icons = ICONS[cat] || ['⭐'], lay = (seed + (PREF[cat] || 0)) % 8, shp = Math.floor(seed / 8) % 5, emo = icons[Math.floor(seed / 2) % icons.length], pal = Math.floor(seed / 3) % 4, ini = initials(name);
     const c1 = pal == 0 ? col : pal == 1 ? hue(col, 28, 1.1, 1.05) : pal == 2 ? hue(col, -35, 1, .9) : hue(col, 0, .6, .55), c2 = pal == 3 ? col : shade(c1, .6);
     const word = (String(name || '').replace(/\b(toko|tb|ud|cv|pt|warung|rental|hotel|villa|apotek|bengkel|kos|homestay|jasa|sewa|grosir|minimarket|supermarket|butik|mobil|motor|the)\b/gi, '').trim().split(/\s+/).sort((a, b) => b.length - a.length)[0] || 'USAHA').toUpperCase().slice(0, 10);
     const path = () => { g.beginPath(); const m = 8, R = Z / 2 - m;
@@ -395,6 +465,28 @@ body.caph .view{display:block!important;position:absolute!important;left:-10000p
       else if (shp == 3) { g.moveTo(Z / 2, m); g.quadraticCurveTo(Z - 12, 20, Z - 20, 50); g.quadraticCurveTo(Z - 22, 192, Z / 2, Z - m); g.quadraticCurveTo(22, 192, 20, 50); g.quadraticCurveTo(12, 20, Z / 2, m); }
       else { g.moveTo(Z / 2, m); g.bezierCurveTo(Z - 20, m, Z - m, 90, Z - m, 150); g.bezierCurveTo(Z - m, 215, 190, Z - m, Z / 2, Z - m); g.bezierCurveTo(66, Z - m, m, 215, m, 150); g.bezierCurveTo(m, 90, 20, m, Z / 2, m); }
       g.closePath(); };
+    const EF0 = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif', TF0 = '"Plus Jakarta Sans",system-ui,sans-serif', SF = 'Georgia,"Times New Roman",serif';
+    const star = (x, y, r, fill) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fillStyle = fill; g.fill(); };
+    const arcText = (txt, R, size, font, top) => { g.font = `${size}px ${font}`; const step = Math.min(.19, 4.2 / Math.max(1, txt.length)); g.save(); g.translate(Z / 2, Z / 2); g.rotate(top ? -step * (txt.length - 1) / 2 : step * (txt.length - 1) / 2); for (const ch of txt) { g.save(); g.translate(0, top ? -R : R); if (!top) g.rotate(Math.PI); g.fillText(ch, 0, 0); g.restore(); g.rotate(top ? step : -step); } g.restore(); };
+    if (lay == 5) { // mewah ala hotel bintang 5: latar gelap, emas, monogram serif, 5 bintang
+      const bg = ['#11131c', '#0f1d3d', '#3b0d16', '#0d2b22'][pal], gold = g.createLinearGradient(0, 0, Z, Z); gold.addColorStop(0, '#f8e3a1'); gold.addColorStop(.5, '#d6a943'); gold.addColorStop(1, '#a87a22');
+      path(); g.fillStyle = bg; g.fill(); path(); g.strokeStyle = gold; g.lineWidth = 7; g.stroke();
+      g.beginPath(); g.arc(Z / 2, Z / 2, 92, 0, 7); g.strokeStyle = gold; g.lineWidth = 2; g.stroke();
+      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * .32; star(Z / 2 + Math.cos(a) * 74, Z / 2 + Math.sin(a) * 74, 9, gold); }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = gold; let fs = 92; do { g.font = `700 ${fs}px ${SF}`; fs -= 4; } while (g.measureText(ini).width > 132 && fs > 30); g.fillText(ini, Z / 2, Z / 2 + 10);
+      g.font = `700 15px ${TF0}`; const wd = word.split('').join(' '); g.fillText(wd.length > 22 ? word : wd, Z / 2, Z / 2 + 66); g.fillRect(Z / 2 - 46, Z / 2 + 48, 92, 1.5);
+      return c.toDataURL('image/png'); }
+    if (lay == 6) { // emblem garis: latar putih, cincin warna, ikon di tengah, nama melingkar
+      path(); g.fillStyle = '#fff'; g.fill(); path(); g.strokeStyle = c1; g.lineWidth = 12; g.stroke();
+      g.beginPath(); g.arc(Z / 2, Z / 2, 70, 0, 7); g.fillStyle = hue(c1, 0, .5, 1.7) || '#eef'; g.fill(); g.strokeStyle = c1; g.lineWidth = 3; g.stroke();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `78px ${EF0}`; g.fillText(emo, Z / 2, Z / 2 + 4);
+      g.fillStyle = c2; arcText(String(name || '').toUpperCase().slice(0, 30), 95, String(name || '').length > 22 ? '800 14' : '800 17', TF0, true); star(Z / 2 - 60, Z / 2 + 92, 6, c1); star(Z / 2 + 60, Z / 2 + 92, 6, c1); g.font = `800 15px ${TF0}`; g.fillText('EST. ' + (2015 + (seed % 10)), Z / 2, Z / 2 + 94);
+      return c.toDataURL('image/png'); }
+    if (lay == 7) { // modern: dua warna diagonal, inisial besar, ikon kecil
+      path(); g.fillStyle = c1; g.fill(); g.save(); path(); g.clip(); g.beginPath(); g.moveTo(Z, 0); g.lineTo(Z, Z); g.lineTo(0, Z); g.closePath(); g.fillStyle = c2; g.fill(); g.restore();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; let fs = 120; do { g.font = `800 ${fs}px ${TF0}`; fs -= 4; } while (g.measureText(ini).width > 150 && fs > 30); g.fillText(ini, Z / 2 - 14, Z / 2 + 4);
+      g.font = `52px ${EF0}`; g.fillText(emo, Z / 2 + 66, Z / 2 + 70); g.fillRect(Z / 2 - 70, Z / 2 + 64, 54, 6);
+      return c.toDataURL('image/png'); }
     const gr = g.createLinearGradient(0, 0, Z, Z); gr.addColorStop(0, c1); gr.addColorStop(1, c2); path(); g.fillStyle = gr; g.fill();
     g.save(); path(); g.clip(); g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.arc(Z * .15, Z * .05, Z * .6, 0, 7); g.fill(); g.restore();
     path(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 5; g.stroke();
@@ -544,7 +636,13 @@ body.caph .view{display:block!important;position:absolute!important;left:-10000p
   $('#auto').onclick = () => { fillSample(true); toast('✨ Contoh terisi — silakan ubah sesuai transaksi Anda'); };
   $('#ed').addEventListener('input', (e) => { if (e.target.closest('#items')) return; if (e.target.id == 'biz' || e.target.id == 'col') { if (!(S.logo && S.logo.startsWith('data:'))) refreshLogo(); } render(); });
   $('#ed').addEventListener('change', (e) => { if (e.target.id == 'dt' && !$('#no').dataset.man) $('#no').value = autoNo(); if (e.target.id == 'no') $('#no').dataset.man = '1'; render(); });
-  $('#lgNext').onclick = () => { S.logoSeed = (S.logoSeed + 1) % 600; S.logo = ''; refreshLogo(); render(); track('logo'); toast('🎨 Logo gaya ' + LAYOUTS[S.logoSeed % 5], 1400); };
+  $('#lgNext').onclick = () => { S.logoSeed = (S.logoSeed + 1) % 600; S.logo = ''; refreshLogo(); render(); track('logo'); toast('🎨 Logo gaya ' + LAYOUTS[(S.logoSeed + (PREF[S.cat] || 0)) % 8], 1400); };
+  // galeri logo: banyak contoh sekaligus, ketuk untuk memakai
+  let GP = 0; function gallery() { const c = catOf(), nm = $('#biz').value || c[4], col = $('#col').value || c[3], m = document.createElement('div'); m.className = 'lgm';
+    const draw = () => { m.innerHTML = `<div class="lgb"><div class="lgh"><b>🎨 Galeri logo — ${esc(c[2])}</b><button type="button" class="btn s" data-x>✕</button></div><p class="note" style="margin:0 0 8px">Contoh logo otomatis untuk <b>${esc(nm)}</b>. Ketuk untuk memakai · ganti nama usaha / warna tema untuk variasi lain. Semua desain asli JTemplate (bukan logo merek lain).</p><div class="lgg">${Array.from({ length: 16 }, (_, i) => GP * 16 + i).map((sd) => `<button type="button" data-sd="${sd}" class="${sd == S.logoSeed && !S.logo ? 'a' : ''}"><img src="${makeLogo(nm, col, c[0], sd)}" alt=""><small>${LAYOUTS[(sd + (PREF[c[0]] || 0)) % 8]}</small></button>`).join('')}</div><div style="display:flex;gap:8px;justify-content:space-between;margin-top:10px"><button type="button" class="btn s" data-pg="-1" ${GP ? '' : 'disabled'}>‹ Sebelumnya</button><button type="button" class="btn s p" data-pg="1">16 contoh lain ›</button></div></div>`; };
+    draw(); document.body.appendChild(m);
+    m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('[data-x]')) return m.remove(); const pg = e.target.closest('[data-pg]'); if (pg) { GP = Math.max(0, GP + +pg.dataset.pg); return draw(); } const b = e.target.closest('[data-sd]'); if (b) { S.logoSeed = +b.dataset.sd; S.logo = ''; refreshLogo(); render(); save(); m.remove(); toast('🎨 Logo dipakai', 1200); track('logo'); } }); }
+  $('#lgGal').onclick = () => { GP = Math.floor(S.logoSeed / 16); gallery(); };
   $('#lgOff').onclick = () => { S.logo = 'off'; refreshLogo(); render(); };
   $('#lgUp').onclick = () => $('#lgFile').click();
   $('#lgFile').onchange = () => { const f = $('#lgFile').files[0]; if (!f) return; const im = new Image(), u = URL.createObjectURL(f); im.onload = () => { const c = document.createElement('canvas'), k = Math.min(1, 320 / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); S.logo = c.toDataURL('image/png'); URL.revokeObjectURL(u); refreshLogo(); render(); }; im.src = u; };
@@ -640,6 +738,35 @@ body.caph .view{display:block!important;position:absolute!important;left:-10000p
   (function pre() { const c = navigator.connection; if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return; const go = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
     go(() => H2C().then(() => lib('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'jspdf')).then(() => new Promise((r) => setTimeout(r, 2500))).then(() => lib('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'XLSX')).then(() => lib('https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js', 'docx')).catch(() => { })); })();
   if (/[?&]dbg/.test(location.search)) window.JTD = { S, render, calc, terbilang, toPDF, toPNG, toXLSX, toDOCX, makeLogo };
+})();
+</script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], isM = () => document.documentElement.getAttribute('data-lay') == 'm';
+  const steps = $$('.stp');
+  // HP: satu langkah terbuka (seperti aplikasi), komputer & tablet: bebas buka beberapa
+  if (!isM()) steps.forEach((d, i) => { if (i < 3) d.open = true; });
+  steps.forEach((d) => d.addEventListener('toggle', () => { if (d.open && isM()) steps.forEach((x) => { if (x != d) x.open = false; }); prog(); }));
+  const go = (n) => { if (n == 'done') { if (isM()) { const b = $('.mtab [data-m=view]'); if (b) b.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); } else { const v = $('.view'); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+    const d = $(`.stp[data-s="${n}"]`); if (!d) return; d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
+  $$('[data-nx]').forEach((b) => (b.onclick = () => go(b.dataset.nx)));
+  // persetujuan wajib sebelum unduh: buka langkah 5 agar kotaknya terlihat
+  document.addEventListener('click', (e) => { if (e.target.closest('.dl button') && !$('#agree').checked) { const d = $('.stp[data-s="5"]'); if (d) d.open = true; } }, true);
+  const T = (sel) => { const el = $(sel); return el ? el.textContent.trim() : ''; }, V = (id) => { const el = $('#' + id); return el ? el.value.trim() : ''; };
+  function sums() {
+    const k = T('#kind button.a').replace(/^\S+\s/, ''), t = T('#tpls button.a b'), c = T('#cats button.a').replace(/^\S+/, '').trim();
+    $('#sum1').textContent = [k, c, t].filter(Boolean).join(' · ') || 'Nota atau kwitansi, pilih jenis usaha';
+    $('#sum2').textContent = V('biz') ? V('biz') + (V('tel') ? ' · ' + V('tel') : '') : 'Nama, logo, alamat, kontak';
+    const n = $$('#items .it').filter((r) => (r.querySelector('input') || {}).value).length;
+    $('#sum3').textContent = (V('no') ? V('no') + ' · ' : '') + (n ? n + ' barang/jasa' : 'Nomor, tanggal, daftar barang');
+    $('#sum4').textContent = [V('pay'), V('stamp') ? 'cap ' + V('stamp') : 'tanpa cap'].join(' · ');
+    $('#sum5').textContent = $('#agree').checked ? '✓ Siap diunduh' + (V('sign') ? ' · ' + V('sign') : '') : 'Centang persetujuan untuk mengunduh';
+    const ok = { 1: !!t, 2: !!V('biz'), 3: n > 0, 4: true, 5: $('#agree').checked }; steps.forEach((d) => d.classList.toggle('ok', !!ok[d.dataset.s] && !d.open));
+    prog(ok);
+  }
+  let OK = {}; function prog(ok) { if (ok) OK = ok; $$('.prog span').forEach((s) => { const n = s.dataset.pg, d = $(`.stp[data-s="${n}"]`); s.className = d && d.open ? 'on' : OK[n] ? 'ok' : ''; }); }
+  ['input', 'change', 'click'].forEach((ev) => document.addEventListener(ev, () => setTimeout(sums, 0)));
+  setTimeout(sums, 300);
 })();
 </script>
 </body>
