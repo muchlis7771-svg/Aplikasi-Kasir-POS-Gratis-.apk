@@ -21,6 +21,7 @@ function ibView() {
     <div class="cd"><b>Klik link dari balasan (14 hari)</b><div class="jtbars">${ibBars(T.cdays || [], 'lynk', 'linear-gradient(#2fd38a,#0f7a4b)') || '<small class="mu">Belum ada klik</small>'}</div></div>
     <div class="cd"><b>Sumber (30 hari)</b>${(T.bySrc || []).map((x) => `<div class="row" style="margin:3px 0"><span>${IBSRC[x.src] || esc(x.src)}</span><span><b>${x.n}</b> <small class="mu">· 🔥${x.hot || 0} · dibalas ${x.rep || 0} · klik ${x.clk || 0}</small></span></div>`).join('') || '<small class="mu" style="display:block">Belum ada data</small>'}
       <b style="display:block;margin-top:10px">Produk yang dicari</b>${(T.byProd || []).map((x) => `<div class="row" style="margin:3px 0"><span>${esc(x.name)}</span><span><b>${x.n}</b> <small class="mu">🔥${x.hot || 0}</small></span></div>`).join('') || '<small class="mu" style="display:block">Belum ada data</small>'}</div></div>`;
+  const quick = `<div class="cd" style="border-color:#1fbf75"><b>⚡ Cara tercepat dari HP</b><small class="mu" style="display:block;margin:2px 0 8px">Di TikTok/Facebook: tekan lama komentar → <b>Salin</b> → kembali ke sini → tekan tombol hijau. Atau pilih teks → <b>Bagikan</b> → <b>J-POS</b> (bila aplikasi sudah dipasang ke layar utama) — langsung dinilai otomatis.</small><button class="gh pri" style="width:100%;padding:14px;font-size:16px" onclick="ibClip(this)">📋 Tempel dari clipboard & nilai otomatis</button><div class="row" style="gap:6px;margin:6px 0 0">${['tiktok', 'facebook', 'instagram'].map((s) => `<label style="flex:1;text-align:center"><input type="radio" name="ibCs" value="${s}"${(localStorage.getItem('ib:src') || 'tiktok') == s ? ' checked' : ''} onchange="localStorage.setItem('ib:src',this.value)"> ${IBSRC[s]}</label>`).join('')}</div></div>`;
   const tools = `<div class="cd"><b>✍️ Tempel komentar / DM (tanpa API)</b><small class="mu" style="display:block;margin:2px 0 6px">Salin komentar dari TikTok/FB lalu tempel di sini — 1 baris = 1 pesan, boleh format <code>nama: isi komentar</code>. AI langsung memisahkan calon pembeli & menyiapkan balasan.</small>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 6px"><select id="ibIs">${['tiktok', 'facebook', 'instagram', 'whatsapp', 'lain'].map((s) => `<option value="${s}">${IBSRC[s]}</option>`).join('')}</select><select id="ibIk"><option value="comment">Komentar</option><option value="dm">DM</option></select></div>
     <textarea id="ibIt" rows="4" style="width:100%" placeholder="rina: kak harganya berapa? bisa buat warung?\nbudi: mantap 🔥\nsari: linknya mana kak"></textarea>
@@ -29,7 +30,7 @@ function ibView() {
   const filt = `<div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px">${sel('tier', [['', 'Semua tingkat'], ['hot', '🔥 Hot'], ['warm', '🌤 Warm'], ['cold', '❄️ Biasa']], f.tier)}${sel('st', [['', 'Semua status'], ['baru', 'Belum dibalas'], ['dibalas', 'Sudah dibalas'], ['abaikan', 'Diabaikan']], f.st)}${sel('src', [['', 'Semua sumber'], ...Object.entries(IBSRC)], f.src)}<input placeholder="Cari isi / nama…" value="${esc(f.q)}" onchange="HIBF.q=this.value;HIB=null;R()" style="flex:1;min-width:140px"></div>`;
   const rows = (T.leads || []).map((L) => ibCard(L, T)).join('') || '<p class="mu">Belum ada lead. Hubungkan webhook di ⚙️ Pengaturan, atau tempel komentar di atas.</p>';
   const log = `<details class="cd"><summary><b>Log sistem</b> <small class="mu">(webhook, kirim otomatis, error)</small></summary>${(T.log || []).map((x) => `<div class="row" style="margin:2px 0;font-size:12px"><span>${jtTime(x.t)} · ${esc(x.src)} · <b>${esc(x.ev)}</b></span><span class="mu">${esc(x.det || '')}</span></div>`).join('') || '<small class="mu">Kosong</small>'}</details>`;
-  return head + set + chart + tools + `<div class="cd"><b>Leads</b>${filt}${rows}</div>` + log;
+  return head + quick + set + chart + tools + `<div class="cd"><b>Leads</b>${filt}${rows}</div>` + log;
 }
 function ibCard(L, T) {
   const prod = T.prods[L.prod] || 'Umum', canApi = (L.src == 'facebook' || L.src == 'instagram') && T.cfg.metaTok;
@@ -101,3 +102,18 @@ function ibTest(b) {
   const text = $('#ibIt').value.trim().split('\n')[0]; if (!text) return toast('Tulis 1 pesan untuk diuji');
   busy(b, async () => { try { const r = await haApi('/api/admin/ib/test', { method: 'POST', body: hubJ({ text, kind: $('#ibIk').value }) }); $('#ibTr').innerHTML = `<div class="cd" style="margin-top:8px">${IBTIER[r.tier]} skor <b>${r.score}</b> · produk <b>${esc(r.name)}</b>${r.ai ? ' · 🤖 AI' : ' · aturan'}<pre style="white-space:pre-wrap;margin:6px 0 0;font-family:inherit">${esc(r.reply)}</pre></div>`; } catch (e) { toast(e.message); } });
 }
+
+// 1 ketukan: baca clipboard (komentar/DM yang disalin dari TikTok/FB) → langsung dinilai & masuk Leads
+const ibSrcOf = (t) => (/tiktok\.com|vt\.tiktok/i.test(t) ? 'tiktok' : /facebook\.com|fb\.watch|fb\.com/i.test(t) ? 'facebook' : /instagram\.com/i.test(t) ? 'instagram' : '');
+async function ibRun(text, src, b) {
+  text = String(text || '').replace(/https?:\/\/\S+/g, ' ').replace(/[ \t]+/g, ' ').trim();
+  if (text.length < 2) return toast('Teks kosong — salin komentarnya dulu (tekan lama → Salin)', 4000);
+  const go = async () => { const r = await haApi('/api/admin/ib/import', { method: 'POST', body: hubJ({ src, kind: 'comment', text }), ms: 90000 }); toast(r.n ? `✅ ${r.n} pesan masuk · 🔥 ${r.hot} hot — balasan siap di bawah` : 'Pesan ini sudah pernah dimasukkan', 4500); HIB = null; HIBF = { tier: '', st: 'baru', src: '', q: '' }; R(); };
+  try { b ? await busy(b, go) : await go(); } catch (e) { toast(e.message); }
+}
+async function ibClip(b) {
+  let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { }
+  if (!t) { t = prompt('Tempel komentar di sini (tekan lama → Tempel):') || ''; }
+  const sel = document.querySelector('input[name=ibCs]:checked'); ibRun(t, ibSrcOf(t) || (sel ? sel.value : 'tiktok'), b);
+}
+function ibShared(sh) { const src = ibSrcOf(sh.url + ' ' + sh.text) || localStorage.getItem('ib:src') || 'tiktok'; ibRun(sh.text, src); }

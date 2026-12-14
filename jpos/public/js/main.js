@@ -267,7 +267,8 @@ async function pwaInstall() { if (!PWAIP) return; try { PWAIP.prompt(); await PW
       if (qM == 'demo') qDemo = true; else MODE = qM;
     }
   } catch (e) { }
-  if (HT) { MODE = 'ha'; R(); haLoad(); }
+  let ibShare = null; try { const q2 = new URLSearchParams(location.search); if (q2.get('ibx') || q2.get('ibt') || q2.get('ibu')) { ibShare = { text: [q2.get('ibt'), q2.get('ibx')].filter(Boolean).join('\n'), url: q2.get('ibu') || '' }; history.replaceState(null, '', location.pathname); } } catch (e) { }
+  if (HT) { MODE = 'ha'; if (ibShare && typeof ibShared == 'function') { HA.tab = 'ib'; R(); ibShared(ibShare); } else { R(); haLoad(); } } // teks dibagikan dari TikTok/FB (menu Bagikan Android) → langsung dinilai di Inbound
   else if (qDemo) { R(); startDemo(); }
   // auto-resume sesi tersimpan HANYA kalau MODE masih default ('home') — kalau sudah diarahkan ke layar tertentu
   // (login/reg/ha lewat deep-link ?m=..., atau buyer lewat ?s=...), jangan ditimpa diam-diam oleh sesi lama.

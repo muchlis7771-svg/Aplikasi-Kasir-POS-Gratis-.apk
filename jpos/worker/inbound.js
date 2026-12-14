@@ -54,7 +54,7 @@ export function ibRule(text, kind, G) {
   for (const w of G.kw) if (new RegExp('(^|[^A-Z0-9])' + w.replace(/[^A-Z0-9 ]/g, '') + '([^A-Z0-9]|$)').test(up)) { kw = w; break; }
   if (kw) sc += kind == 'dm' ? 45 : 25;
   for (const [w, v] of ASK) if (s.includes(w)) sc += v;
-  let bk = 0; for (const [id, p] of Object.entries(WEB)) { const n = p.k.reduce((a, w) => a + (s.includes(w) ? 1 : 0), 0); if (n > bk) { bk = n; if (prod == 'none' || n >= 2 || !PRODS[prod]) prod = id; } }
+  let bk = 0; for (const [id, p] of Object.entries(WEB)) { const n = p.k.reduce((a, w) => a + (s.includes(w) ? 1 : 0), 0); if (n > bk) { bk = n; const pc = PRODS[prod] ? PRODS[prod].k.reduce((x, w) => x + (s.includes(w) ? 1 : 0), 0) : 0; if (prod == 'none' || n >= pc || !PRODS[prod]) prod = id; } }
   if (bk && sc < 40) sc += 15;
   if (/(warkop|kafe|cafe|kopi|resto|kedai|rumah makan)/.test(s) && (prod == 'jpos' || prod == 'none')) prod = 'jcoffe';
   else if (prod == 'none' && /(warung|toko|kios|grosir|minimarket|kasir)/.test(s)) prod = 'jpos';
