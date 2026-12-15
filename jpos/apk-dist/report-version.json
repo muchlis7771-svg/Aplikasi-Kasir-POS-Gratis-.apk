@@ -1,7 +1,7 @@
 {
- "versionCode": 240,
+ "versionCode": 241,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "DSR: gabung 2 area dalam 1 file, perbaikan target EC hari ini, pencocokan nama salesman lebih tepat."
+ "notes": "DSR opsi baru 'Dari Lap WA': angka Lap WA (manual/persentase) tersimpan otomatis dan diisi ke DSR."
 }
