@@ -1,7 +1,7 @@
 {
- "versionCode": 238,
+ "versionCode": 239,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "RO per area dihitung ulang tiap upload penjualan; semua outlet punya salesman & hari kunjungan."
+ "notes": "DSR: isi otomatis tanggal hari ini by persen target harian; download Excel dengan nama file asli."
 }
