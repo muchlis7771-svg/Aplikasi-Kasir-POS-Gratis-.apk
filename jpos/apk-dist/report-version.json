@@ -1,7 +1,7 @@
 {
- "versionCode": 241,
+ "versionCode": 242,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "DSR opsi baru 'Dari Lap WA': angka Lap WA (manual/persentase) tersimpan otomatis dan diisi ke DSR."
+ "notes": "DSR: kolom GAP omset & GAP AO di ujung kanan, analisa cara capai target (outlet, item, qty per salesman) di bawah tabel, total rumus kini terhitung benar."
 }
