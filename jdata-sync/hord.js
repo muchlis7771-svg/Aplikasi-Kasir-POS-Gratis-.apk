@@ -122,7 +122,10 @@ export async function hordRoutes(url, req, env, authPost) {
       let x = await authPost("/api/register", { username: u, password: p, role: "supervisor" }, tok);
       if (x.status === 401 || x.status === 403) { tok = await adminToken(env, authPost, true); x = await authPost("/api/register", { username: u, password: p, role: "supervisor" }, tok); }
       if (!x.ok) return J({ error: /exist|sudah|dipakai|taken/i.test(s(x.j.error)) ? "Username sudah dipakai, pilih yang lain." : "Pendaftaran gagal: " + s(x.j.error || x.status) }, 400);
-    } catch (e) { return J({ error: s(e.message || e) }, 502); }
+    } catch (e) {
+      const m = s(e.message || e);
+      return J({ error: /AUTH_ADMIN/.test(m) ? "Pendaftaran otomatis belum diaktifkan di server (akun admin server belum diatur). Hubungi admin J-DATA." : m }, 502);
+    }
     await db.batch([
       db.prepare("INSERT OR IGNORE INTO licenses(username,type,trial_start,trial_days,seats,note) VALUES(?,'trial',?,14,1,?)").bind(u, Date.now(), "daftar web · WA " + ph),
       db.prepare("INSERT OR REPLACE INTO web_signups(username,phone,ip,ts) VALUES(?,?,?,?)").bind(u, ph, ip, Date.now()),

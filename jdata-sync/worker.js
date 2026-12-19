@@ -252,6 +252,9 @@ export default {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization,content-type,x-auth-token,x-device-id,x-username", "access-control-allow-methods": "GET,POST" } });
     if (url.pathname === "/health") return J({ ok: true });
+    // alamat server dibuka di browser → arahkan ke halaman masuk / daftar J-DATA Web
+    if (req.method === "GET" && ["/", "/login", "/masuk", "/web", "/web/"].includes(url.pathname)) return Response.redirect("https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev/jdata-web/index.html", 302);
+    if (req.method === "GET" && ["/daftar", "/register", "/trial"].includes(url.pathname)) return Response.redirect("https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev/jdata-web/index.html?m=daftar", 302);
     if ((url.pathname === "/report" || url.pathname === "/report/") && req.method === "GET") return new Response(REPORT_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname === "/dash" && req.method === "GET") return new Response(DASH_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     // J-DATA Web (situs HomeTech): login lewat sini agar tidak terbentur CORS server auth
