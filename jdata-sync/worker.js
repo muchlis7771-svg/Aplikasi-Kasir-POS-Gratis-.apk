@@ -93,6 +93,7 @@ async function ensureTables(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS stock(profile TEXT PRIMARY KEY, data TEXT, updated INTEGER)"),
     db.prepare("CREATE TABLE IF NOT EXISTS perms(kind TEXT NOT NULL, name TEXT NOT NULL, data TEXT, updated INTEGER, PRIMARY KEY(kind, name))"),
     db.prepare("CREATE TABLE IF NOT EXISTS teams(member TEXT PRIMARY KEY, owner TEXT NOT NULL, ns TEXT NOT NULL DEFAULT '', perms TEXT, created INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS files(id TEXT PRIMARY KEY, owner TEXT, name TEXT, mime TEXT, data BLOB, ts INTEGER)"),
     db.prepare("CREATE TABLE IF NOT EXISTS licenses(username TEXT PRIMARY KEY, type TEXT DEFAULT 'trial', trial_start INTEGER, trial_days INTEGER DEFAULT 30, seats INTEGER DEFAULT 1, paid_until TEXT, note TEXT)"),
   ]);
   ready = true;
@@ -252,6 +253,14 @@ export default {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization,content-type,x-auth-token,x-device-id,x-username", "access-control-allow-methods": "GET,POST" } });
     if (url.pathname === "/health") return J({ ok: true });
+    // file laporan (Excel / gambar) untuk dikirim sebagai link WA — publik lewat id acak, kedaluwarsa 30 hari
+    { const fm = url.pathname.match(/^\/f\/([A-Za-z0-9]{16,40})(?:\/.*)?$/);
+      if (fm && req.method === "GET") {
+        await ensureTables(env.DB);
+        const f = await env.DB.prepare("SELECT name,mime,data,ts FROM files WHERE id=?").bind(fm[1]).first();
+        if (!f || f.ts < Date.now() - 30 * DAY) return new Response("File tidak ditemukan / sudah kedaluwarsa.", { status: 404 });
+        return new Response(new Uint8Array(f.data), { headers: { "content-type": f.mime || "application/octet-stream", "content-disposition": (f.mime || "").startsWith("image/") ? "inline" : `attachment; filename="${s(f.name).replace(/"/g, "")}"`, "cache-control": "private, max-age=86400" } });
+      } }
     // alamat server dibuka di browser → arahkan ke halaman masuk / daftar J-DATA Web
     if (req.method === "GET" && ["/", "/login", "/masuk", "/web", "/web/"].includes(url.pathname)) return Response.redirect("https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev/jdata-web/index.html", 302);
     if (req.method === "GET" && ["/daftar", "/register", "/trial"].includes(url.pathname)) return Response.redirect("https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev/jdata-web/index.html?m=daftar", 302);
@@ -425,6 +434,15 @@ export default {
         const r = await db.prepare("SELECT data FROM stock WHERE profile=?").bind(profile).first();
         let items = []; try { items = JSON.parse((r && r.data) || "[]"); } catch (e) {}
         return J({ items });
+      }
+      if (url.pathname === "/sync/file" && req.method === "POST") {
+        const b = await req.json().catch(() => ({}));
+        const bin = Uint8Array.from(atob(s(b.b64)), (c) => c.charCodeAt(0));
+        if (!bin.length || bin.length > 1900000) return J({ error: "Ukuran file 1-1900 KB" }, 400);
+        const id = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => (x % 36).toString(36)).join("") + Date.now().toString(36);
+        await db.prepare("DELETE FROM files WHERE ts<?").bind(Date.now() - 30 * DAY).run();
+        await db.prepare("INSERT INTO files(id,owner,name,mime,data,ts) VALUES(?,?,?,?,?,?)").bind(id, ns, s(b.name).slice(0, 120), s(b.mime).slice(0, 80), bin, Date.now()).run();
+        return J({ url: url.origin + "/f/" + id + "/" + encodeURIComponent(s(b.name).slice(0, 120)) });
       }
       if (url.pathname === "/sync/profiles") {
         const r = await db.prepare("SELECT profile FROM sales UNION SELECT profile FROM ro").all();
