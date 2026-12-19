@@ -100,6 +100,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const st = {
   token: localStorage.getItem("jd_tok") || "", user: localStorage.getItem("jd_user") || "",
   dev: localStorage.getItem("jd_dev") || ("web-" + Math.random().toString(36).slice(2, 10)),
+  tab: localStorage.getItem("jd_tab") || "dash",
   lic: (() => { try { return JSON.parse(localStorage.getItem("jd_lic") || "null"); } catch (e) { return null; } })(),
   profiles: [], profile: localStorage.getItem("jd_prof") || "", month: "", unit: localStorage.getItem("jd_unit") || "RP", data: null,
 };
@@ -267,17 +268,123 @@ function shell() {
     <span class="chip dev" title="Tampilan menyesuaikan perangkat">${DEV.type} · ≈${DEV.inch}"</span>
     <button class="btn ghost" id="pw" title="Ganti password">🔑</button><button class="btn ghost" id="out">Keluar</button></div>
   <div class="ctrl">
-    <select id="prof">${st.profiles.map((p) => `<option value="${esc(p)}" ${p === st.profile ? "selected" : ""}>${esc(p.replace(/__/g, " - ").replace(/_/g, " "))}</option>`).join("")}</select>
+    <select id="prof">${st.profiles.length ? st.profiles.map((p) => `<option value="${esc(p)}" ${p === st.profile ? "selected" : ""}>${esc(p.replace(/__/g, " - ").replace(/_/g, " "))}</option>`).join("") : `<option>${esc(st.user)} · belum ada data</option>`}</select>
     <input type="month" id="mon" value="${st.month}">
     <div class="seg"><button data-u="RP" class="${st.unit === "RP" ? "on" : ""}">Rupiah</button><button data-u="CTN" class="${st.unit === "CTN" ? "on" : ""}">Karton</button></div>
     <button class="btn ghost" id="wa">Salin ringkasan WA</button>
   </div>
+  <div class="seg" style="margin-bottom:14px"><button data-t="dash" class="${st.tab !== "lapwa" ? "on" : ""}">Dashboard</button><button data-t="lapwa" class="${st.tab === "lapwa" ? "on" : ""}">Laporan WA (teks)</button></div>
   <div id="dash"><div class="skel"></div></div></div>`;
+  document.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => { st.tab = b.dataset.t; localStorage.setItem("jd_tab", st.tab); shell(); st.tab === "lapwa" ? lapWa() : (st.profile ? (st.data ? render() : load()) : emptyDash()); });
   $("#out").onclick = logout; $("#pw").onclick = pwView;
-  $("#prof").onchange = (e) => { st.profile = e.target.value; localStorage.setItem("jd_prof", st.profile); load(); };
-  $("#mon").onchange = (e) => { st.month = e.target.value; load(); };
-  document.querySelectorAll(".seg button").forEach((b) => b.onclick = () => { st.unit = b.dataset.u; localStorage.setItem("jd_unit", st.unit); shell(); render(); });
+  $("#prof").onchange = (e) => { if (!st.profiles.length) return; st.profile = e.target.value; localStorage.setItem("jd_prof", st.profile); st.tab === "lapwa" ? lapWa() : load(); };
+  $("#mon").onchange = (e) => { st.month = e.target.value; st.data = null; st.tab === "lapwa" ? lapWa() : (st.profile ? load() : emptyDash()); };
+  document.querySelectorAll("[data-u]").forEach((b) => b.onclick = () => { st.unit = b.dataset.u; localStorage.setItem("jd_unit", st.unit); shell(); st.tab === "lapwa" ? lapWa() : (st.profile ? render() : emptyDash()); });
   $("#wa").onclick = () => { if (!st.text) return; navigator.clipboard?.writeText(st.text).then(() => toast("Ringkasan disalin — tempel di WhatsApp")); };
+}
+
+// ---------- pengguna baru / belum ada data: dashboard tetap tampil ----------
+function emptyDash() {
+  $("#dash").innerHTML = `<section class="hero"><div style="position:relative;z-index:1">
+    <div class="kicker">SELAMAT DATANG${st.lic && st.lic.type === "trial" ? " · TRIAL SISA " + st.lic.days_left + " HARI" : ""}</div><h2>${esc(st.user)}</h2>
+    <div class="kpis" style="margin-top:14px">
+      <div class="kpi"><div><div class="lb">OMSET MTD</div><div class="v">0</div><div class="s" style="color:var(--gold2)">belum ada data penjualan</div></div></div>
+      <div class="kpi"><div><div class="lb">AO MTD</div><div class="v">0</div><div class="s" style="color:var(--gold2)">belum ada data</div></div></div>
+      <div class="kpi"><div><div class="lb">LAPORAN WA</div><div class="v" style="font-size:1.05rem">Siap dipakai</div><div class="s" style="color:var(--gold2)">isi manual / persentase target</div></div></div>
+    </div></div></section>
+  <div class="grid"><div class="card"><h3>MULAI PAKAI</h3>
+    <p style="margin-bottom:10px"><b>Laporan WA (teks)</b> bisa langsung dipakai tanpa data RO / penjualan — isi target & actual manual, salin ke WhatsApp.</p>
+    <button class="btn gold" onclick="st.tab='lapwa';shell();lapWa()">Buat Laporan WA sekarang</button>
+    <p style="margin-top:14px">Agar dashboard terisi otomatis: pasang aplikasi <b>J-DATA Report</b> (Android), masuk dengan akun ini, upload file Excel penjualan, lalu <b>Pengaturan → Sinkron Cloud → kirim data</b>.</p>
+    <p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost" style="text-decoration:none" href="/jdata">Unduh aplikasi Android</a><button class="btn ghost" onclick="boot()">Muat ulang data</button></p></div>
+    <div class="card"><h3>LAPORAN EXCEL</h3><p>Isi format Excel (DSR / format lain) otomatis — tersedia di aplikasi Android: menu <b>Laporan → Format Excel baru</b>. Bisa diisi dari Lap WA atau persentase target walau data penjualan belum ada.</p></div></div>`;
+}
+
+// ---------- Laporan WA (teks) — format sama dengan aplikasi; bisa manual tanpa data ----------
+const MON3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+function lwKey() { return (st.profile || st.user) + "|"; }
+function lwGet(k, d) { try { return JSON.parse(localStorage.getItem("jd_lw|" + k) || "null") || d; } catch (e) { return d; } }
+function lwSet(k, v) { localStorage.setItem("jd_lw|" + k, JSON.stringify(v)); }
+async function lapWa() {
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  st.lwDate = st.lwDate || today;
+  const S = lwGet(lwKey() + "set", { asv: "", city: "", unit: "CTN", track: "manual", pct: "", tOms: "", tAo: "", tNoo: "", tIpt: "" });
+  const D = lwGet(lwKey() + st.lwDate, { mOms: "", mAo: "", oms: "", ao: "", ec: "", noo: "", ipt: "", sales: "", issue: "", action: "" });
+  // data otomatis dari cloud (bila ada)
+  let auto = null;
+  if (st.profile) {
+    try {
+      const mk = st.lwDate.slice(0, 7), last = new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate();
+      const d = await api(`/dash/data?profile=${encodeURIComponent(st.profile)}&from=${mk}-01&to=${mk}-${last}`);
+      const v = (r) => S.unit === "RP" ? +r.omset || 0 : +r.qty || 0;
+      auto = { prior: (d.days || []).filter((x) => x.tanggal < st.lwDate).reduce((a, x) => a + v(x), 0),
+        day: (d.days || []).find((x) => x.tanggal === st.lwDate), sales: (d.salesDays || []).filter((x) => x.tanggal === st.lwDate).map((x) => ({ n: x.salesman, ao: +x.ao || 0, oms: v(x) })) };
+    } catch (e) {}
+  }
+  const inp = (id, label, val, w) => `<label style="flex:1 1 ${w || 140}px;display:block"><span class="mut">${label}</span><input id="${id}" value="${esc(val)}" style="width:100%;margin-top:4px"></label>`;
+  $("#dash").innerHTML = `<div class="grid"><div class="card"><h3>LAPORAN WA AREA</h3>
+    <div class="ctrl" style="margin-top:0"><button class="btn ghost" id="lwPrev">◀</button><input type="date" id="lwDate" value="${st.lwDate}"><button class="btn ghost" id="lwNext">▶</button>
+      <div class="seg"><button data-lu="CTN" class="${S.unit !== "RP" ? "on" : ""}">Karton</button><button data-lu="RP" class="${S.unit === "RP" ? "on" : ""}">Rupiah</button></div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">${inp("asv", "ASV", S.asv)}${inp("city", "City", S.city)}</div>
+    <p class="kicker" style="color:var(--navy);margin:14px 0 6px">ACV MTD S/D KEMARIN</p>
+    <div class="seg" style="margin-bottom:8px">${[["auto", "Otomatis (data)"], ["manual", "Isi manual"], ["pct", "Persentase target"]].map(([k, l]) => `<button data-tr="${k}" class="${S.track === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">${S.track === "manual" ? inp("mOms", "Acv oms MTD", D.mOms) + inp("mAo", "Acv AO MTD", D.mAo) : S.track === "pct" ? inp("pct", "Pencapaian MTD (% target)", S.pct) : `<span class="mut">${auto ? "Dari data: " + nf.format(Math.round(auto.prior)) : "Belum ada data penjualan — pilih Isi manual / Persentase"}</span>`}</div>
+    <p class="kicker" style="color:var(--navy);margin:14px 0 6px">TARGET AREA</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">${inp("tOms", "Tgt oms bulan", S.tOms)}${inp("tAo", "Tgt AO bulan", S.tAo)}${inp("tNoo", "Tgt NOO hari", S.tNoo)}${inp("tIpt", "Tgt IPT hari", S.tIpt)}</div>
+    <p class="kicker" style="color:var(--navy);margin:14px 0 6px">ACTUAL HARI INI (kosong = dari data)</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">${inp("oms", "Oms", D.oms, 90)}${inp("ao", "AO", D.ao, 70)}${inp("ec", "EC", D.ec, 70)}${inp("noo", "NOO", D.noo, 70)}${inp("ipt", "IPT", D.ipt, 70)}</div>
+    <label style="display:block;margin-top:10px"><span class="mut">Per salesman (satu baris: nama/EC/AO/NOO/IPT/Oms) — opsional</span><textarea id="sales" rows="4" style="width:100%;margin-top:4px;border:1px solid var(--line);border-radius:12px;padding:9px">${esc(D.sales)}</textarea></label>
+    <label style="display:block;margin-top:10px"><span class="mut">Issue (satu baris per poin)</span><textarea id="issue" rows="2" style="width:100%;margin-top:4px;border:1px solid var(--line);border-radius:12px;padding:9px">${esc(D.issue)}</textarea></label>
+    <label style="display:block;margin-top:10px"><span class="mut">Action plan</span><textarea id="action" rows="2" style="width:100%;margin-top:4px;border:1px solid var(--line);border-radius:12px;padding:9px">${esc(D.action)}</textarea></label>
+  </div>
+  <div class="card"><h3>TEKS LAPORAN</h3><textarea id="lwOut" rows="24" style="width:100%;font:13px/1.45 ui-monospace,monospace;border:1px solid var(--line);border-radius:12px;padding:10px"></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn gold" id="lwCopy">Salin teks</button><a class="btn ghost" id="lwWa" style="text-decoration:none" target="_blank" rel="noopener">Kirim WhatsApp</a></div></div></div>`;
+  const num = (x) => (Math.round(x * 10) / 10).toLocaleString("id-ID");
+  const toD = (x) => +(String(x || "").replace(/\./g, "").replace(",", ".")) || 0;
+  function build() {
+    const g = (id) => ($("#" + id) || {}).value ?? "";
+    Object.assign(S, { asv: g("asv"), city: g("city"), tOms: g("tOms"), tAo: g("tAo"), tNoo: g("tNoo"), tIpt: g("tIpt") }); if ($("#pct")) S.pct = g("pct");
+    Object.assign(D, { oms: g("oms"), ao: g("ao"), ec: g("ec"), noo: g("noo"), ipt: g("ipt"), sales: g("sales"), issue: g("issue"), action: g("action") });
+    if ($("#mOms")) { D.mOms = g("mOms"); D.mAo = g("mAo"); }
+    lwSet(lwKey() + "set", S); lwSet(lwKey() + st.lwDate, D);
+    const ctn = S.unit !== "RP", f = (x) => ctn ? num(x) + " ctn" : "Rp " + nf.format(Math.round(x));
+    const [y, m, dd] = st.lwDate.split("-").map(Number), mon = MON3[m - 1], dim = new Date(y, m, 0).getDate();
+    let rem = 0; for (let k = dd; k <= dim; k++) if (new Date(y, m - 1, k).getDay() !== 0) rem++; rem = Math.max(1, rem);
+    const tM = toD(S.tOms), tA = toD(S.tAo);
+    const prior = S.track === "pct" ? tM * toD(S.pct) / 100 : S.track === "manual" ? toD(D.mOms) : (auto ? auto.prior : 0);
+    const priorAo = S.track === "pct" ? Math.round(tA * toD(S.pct) / 100) : S.track === "manual" ? Math.round(toD(D.mAo)) : 0;
+    const tH = Math.max(0, tM - prior) / rem, tAH = Math.ceil(Math.max(0, tA - priorAo) / rem);
+    const rows = D.sales.split("\n").map((l) => l.split("/").map((x) => x.trim())).filter((a) => a.length >= 2 && a[0]);
+    const autoSales = !rows.length && auto ? auto.sales : [];
+    const omsDay = D.oms !== "" ? toD(D.oms) : rows.length ? rows.reduce((a, r) => a + toD(r[5]), 0) : auto && auto.day ? (ctn ? +auto.day.qty : +auto.day.omset) : 0;
+    const aoDay = D.ao !== "" ? Math.round(toD(D.ao)) : rows.length ? rows.reduce((a, r) => a + toD(r[2]), 0) : auto && auto.day ? +auto.day.ao : 0;
+    const ecDay = D.ec !== "" ? toD(D.ec) : rows.reduce((a, r) => a + toD(r[1]), 0);
+    const nooDay = D.noo !== "" ? toD(D.noo) : rows.reduce((a, r) => a + toD(r[3]), 0);
+    const aoW = rows.reduce((a, r) => a + toD(r[2]), 0), iptDay = D.ipt !== "" ? toD(D.ipt) : aoW > 0 ? rows.reduce((a, r) => a + toD(r[4]) * toD(r[2]), 0) / aoW : 0;
+    const pc = (a, t) => t > 0 ? ` (${Math.round(a / t * 100)}%)` : "";
+    const mtd = (lab, acv, ao) => `*MTD oms AO ${lab}*\nTgt oms MTD : ${f(tM)}\nAcv oms MTD : ${f(acv)}\nGap : ${f(tM - acv)}\nTgt AO :${num(tA)}\nAcv AO MTD :${ao}\nGap ao : ${num(tA - ao)}\n\n`;
+    const bl = (t) => { const l = t.split("\n").map((x) => x.trim().replace(/^[-\s]+/, "")).filter(Boolean); return l.length ? l.map((x) => "- " + x).join("\n") + "\n" : "- .....\n- .....\n"; };
+    let t = `*Laporan tgl ${String(dd).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}*\nCity : ${S.city || (st.profile || "").split("__").pop().replace(/_/g, " ")}\nAsv : ${S.asv}\n\n`;
+    if (dd > 1) t += mtd(`tgl 1-${dd - 1} ${mon}`, prior, priorAo);
+    t += `*TGT Hari*\nTgt oms  : ${f(tH)}\nTgt AO : ${tAH} tko\nTgt Noo: ${num(toD(S.tNoo))} tko\nTgt IPT : ${num(toD(S.tIpt))} sku\n\n`;
+    t += `*Actual*\nAcv oms : ${f(omsDay)}${pc(omsDay, tH)}\nAcv AO : ${aoDay}${pc(aoDay, tAH)}\nAcv NOO: ${nooDay}${pc(nooDay, toD(S.tNoo))}\nAcv IPT : ${num(iptDay)}${pc(iptDay, toD(S.tIpt))}\n\n`;
+    t += `*Acv by salesman*\n*sales/EC/AO/NOO/Avg IPT/Oms*\n`;
+    rows.forEach((r) => { t += `- ${r[0]}/${r[1] || 0}/${r[2] || 0}/${r[3] || 0}/${r[4] || 0}/${r[5] || 0}\n`; });
+    autoSales.forEach((r) => { t += `- ${r.n}/0/${r.ao}/0/0/${num(r.oms)}\n`; });
+    t += `- total/${ecDay}/${aoDay}/${nooDay}/${num(iptDay)}/${num(omsDay)}\n\n`;
+    t += mtd(`tgl 1-${dd} ${mon}`, prior + omsDay, priorAo + aoDay);
+    t += `\n*Issue* (di isi jika tak capai tgt harian)\n${bl(D.issue)}\n*Action plan*(di isi)\n${bl(D.action)}`;
+    $("#lwOut").value = t.trim();
+    $("#lwWa").href = "https://wa.me/?text=" + encodeURIComponent(t.trim());
+  }
+  document.querySelectorAll("#dash input, #dash textarea:not(#lwOut)").forEach((e) => e.oninput = build);
+  document.querySelectorAll("[data-lu]").forEach((b) => b.onclick = () => { S.unit = b.dataset.lu; lwSet(lwKey() + "set", S); lapWa(); });
+  document.querySelectorAll("[data-tr]").forEach((b) => b.onclick = () => { build(); S.track = b.dataset.tr; lwSet(lwKey() + "set", S); lapWa(); });
+  const go = (k) => { build(); const d = new Date(st.lwDate); d.setDate(d.getDate() + k); st.lwDate = d.toISOString().slice(0, 10); lapWa(); };
+  $("#lwPrev").onclick = () => go(-1); $("#lwNext").onclick = () => go(1);
+  $("#lwDate").onchange = (e) => { build(); st.lwDate = e.target.value; lapWa(); };
+  $("#lwCopy").onclick = () => navigator.clipboard?.writeText($("#lwOut").value).then(() => toast("Teks laporan disalin"));
+  build();
 }
 
 async function load() {
@@ -380,16 +487,16 @@ async function boot() {
   try {
     const j = await api("/sync/profiles");
     st.profiles = (j.profiles || []).sort();
-    if (!st.profiles.length) { $("#app").innerHTML = `<div class="wrap"><div class="card"><h3>SELAMAT DATANG${st.lic && st.lic.type === "trial" ? " · TRIAL " + st.lic.days_left + " HARI" : ""}</h3>
-      <p>Akun aktif, tapi belum ada data penjualan di cloud. Langkah mulai:</p>
-      <ol style="margin:10px 0 0 18px;line-height:1.8"><li>Pasang aplikasi <b>J-DATA Report</b> (Android) & masuk dengan akun ini.</li><li>Upload / bagikan file Excel penjualan dari WhatsApp ke J-DATA.</li><li>Di aplikasi: Pengaturan → <b>Sinkron Cloud</b> → kirim data.</li><li>Muat ulang halaman ini — dashboard langsung tampil.</li></ol>
-      <p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn gold" style="text-decoration:none" href="/jdata">Unduh aplikasi Android</a><button class="btn ghost" onclick="boot()">Muat ulang</button><button class="btn ghost" onclick="logout()">Keluar</button></p></div></div>`; return; }
+    if (!st.profiles.length) {   // pengguna baru: langsung ke dashboard (kosong) + Laporan WA bisa dipakai
+      st.profile = ""; st.month = st.month || new Date().toISOString().slice(0, 7);
+      shell(); return st.tab === "lapwa" ? lapWa() : emptyDash();
+    }
     if (!st.profiles.includes(st.profile)) st.profile = st.profiles[0];
     if (!st.month) {
       const s2 = await api(`/sync/status?profile=${encodeURIComponent(st.profile)}`).catch(() => ({}));
       st.month = (s2.sampai || new Date().toISOString()).slice(0, 7);
     }
-    shell(); load();
+    shell(); st.tab === "lapwa" ? lapWa() : load();
   } catch (e) { loginView(e.message); }
 }
 boot();
