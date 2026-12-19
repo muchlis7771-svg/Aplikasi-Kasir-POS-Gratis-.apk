@@ -22,6 +22,26 @@ input,select,textarea{font-size:16px!important}
 .ring-pulse{animation:pulseRing 1s infinite}
 @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
 .shake{animation:shake .4s infinite;display:inline-block}
+.nav-brand{display:none}
+@media(min-width:1024px){
+ html{font-size:17px}
+ .app-nav{top:0;bottom:0;right:auto;width:248px;border:0;background:linear-gradient(180deg,#1c0f0a,#2a160d);padding:18px 14px;display:flex;flex-direction:column;overflow-y:auto}
+ .app-nav>.nav-list{flex-direction:column;max-width:none;margin:0;gap:4px}
+ .app-nav .nav{flex:none;flex-direction:row;justify-content:flex-start;gap:14px;padding:12px 16px;border-radius:14px;font-size:.95rem;font-weight:700;transition:background .15s}
+ .app-nav .nav>span:first-child{font-size:1.35rem;line-height:1}
+ .app-nav .nav.text-slate-400{color:#d9c4b4}.app-nav .nav:hover{background:rgba(255,255,255,.06)}
+ .app-nav .nav.text-amber-700{background:rgba(245,201,106,.16);color:#f5c96a;box-shadow:inset 3px 0 0 #f5c96a}
+ .app-nav #ordBadge{position:static;margin-left:auto;font-size:.75rem;min-width:22px;height:22px}
+ .nav-brand{display:flex;align-items:center;gap:12px;padding:4px 8px 20px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08);color:#fff}
+ .nav-foot{display:block!important;margin-top:auto;padding:14px 10px 4px;color:#a88b77;font-size:.75rem}
+ .app-hdr,.app-body{margin-left:248px}
+ .app-hdr{padding:14px 28px}
+ .app-body>main{max-width:none;padding:24px 28px 40px}
+ #chatFab{bottom:24px;right:24px}
+ #cartPanel>.space-y-2{max-height:calc(100vh - 21rem);overflow-y:auto;padding-right:4px}
+ #cartPanel .cq{width:2.2rem;height:2.2rem}
+}
+@media(min-width:1536px){html{font-size:18px}.app-body>main{padding:28px 40px 40px}}
 #print-area{display:none}
 @media print{body>*{display:none!important}#print-area{display:block!important}@page{margin:0}}
 </style></head>
@@ -276,19 +296,20 @@ function navItems(){var n=[];if(can('kasir'))n.push(['kasir','Kasir','🛒']);if
 function renderShell(){
   var a=S.me.access,lim=S.me.limited;
   var badge=a.label==='demo'?'<span class="text-[11px] font-extrabold bg-amber-400 text-slate-900 rounded-full px-2.5 py-1">DEMO</span>':lim?'<button id="bdg" class="text-[11px] font-extrabold bg-red-500 text-white rounded-full px-2.5 py-1">Habis · Aktivasi ⟶</button>':a.label==='trial'?'<button id="bdg" class="text-[11px] font-bold bg-amber-400 text-slate-900 rounded-full px-2.5 py-1">Trial '+a.daysLeft+' hari ⟶</button>':'<button id="bdg" class="text-[11px] font-bold bg-emerald-500 text-white rounded-full px-2.5 py-1">Aktif '+a.daysLeft+' hari</button>';
-  $('#root').innerHTML='<header class="sticky top-0 z-30 bg-[#1c0f0a] text-white px-4 py-3 flex items-center gap-3 shadow">'+
-    '<img src="/icon-192.png" class="w-9 h-9 rounded-xl"><div class="flex-1 min-w-0"><div class="font-extrabold truncate">'+esc(S.me.store.name)+'</div><div class="text-[11px] text-amber-200/70 truncate">'+esc(S.me.user.name||S.me.user.username)+' · '+esc(S.me.user.role_label)+'</div></div>'+badge+'</header>'+
+  $('#root').innerHTML='<header class="app-hdr sticky top-0 z-30 bg-[#1c0f0a] text-white px-4 py-3 flex items-center gap-3 shadow">'+
+    '<img src="/icon-192.png" class="w-9 h-9 rounded-xl lg:hidden"><div class="flex-1 min-w-0"><div class="font-extrabold truncate lg:text-xl">'+esc(S.me.store.name)+'</div><div class="text-[11px] text-amber-200/70 truncate">'+esc(S.me.user.name||S.me.user.username)+' · '+esc(S.me.user.role_label)+'</div></div><span id="hClock" class="hidden lg:block text-sm text-amber-200/80 font-semibold mr-2"></span>'+badge+'</header><div class="app-body">'+
     (a.label==='demo'?'<div class="bg-amber-100 text-amber-900 text-sm px-4 py-2.5 flex items-center gap-2"><span class="flex-1">🎮 <b>Mode demo</b> — data contoh, terhapus otomatis dalam 24 jam.</span><a href="/daftar" class="shrink-0 bg-slate-900 text-white font-bold text-xs rounded-lg px-3 py-2">Daftar gratis</a></div>':'')+
     (lim?'<div class="bg-red-600 text-white text-sm px-4 py-2.5 flex items-center gap-2"><span class="flex-1">⏰ <b>Masa aktif habis.</b> Kamu tetap bisa bertransaksi, fitur lain terkunci.</span><button id="ext2" class="shrink-0 bg-white text-red-700 font-bold text-xs rounded-lg px-3 py-2">🔑 Aktivasi</button></div>':'')+
     (!lim&&S.me.access.label==='trial'&&isMgr()?'<div class="bg-amber-100 text-amber-900 text-sm px-4 py-2 flex items-center gap-2"><span class="flex-1">🎁 Trial gratis sisa <b>'+S.me.access.daysLeft+' hari</b>. Sudah beli lisensi di Lynk.id?</span><button id="ext3" class="shrink-0 bg-[#1c0f0a] text-amber-300 font-bold text-xs rounded-lg px-3 py-2">🔑 Masukkan SN</button></div>':'')+
     '<div id="sndBar" class="hidden bg-slate-800 text-amber-200 text-xs px-4 py-2 text-center">🔔 Ketuk di mana saja untuk mengaktifkan <b>suara notifikasi pesanan</b></div>'+
     '<div id="updBar"></div>'+
-    '<main id="view" class="max-w-6xl mx-auto p-4 pb-40"></main>'+
+    '<main id="view" class="max-w-6xl mx-auto p-4 pb-40"></main></div>'+
     '<button id="chatFab" title="Chat Head Admin" class="fixed right-4 bottom-24 z-30 w-14 h-14 rounded-full bg-green-600 text-white text-2xl shadow-xl flex items-center justify-center">💬</button>'+
-    '<nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 pb-safe"><div class="max-w-2xl mx-auto flex">'+
+    '<nav class="app-nav fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 pb-safe"><div class="nav-brand"><img src="/icon-192.png" class="w-11 h-11 rounded-2xl"><div><div class="font-extrabold text-lg leading-tight">JCOFFE <span class="text-amber-300">POS</span></div><div class="text-[11px] text-amber-200/60">Kasir coffee shop</div></div></div><div class="nav-list max-w-2xl mx-auto flex">'+
     navItems().map(function(n){return '<button data-tab="'+n[0]+'" class="nav relative flex-1 pt-2 pb-1 flex flex-col items-center text-[10px] font-bold text-slate-400"><span class="text-xl leading-6">'+n[2]+'</span>'+n[1]+(n[0]==='pesanan'?'<span id="ordBadge" class="hidden absolute top-1 right-1/4 bg-red-600 text-white text-[10px] font-extrabold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center"></span>':'')+'</button>'}).join('')+
-    '</div></nav>';
+    '</div><div class="nav-foot hidden">© JCOFFE POS · Bantuan: tombol 💬</div></nav>';
   $$('.nav').forEach(function(b){b.onclick=function(){go(b.dataset.tab)}});
+  (function tick(){var c=$('#hClock');if(!c)return;var d=new Date();c.textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'})+' · '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});clearTimeout(window._clk);window._clk=setTimeout(tick,30000)})();
   if($('#bdg'))$('#bdg').onclick=function(){licenseModal()};
   if($('#ext2'))$('#ext2').onclick=function(){licenseModal()};
   if($('#ext3'))$('#ext3').onclick=function(){licenseModal()};
@@ -348,11 +369,11 @@ VIEWS.kasir=async function(v){
   await loadMenu();
   var cats=['Semua'].concat(Array.from(new Set(S.menu.filter(function(m){return m.active}).map(function(m){return m.category||'Lainnya'}))));
   if(cats.indexOf(S.cat)<0)S.cat='Semua';
-  v.innerHTML='<div class="lg:grid lg:grid-cols-[1fr_360px] lg:gap-5">'+
-   '<div>'+(S.orderId?'<div class="bg-amber-100 text-amber-900 rounded-2xl px-4 py-3 mb-3 text-sm font-semibold flex items-center gap-2"><span class="flex-1">🛎️ Memproses pesanan meja #'+S.orderId+'</span><button id="cancelOrd" class="text-xs underline">batal</button></div>':'')+'<div class="flex gap-2 mb-3"><input id="q" placeholder="🔍 Cari menu…" value="'+esc(S.q)+'" class="flex-1 border border-slate-200 rounded-xl px-3 py-2.5 bg-white"><button id="reload" class="'+BG+'">↻</button></div>'+
-   '<div class="flex gap-2 overflow-x-auto no-scrollbar mb-3">'+cats.map(function(c){return '<button data-cat="'+esc(c)+'" class="cat whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold '+(c===S.cat?'bg-slate-900 text-white':'bg-white text-slate-600')+'">'+esc(c)+'</button>'}).join('')+'</div>'+
-   '<div id="grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"></div></div>'+
-   '<aside class="hidden lg:block"><div class="sticky top-20 bg-white rounded-3xl p-4 shadow-sm" id="cartPanel"></div></aside></div>'+
+  v.innerHTML='<div class="lg:grid lg:grid-cols-[1fr_380px] 2xl:grid-cols-[1fr_440px] lg:gap-6">'+
+   '<div>'+(S.orderId?'<div class="bg-amber-100 text-amber-900 rounded-2xl px-4 py-3 mb-3 text-sm font-semibold flex items-center gap-2"><span class="flex-1">🛎️ Memproses pesanan meja #'+S.orderId+'</span><button id="cancelOrd" class="text-xs underline">batal</button></div>':'')+'<div class="flex gap-2 mb-3"><input id="q" placeholder="🔍 Cari menu…" value="'+esc(S.q)+'" class="flex-1 border border-slate-200 rounded-xl px-3 py-2.5 lg:py-3 lg:px-4 bg-white shadow-sm"><button id="reload" class="'+BG+'">↻</button></div>'+
+   '<div class="flex gap-2 overflow-x-auto no-scrollbar mb-3">'+cats.map(function(c){return '<button data-cat="'+esc(c)+'" class="cat whitespace-nowrap px-4 py-2 lg:px-5 lg:py-2.5 rounded-full text-sm lg:text-base font-bold shadow-sm '+(c===S.cat?'bg-[#1c0f0a] text-amber-200':'bg-white text-slate-600')+'">'+esc(c)+'</button>'}).join('')+'</div>'+
+   '<div id="grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3 lg:gap-4"></div></div>'+
+   '<aside class="hidden lg:block"><div class="sticky top-24 bg-white rounded-3xl p-5 shadow-md border border-slate-100 flex flex-col max-h-[calc(100vh-7.5rem)]" id="cartPanel"></div></aside></div>'+
    '<div id="cartBar" class="lg:hidden fixed inset-x-0 bottom-[68px] z-20 px-3 pr-20"></div>';
   $('#q').oninput=function(){S.q=this.value;renderGrid()};
   $('#reload').onclick=function(){guard(this,async function(){await loadMenu(true);VIEWS.kasir(v)})};
@@ -367,10 +388,10 @@ function renderGrid(){
   if(!list.length){g.innerHTML='<div class="col-span-full text-center text-slate-400 py-8">Menu tidak ditemukan</div>';return}
   var colors=['bg-amber-100 text-amber-800','bg-orange-100 text-orange-800','bg-stone-200 text-stone-800','bg-rose-100 text-rose-700','bg-emerald-100 text-emerald-700','bg-sky-100 text-sky-700'];
   g.innerHTML=list.map(function(m){var q=S.cart[m.id]||0;var c=colors[m.name.charCodeAt(0)%colors.length];
-    return '<button data-id="'+m.id+'" class="mi relative bg-white rounded-2xl p-3 text-left shadow-sm active:scale-95 transition border-2 '+(q?'border-amber-600':'border-transparent')+'">'+
-    (q?'<span class="absolute top-2 right-2 bg-amber-700 text-white text-xs font-extrabold rounded-full w-6 h-6 flex items-center justify-center">'+q+'</span>':'')+
-    '<div class="w-11 h-11 rounded-xl '+c+' flex items-center justify-center font-extrabold text-lg mb-2">'+esc(m.name.charAt(0).toUpperCase())+'</div>'+
-    '<div class="font-bold text-sm leading-tight line-clamp-2 min-h-[2.5em]">'+esc(m.name)+'</div><div class="text-amber-800 font-extrabold text-sm mt-1">'+rp(m.price)+'</div></button>'}).join('');
+    return '<button data-id="'+m.id+'" class="mi relative bg-white rounded-2xl p-3 lg:p-4 text-left shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition border-2 '+(q?'border-amber-600 bg-amber-50/40':'border-transparent')+'">'+
+    (q?'<span class="absolute top-2 right-2 lg:top-3 lg:right-3 bg-amber-700 text-white text-xs lg:text-sm font-extrabold rounded-full w-6 h-6 lg:w-8 lg:h-8 flex items-center justify-center">'+q+'</span>':'')+
+    '<div class="w-11 h-11 lg:w-16 lg:h-16 rounded-xl lg:rounded-2xl '+c+' flex items-center justify-center font-extrabold text-lg lg:text-3xl mb-2 lg:mb-3">'+esc(m.name.charAt(0).toUpperCase())+'</div>'+
+    '<div class="font-bold text-sm lg:text-base leading-tight line-clamp-2 min-h-[2.5em]">'+esc(m.name)+'</div><div class="text-amber-800 font-extrabold text-sm lg:text-lg mt-1">'+rp(m.price)+'</div></button>'}).join('');
   $$('.mi').forEach(function(b){b.onclick=function(){var id=b.dataset.id;S.cart[id]=(S.cart[id]||0)+1;renderGrid();renderCart()}});
 }
 function cartLines(){return Object.keys(S.cart).map(function(id){var m=S.menu.find(function(x){return String(x.id)===id});return m?{m:m,qty:S.cart[id]}:null}).filter(Boolean)}
@@ -390,7 +411,7 @@ function bindCart(root){
   $$('.pay',root).forEach(function(b){b.onclick=payModal});
 }
 function renderCart(){
-  var p=$('#cartPanel');if(p){p.innerHTML='<h3 class="font-extrabold mb-3">Pesanan</h3>'+cartHtml();bindCart(p)}
+  var p=$('#cartPanel');if(p){var n=cartCount();p.innerHTML='<div class="flex items-center justify-between mb-3"><h3 class="font-extrabold text-lg">🧾 Pesanan</h3>'+(n?'<span class="text-xs font-bold bg-amber-100 text-amber-800 rounded-full px-2.5 py-1">'+n+' item</span>':'')+'</div>'+cartHtml();bindCart(p)}
   var bar=$('#cartBar');if(bar){var n=cartCount();bar.innerHTML=n?'<button id="openCart" class="w-full max-w-xl mx-auto flex items-center justify-between bg-slate-900 text-white rounded-2xl px-5 py-4 shadow-2xl"><span class="font-bold">🛒 '+n+' item</span><span class="font-extrabold">'+rp(cartTotal())+' →</span></button>':'';
     var o=$('#openCart');if(o)o.onclick=openCartSheet}
 }
