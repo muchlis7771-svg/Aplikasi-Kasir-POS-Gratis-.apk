@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070E1B">
+<title>J-DATA Web · Pencapaian Sales — HomeTech</title>
+<meta name="description" content="J-DATA versi web: Act, Gap & pencapaian omset dan AO per area dan salesman, langsung dari data J-DATA Report.">
+<style>
+:root{
+  --navy:#0F2547;--deep:#070E1B;--blue:#163A6B;--gold:#D4AF37;--gold2:#F1D98A;--ink:#0B1424;--mut:#6B7588;--line:#E3E9F0;--bg:#F4F6FA;
+  --ok:#1B8A5A;--warn:#E08A00;--bad:#C62828;
+  --fs:clamp(13px,0.55vw + 11px,16px);--pad:clamp(14px,2.2vw,32px);--rad:clamp(14px,1.4vw,22px);
+}
+*{box-sizing:border-box;margin:0}
+html{font-size:var(--fs)}
+body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:var(--pad);padding-bottom:calc(var(--pad) + env(safe-area-inset-bottom))}
+/* header */
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-weight:900;font-size:22px;color:var(--ink);
+  background:linear-gradient(135deg,var(--gold2),var(--gold),#B8902B);box-shadow:0 6px 18px rgba(212,175,55,.35);animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}
+.brand b{display:block;font-size:1.35rem;letter-spacing:.2em;font-weight:900}
+.brand small{color:#8A6D1E;font-size:.66rem;letter-spacing:.18em;font-weight:800}
+.sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:.78rem;color:var(--mut);white-space:nowrap}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .2s;background:var(--navy);color:#fff}
+.btn:active{transform:scale(.95)}
+.btn.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--ink);box-shadow:0 8px 22px rgba(212,175,55,.35)}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:var(--rad);padding:clamp(18px,2.6vw,34px);color:#fff;
+  background:linear-gradient(135deg,var(--deep),var(--navy) 55%,var(--blue));border:1px solid rgba(212,175,55,.45);animation:rise .6s ease both}
+.hero:after{content:"";position:absolute;inset:-50%;background:linear-gradient(105deg,transparent 40%,rgba(212,175,55,.13) 50%,transparent 60%);animation:sheen 5s linear infinite}
+.hero h2{font-size:clamp(1.1rem,1.6vw,1.6rem);font-weight:900}
+.kicker{color:var(--gold2);font-size:.72rem;letter-spacing:.18em;font-weight:800}
+.tg{height:5px;border-radius:9px;background:rgba(255,255,255,.12);margin:10px 0 16px;overflow:hidden}
+.tg i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:9px;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;position:relative;z-index:1}
+.kpi{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;animation:rise .6s ease both}
+.kpi .lb{color:var(--gold2);font-size:.68rem;letter-spacing:.14em;font-weight:800}
+.kpi .v{font-size:clamp(1.2rem,2vw,1.7rem);font-weight:900;line-height:1.15}
+.kpi .s{font-size:.78rem;font-weight:700}
+.ring{flex:none}
+.ring circle{transition:stroke-dashoffset 1.5s cubic-bezier(.2,.8,.2,1)}
+/* grid */
+.grid{display:grid;gap:16px;margin-top:16px;grid-template-columns:1fr}
+@media (min-width:900px){.grid{grid-template-columns:1.6fr 1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--rad);padding:clamp(12px,1.6vw,20px);animation:rise .6s ease both}
+.card h3{font-size:.74rem;letter-spacing:.16em;font-weight:900;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h3:before{content:"";width:18px;height:2px;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+table{width:100%;border-collapse:collapse}
+th{font-size:.66rem;letter-spacing:.1em;color:var(--mut);text-align:left;padding:6px 6px;font-weight:800}
+td{padding:10px 6px;border-top:1px solid #EEF1F5;font-size:.86rem;vertical-align:middle}
+tr{animation:rise .5s ease both}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;animation:pulse 1.6s ease-in-out infinite}
+.bar{height:6px;border-radius:6px;background:#EEF1F5;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;width:0;border-radius:6px;transition:width 1.3s cubic-bezier(.2,.8,.2,1)}
+.mut{color:var(--mut);font-size:.74rem}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+.chart{width:100%;height:clamp(150px,22vw,240px)}
+.chart rect{transform-origin:bottom;transform-box:fill-box;animation:grow .8s cubic-bezier(.2,.8,.2,1) both}
+.sku{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #EEF1F5;font-size:.84rem}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:99px;padding:3px}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:99px;font-weight:700;color:var(--mut);cursor:pointer;transition:all .25s}
+.seg button.on{background:var(--navy);color:#fff}
+select,input{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;color:var(--ink)}
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:var(--pad);background:radial-gradient(1200px 600px at 20% -10%,#1d3f78 0,transparent 60%),linear-gradient(160deg,var(--deep),var(--navy))}
+.lbox{width:min(420px,100%);background:rgba(255,255,255,.06);border:1px solid rgba(212,175,55,.45);border-radius:24px;padding:28px;color:#fff;backdrop-filter:blur(8px);animation:rise .7s ease both}
+.lbox input{width:100%;margin:6px 0 12px;background:rgba(255,255,255,.95)}
+.err{color:#ffb4b4;font-size:.85rem;min-height:1.2em}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.skel{height:120px;border-radius:var(--rad);background:linear-gradient(90deg,#e9edf3,#f5f7fa,#e9edf3);background-size:200% 100%;animation:sk 1.2s linear infinite}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.4) rotate(-20deg)}to{opacity:1;transform:none}}
+@keyframes sheen{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+@keyframes pulse{0%,100%{opacity:.5;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes sk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* HP kecil: tabel jadi kartu ringkas */
+@media (max-width:560px){
+  .hidesm{display:none}
+  td{padding:9px 4px;font-size:.8rem}
+  .top .chip.dev{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+const API = "https://jdata-sync.muchlis7771.workers.dev";
+const $ = (s, el = document) => el.querySelector(s);
+const st = {
+  token: localStorage.getItem("jd_tok") || "", user: localStorage.getItem("jd_user") || "",
+  dev: localStorage.getItem("jd_dev") || ("web-" + Math.random().toString(36).slice(2, 10)),
+  profiles: [], profile: localStorage.getItem("jd_prof") || "", month: "", unit: localStorage.getItem("jd_unit") || "RP", data: null,
+};
+localStorage.setItem("jd_dev", st.dev);
+
+// ---- perangkat: jenis, ukuran layar, perkiraan inci (untuk menyesuaikan tampilan) ----
+function device() {
+  const w = screen.width, h = screen.height, dpr = window.devicePixelRatio || 1;
+  const touch = matchMedia("(pointer:coarse)").matches;
+  const diagCss = Math.hypot(w, h);
+  const inch = diagCss / (touch ? 160 : 96);   // CSS px HP ≈ 1/160 inci, desktop ≈ 1/96 inci (perkiraan)
+  const type = !touch ? "Desktop" : (Math.min(w, h) >= 600 ? "Tablet" : "HP");
+  document.documentElement.dataset.dev = type.toLowerCase();
+  return { type, w, h, dpr, inch: Math.round(inch * 10) / 10 };
+}
+let DEV = device();
+addEventListener("resize", () => { DEV = device(); });
+
+function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.add("on"); setTimeout(() => e.classList.remove("on"), 2200); }
+async function api(path, opt = {}) {
+  const r = await fetch(API + path, { ...opt, headers: { "content-type": "application/json", "x-auth-token": st.token, "x-device-id": st.dev, "x-username": st.user, ...(opt.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { logout(); throw new Error("Sesi berakhir, silakan login lagi."); }
+  if (!r.ok) throw new Error(j.error || ("Gagal (" + r.status + ")"));
+  return j;
+}
+const nf = new Intl.NumberFormat("id-ID");
+const rp = (v) => v >= 1e9 ? (v / 1e9).toFixed(2).replace(".", ",") + " M" : v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + " jt" : nf.format(Math.round(v));
+const fmt = (v) => st.unit === "RP" ? "Rp " + rp(v) : nf.format(Math.round(v * 10) / 10) + " ctn";
+const pctT = (p) => p < 0 ? "-" : Math.round(p * 100) + "%";
+const colL = (p, tg) => p < 0 ? "#B8C2D3" : p >= tg ? "#7BE0A8" : p >= tg * .85 ? "#FFCC80" : "#FF8A80";   // versi terang untuk latar navy
+const col = (p, tg) => p < 0 ? "#8A94A6" : p >= tg ? "var(--ok)" : p >= tg * .85 ? "var(--warn)" : "var(--bad)";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function counter(el, to, f) {
+  const t0 = performance.now(), d = 1100;
+  const step = (t) => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = f(to * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function ring(p, c) {
+  const r = 26, C = 2 * Math.PI * r, v = Math.max(0, Math.min(1, p < 0 ? 0 : p));
+  return `<svg class="ring" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="7"/>
+  <circle cx="32" cy="32" r="${r}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" transform="rotate(-90 32 32)" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C * (1 - v)}"/>
+  <text x="32" y="37" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">${pctT(p)}</text></svg>`;
+}
+
+// ---- login ----
+function loginView(msg = "") {
+  $("#app").innerHTML = `<div class="login"><form class="lbox" id="lf">
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:18px"><div class="logo">J</div>
+    <div class="brand"><b>J-DATA</b><small style="color:var(--gold2)">WEB · HOMETECH</small></div></div>
+    <p style="opacity:.85;margin-bottom:16px;font-size:.9rem">Masuk dengan akun J-DATA Report yang sama. Data diambil dari sinkron cloud aplikasi.</p>
+    <label class="kicker">USERNAME</label><input id="u" autocomplete="username" value="${esc(st.user)}" required>
+    <label class="kicker">PASSWORD</label><input id="p" type="password" autocomplete="current-password" required>
+    <div class="err">${esc(msg)}</div>
+    <button class="btn gold" style="width:100%;padding:13px">Masuk</button>
+    <p class="mut" style="color:rgba(255,255,255,.6);margin-top:14px">Perangkat: ${DEV.type} · ${DEV.w}×${DEV.h} · ≈${DEV.inch} inci</p></form></div>`;
+  $("#lf").onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.target.querySelector("button"); b.textContent = "Memeriksa..."; b.disabled = true;
+    try {
+      const r = await fetch(API + "/web/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: $("#u").value, password: $("#p").value, device_id: st.dev }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.token) throw new Error(j.error || "Login gagal");
+      st.token = j.token; st.user = j.username || $("#u").value;
+      localStorage.setItem("jd_tok", st.token); localStorage.setItem("jd_user", st.user);
+      boot();
+    } catch (err) { loginView(err.message); }
+  };
+}
+function logout() { st.token = ""; localStorage.removeItem("jd_tok"); loginView(); }
+
+// ---- dashboard ----
+function workdays(y, m, a, b) { let n = 0; for (let d = a; d <= b; d++) if (new Date(y, m - 1, d).getDay() !== 0) n++; return n; }
+
+function shell() {
+  $("#app").innerHTML = `<div class="wrap">
+  <div class="top"><div class="logo">J</div><div class="brand"><b>J-DATA</b><small>SALES ANALYTICS · WEB</small></div><div class="sp"></div>
+    <span class="chip dev" title="Tampilan menyesuaikan perangkat">${DEV.type} · ≈${DEV.inch}"</span>
+    <button class="btn ghost" id="out">Keluar</button></div>
+  <div class="ctrl">
+    <select id="prof">${st.profiles.map((p) => `<option value="${esc(p)}" ${p === st.profile ? "selected" : ""}>${esc(p.replace(/__/g, " - ").replace(/_/g, " "))}</option>`).join("")}</select>
+    <input type="month" id="mon" value="${st.month}">
+    <div class="seg"><button data-u="RP" class="${st.unit === "RP" ? "on" : ""}">Rupiah</button><button data-u="CTN" class="${st.unit === "CTN" ? "on" : ""}">Karton</button></div>
+    <button class="btn ghost" id="wa">Salin ringkasan WA</button>
+  </div>
+  <div id="dash"><div class="skel"></div></div></div>`;
+  $("#out").onclick = logout;
+  $("#prof").onchange = (e) => { st.profile = e.target.value; localStorage.setItem("jd_prof", st.profile); load(); };
+  $("#mon").onchange = (e) => { st.month = e.target.value; load(); };
+  document.querySelectorAll(".seg button").forEach((b) => b.onclick = () => { st.unit = b.dataset.u; localStorage.setItem("jd_unit", st.unit); shell(); render(); });
+  $("#wa").onclick = () => { if (!st.text) return; navigator.clipboard?.writeText(st.text).then(() => toast("Ringkasan disalin — tempel di WhatsApp")); };
+}
+
+async function load() {
+  $("#dash").innerHTML = `<div class="skel"></div>`;
+  try {
+    const [y, m] = st.month.split("-").map(Number);
+    const last = new Date(y, m, 0).getDate();
+    st.data = await api(`/dash/data?profile=${encodeURIComponent(st.profile)}&from=${st.month}-01&to=${st.month}-${String(last).padStart(2, "0")}`);
+    render();
+  } catch (e) { $("#dash").innerHTML = `<div class="card">${esc(e.message)}</div>`; }
+}
+
+function render() {
+  const d = st.data; if (!d) return;
+  const [y, m] = st.month.split("-").map(Number);
+  const dim = new Date(y, m, 0).getDate();
+  const lastIso = (d.days || []).map((x) => x.tanggal).sort().pop() || `${st.month}-01`;
+  const ld = +lastIso.slice(8, 10);
+  const now = new Date(), isCur = now.getFullYear() === y && now.getMonth() + 1 === m;
+  const total = Math.max(1, workdays(y, m, 1, dim)), gone = workdays(y, m, 1, ld) / total;
+  const start = isCur ? Math.max(now.getDate(), ld + 1) : ld + 1, left = start > dim ? 0 : workdays(y, m, start, dim);
+  const val = (r) => st.unit === "RP" ? +r.omset || 0 : +r.qty || 0;
+  const tgOf = (t) => t ? (st.unit === "RP" ? +t.omset || 0 : +t.qty || 0) : 0;
+  const T = d.targets || {};
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const findT = (sm) => { const n = norm(sm); const k = Object.keys(T).find((k) => norm(k) === n) || Object.keys(T).find((k) => { const t = norm(k); return t && t !== "total" && (t.includes(n) || n.includes(t)); }); return k ? T[k] : null; };
+  const totT = T.TOTAL || T.Total || null;
+  const rows = (d.sales || []).filter((r) => r.salesman).map((r) => { const t = findT(r.salesman); return { n: r.salesman, act: val(r), tgt: tgOf(t), ao: +r.ao || 0, tao: t ? +t.ao || 0 : 0 }; });
+  const actT = (d.days || []).reduce((a, x) => a + val(x), 0);
+  const tgtT = totT ? tgOf(totT) : rows.reduce((a, r) => a + r.tgt, 0);
+  const aoT = d.aoTotal != null ? +d.aoTotal : rows.reduce((a, r) => a + r.ao, 0);   // outlet unik yang order bulan ini
+  const taoT = totT ? +totT.ao || 0 : rows.reduce((a, r) => a + r.tao, 0);
+  const p = tgtT > 0 ? actT / tgtT : -1, pa = taoT > 0 ? aoT / taoT : -1;
+  const gap = Math.max(0, tgtT - actT), gapA = Math.max(0, taoT - aoT);
+  rows.forEach((r) => { r.p = r.tgt > 0 ? r.act / r.tgt : -1; r.pa = r.tao > 0 ? r.ao / r.tao : -1; });
+  rows.sort((a, b) => b.p - a.p || b.act - a.act);
+  const area = st.profile.replace(/__/g, " - ").replace(/_/g, " ");
+  const mon = new Date(y, m - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+
+  // grafik harian
+  const days = d.days || [], mx = Math.max(1, ...days.map(val)), W = 100 / Math.max(dim, 1);
+  const bars = days.map((x, i) => { const dd = +x.tanggal.slice(8, 10), h = val(x) / mx * 88; return `<rect x="${(dd - 1) * W + W * .15}" y="${96 - h}" width="${W * .7}" height="${h}" rx=".8" fill="url(#gb)" style="animation-delay:${i * 25}ms"><title>${x.tanggal}: ${fmt(val(x))} · AO ${x.ao}</title></rect>`; }).join("");
+  const dailyTgt = tgtT > 0 ? (tgtT / total) / mx * 88 : 0;
+
+  $("#dash").innerHTML = `
+  <section class="hero"><div style="position:relative;z-index:1">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between">
+      <div><div class="kicker">PENCAPAIAN ${esc(mon.toUpperCase())}</div><h2>${esc(area)}</h2></div>
+      <span class="chip" style="background:rgba(212,175,55,.14);border-color:rgba(212,175,55,.55);color:var(--gold2)">Data s/d ${lastIso.slice(8, 10)}/${lastIso.slice(5, 7)}</span></div>
+    <div class="mut" style="color:rgba(255,255,255,.75);margin-top:10px">Time gone ${pctT(gone)} · sisa ${left} hari kerja</div>
+    <div class="tg"><i id="tgb"></i></div>
+    <div class="kpis">
+      <div class="kpi">${ring(p, colL(p, gone))}<div><div class="lb">OMSET MTD</div><div class="v" data-c="${actT}" data-f="f">0</div>
+        <div class="s" style="color:${colL(p, gone)}">${tgtT > 0 ? "Target " + fmt(tgtT) : "Target belum diupload"}</div></div></div>
+      <div class="kpi" style="animation-delay:.08s">${ring(pa, colL(pa, gone))}<div><div class="lb">AO MTD</div><div class="v" data-c="${aoT}" data-f="n">0</div>
+        <div class="s" style="color:${colL(pa, gone)}">${taoT > 0 ? "Target " + nf.format(taoT) + " toko" : "Target belum ada"}</div></div></div>
+      <div class="kpi" style="animation-delay:.16s"><div><div class="lb">GAP & KEBUTUHAN / HARI</div><div class="v" data-c="${gap}" data-f="f">0</div>
+        <div class="s" style="color:var(--gold2)">${left > 0 && tgtT > 0 ? fmt(gap / left) + " & " + Math.ceil(gapA / left) + " AO / hari" : "—"}</div></div></div>
+    </div></div></section>
+  <div class="grid">
+    <div class="card"><h3>ACT, GAP & PENCAPAIAN PER SALESMAN</h3>
+      <table><thead><tr><th>SALESMAN</th><th>OMSET</th><th class="hidesm">GAP / HARI</th><th>AO</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr style="animation-delay:${i * 50}ms"><td><span class="dot" style="background:${col(r.p, gone)}"></span><b>${esc(r.n)}</b></td>
+        <td><span class="num" style="color:${col(r.p, gone)}">${fmt(r.act)}</span> <span class="mut">${pctT(r.p)}</span>
+          <div class="bar"><i data-w="${Math.min(100, Math.max(0, r.p) * 100)}" style="background:${col(r.p, gone)}"></i></div></td>
+        <td class="hidesm">${r.tgt > 0 ? `<span class="num">${fmt(Math.max(0, r.tgt - r.act))}</span><div class="mut">${left > 0 ? fmt(Math.max(0, r.tgt - r.act) / left) + "/hr" : ""}</div>` : '<span class="mut">tanpa target</span>'}</td>
+        <td><span class="num" style="color:${col(r.pa, gone)}">${r.ao}</span> <span class="mut">${pctT(r.pa)}</span>${r.tao > 0 ? `<div class="mut">gap ${Math.max(0, Math.round(r.tao - r.ao))}</div>` : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="mut">Belum ada data bulan ini. Sinkronkan dari aplikasi J-DATA Report.</td></tr>`}
+      </tbody></table>
+      <p class="mut" style="margin-top:10px">● hijau = on track (≥ time gone) · oranye = sedikit tertinggal · merah = tertinggal</p></div>
+    <div style="display:grid;gap:16px;align-content:start">
+      <div class="card"><h3>OMSET HARIAN</h3>
+        <svg class="chart" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D4AF37"/><stop offset="1" stop-color="#163A6B"/></linearGradient></defs>
+        ${bars}${dailyTgt ? `<line x1="0" x2="100" y1="${96 - dailyTgt}" y2="${96 - dailyTgt}" stroke="#C62828" stroke-dasharray="1.5 1.5" stroke-width=".4"/>` : ""}</svg>
+        <p class="mut">${dailyTgt ? "Garis merah = target per hari kerja" : ""}</p></div>
+      <div class="card"><h3>TOP SKU</h3>${(d.skus || []).slice(0, 10).map((k) => `<div class="sku"><span>${esc(k.sku)}</span><span class="num">${fmt(val(k))} <span class="mut">· ${k.ao} AO</span></span></div>`).join("") || '<p class="mut">-</p>'}</div>
+    </div>
+  </div>
+  <p class="mut" style="text-align:center;margin:22px 0 4px">J-DATA Web · HomeTech — tampilan menyesuaikan ${DEV.type} ${DEV.w}×${DEV.h} (≈${DEV.inch}")</p>`;
+
+  // animasi masuk
+  requestAnimationFrame(() => {
+    $("#tgb").style.width = Math.min(100, gone * 100) + "%";
+    document.querySelectorAll(".ring circle[data-off]").forEach((c) => c.style.strokeDashoffset = c.dataset.off);
+    document.querySelectorAll(".bar i").forEach((b) => b.style.width = b.dataset.w + "%");
+    document.querySelectorAll("[data-c]").forEach((e) => counter(e, +e.dataset.c, e.dataset.f === "n" ? (v) => nf.format(Math.round(v)) : fmt));
+  });
+
+  // ringkasan WA
+  st.text = `*Pencapaian ${area}*\n${mon} · data s/d ${lastIso.slice(8, 10)}/${lastIso.slice(5, 7)}\nTime gone ${pctT(gone)} · sisa ${left} HK\n\n` +
+    `Omset MTD: ${fmt(actT)}${tgtT > 0 ? ` / ${fmt(tgtT)} (${pctT(p)})\nGap: ${fmt(gap)}${left ? ` · ${fmt(gap / left)}/hari` : ""}` : ""}\n` +
+    `AO MTD: ${aoT}${taoT > 0 ? ` / ${nf.format(taoT)} (${pctT(pa)}) · gap ${Math.round(gapA)}` : ""}\n\n*Per salesman*\n` +
+    rows.map((r, i) => `${i + 1}. ${r.n}: ${fmt(r.act)}${r.tgt > 0 ? ` (${pctT(r.p)}) gap ${fmt(Math.max(0, r.tgt - r.act))}` : ""} · AO ${r.ao}`).join("\n");
+}
+
+async function boot() {
+  if (!st.token) return loginView();
+  $("#app").innerHTML = `<div class="wrap"><div class="skel" style="margin-top:40px"></div></div>`;
+  try {
+    const j = await api("/sync/profiles");
+    st.profiles = (j.profiles || []).sort();
+    if (!st.profiles.length) { $("#app").innerHTML = `<div class="wrap"><div class="card">Belum ada data di cloud untuk akun ini. Di aplikasi J-DATA Report buka Pengaturan → Sinkron Cloud → Kirim data.</div><p style="margin-top:12px"><button class="btn ghost" onclick="logout()">Keluar</button></p></div>`; return; }
+    if (!st.profiles.includes(st.profile)) st.profile = st.profiles[0];
+    if (!st.month) {
+      const s2 = await api(`/sync/status?profile=${encodeURIComponent(st.profile)}`).catch(() => ({}));
+      st.month = (s2.sampai || new Date().toISOString()).slice(0, 7);
+    }
+    shell(); load();
+  } catch (e) { loginView(e.message); }
+}
+boot();
+</script>
+</body>
+</html>

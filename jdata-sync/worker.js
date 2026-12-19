@@ -254,6 +254,13 @@ export default {
     if (url.pathname === "/health") return J({ ok: true });
     if ((url.pathname === "/report" || url.pathname === "/report/") && req.method === "GET") return new Response(REPORT_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname === "/dash" && req.method === "GET") return new Response(DASH_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    // J-DATA Web (situs HomeTech): login lewat sini agar tidak terbentur CORS server auth
+    if (url.pathname === "/web/login" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      const r = await authPost("/api/login", { username: s(b.username).trim(), password: s(b.password), device_id: s(b.device_id).slice(0, 80) || "jdata-web" });
+      if (!r.ok || !r.j.token) return J({ error: r.j.error || r.j.message || "Login gagal" }, r.status === 200 ? 401 : r.status || 401);
+      return J({ token: r.j.token, username: r.j.username, role: r.j.role, active_until: r.j.active_until || null });
+    }
     if (req.method === "POST" && (url.pathname.startsWith("/pw/") || url.pathname.startsWith("/ord/"))) {
       try { return await hordRoutes(url, req, env, authPost); } catch (e) { return J({ error: String(e && e.message || e) }, 500); }
     }
@@ -263,7 +270,7 @@ export default {
     // Pengguna terdaftar (pemilik) memakai sesi login: data dipisah per pemilik (namespace). Anggota tim: baca-saja data pemiliknya.
     let ns = "";
     const xt = req.headers.get("x-auth-token");
-    if (xt && url.pathname.startsWith("/sync/")) {
+    if (xt && (url.pathname.startsWith("/sync/") || url.pathname.startsWith("/dash/"))) {
       try {
         const v = await authPost("/api/verify", { token: xt, device_id: req.headers.get("x-device-id") || "" });
         if (!v.ok || v.j.valid === false) return J({ error: "sesi tidak valid" }, 401);
@@ -402,15 +409,18 @@ export default {
       // ---- DASHBOARD WEB (read-only, tanpa baca baris mentah ke klien) ----
       if (url.pathname === "/dash/data") {
         const from = url.searchParams.get("from") || "0000-01-01", to = url.searchParams.get("to") || "9999-12-31";
-        const [sa, sk, tg, pg] = await Promise.all([
+        const [sa, sk, tg, pg, dy, sd, tt] = await Promise.all([
           db.prepare("SELECT salesman, SUM(omset) omset, SUM(qty_karton) qty, COUNT(DISTINCT outlet_key) ao FROM sales WHERE profile=? AND tanggal>=? AND tanggal<=? AND ordered=1 GROUP BY salesman ORDER BY omset DESC").bind(profile, from, to).all(),
           db.prepare("SELECT COALESCE(NULLIF(sku_name,''),sku_code) sku, SUM(omset) omset, SUM(qty_karton) qty, COUNT(DISTINCT outlet_key) ao FROM sales WHERE profile=? AND tanggal>=? AND tanggal<=? AND ordered=1 GROUP BY 1 ORDER BY omset DESC LIMIT 30").bind(profile, from, to).all(),
           db.prepare("SELECT salesman,omset,ao,qty FROM targets WHERE profile=?").bind(profile).all(),
           db.prepare("SELECT id,name,type,from_d,to_d,sku,outlets,target,actual,achieved,def FROM programs WHERE profile=? AND from_d<=? AND to_d>=? ORDER BY name").bind(profile, to, from).all(),
+          db.prepare("SELECT tanggal, SUM(omset) omset, SUM(qty_karton) qty, COUNT(DISTINCT outlet_key) ao FROM sales WHERE profile=? AND tanggal>=? AND tanggal<=? AND ordered=1 GROUP BY tanggal ORDER BY tanggal").bind(profile, from, to).all(),
+          db.prepare("SELECT salesman, tanggal, SUM(omset) omset, SUM(qty_karton) qty, COUNT(DISTINCT outlet_key) ao FROM sales WHERE profile=? AND tanggal>=? AND tanggal<=? AND ordered=1 GROUP BY salesman, tanggal").bind(profile, from, to).all(),
+          db.prepare("SELECT COUNT(DISTINCT outlet_key) ao FROM sales WHERE profile=? AND tanggal>=? AND tanggal<=? AND ordered=1").bind(profile, from, to).first(),
         ]);
         const targets = {}; for (const t of tg.results || []) targets[t.salesman] = { omset: t.omset, ao: t.ao, qty: t.qty };
         const programs = (pg.results || []).map((p) => { let unit = "RP"; try { unit = JSON.parse(p.def || "{}").u || "RP"; } catch (e) {} return { ...p, unit, def: undefined }; });
-        return J({ sales: sa.results || [], skus: sk.results || [], targets, programs });
+        return J({ sales: sa.results || [], skus: sk.results || [], targets, programs, days: dy.results || [], salesDays: sd.results || [], aoTotal: (tt && tt.ao) || 0 });
       }
       // ---- STATUS ----
       if (url.pathname === "/sync/status") {
