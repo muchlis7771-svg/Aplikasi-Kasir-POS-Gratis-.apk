@@ -1,7 +1,7 @@
 {
- "versionCode": 259,
+ "versionCode": 260,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Tombol uji kirim selalu bisa ditekan & hasil tampil langsung; centang/tambah/ubah salesman yang dibagi otomatis"
+ "notes": "Kirim otomatis: File Excel sebagai lampiran asli + teks Lap WA (butuh paket Fonnte yang bisa kirim file)"
 }
