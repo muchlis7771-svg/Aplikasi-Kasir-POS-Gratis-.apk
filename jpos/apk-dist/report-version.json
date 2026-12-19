@@ -1,7 +1,7 @@
 {
- "versionCode": 244,
+ "versionCode": 245,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Beranda baru: dashboard Act, Gap & Pencapaian per area dan salesman; menu jadi tombol ringkas, menu ganda digabung."
+ "notes": "Menu Laporan terpadu: laporan Excel & teks WA buatan sendiri (bernama), penilaian Sesuai/Belum + penyesuaian, atur tampil/hapus laporan. DSR lebih cepat (tanpa analisa outlet), Lap WA bisa diisi sampai hari ini."
 }
