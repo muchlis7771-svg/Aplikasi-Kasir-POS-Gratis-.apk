@@ -1,7 +1,7 @@
 {
- "versionCode": 263,
+ "versionCode": 264,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Jadwal kirim: isi berbeda tiap jam (Teks / Excel / Gambar / gabungan)"
+ "notes": "Teks Lap WA terkirim untuk semua area (Gorontalo, Marisa, dst) — pilih area di jadwal"
 }
