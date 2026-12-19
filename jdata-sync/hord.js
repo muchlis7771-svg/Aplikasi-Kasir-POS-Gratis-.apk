@@ -108,6 +108,27 @@ export async function hordRoutes(url, req, env, authPost) {
     if (em) await mail(env, em.email, "Password J-DATA Anda baru saja diganti", `Password akun J-DATA Report "${u}" berhasil diganti lewat reset email pada ${new Date().toLocaleString("id-ID", { timeZone: "Asia/Makassar" })} WITA.\nJika ini bukan Anda, segera hubungi admin J-DATA.`);
     return J({ ok: true });
   }
+  // ---------- daftar akun baru dari web: langsung aktif, trial 14 hari ----------
+  if (url.pathname === "/pw/trial") {
+    const u = s(b.username).trim().toLowerCase(), p = s(b.password), ph = s(b.phone).replace(/\D/g, "");
+    if (!/^[a-z0-9_.]{3,30}$/.test(u)) return J({ error: "Username 3-30 huruf kecil/angka (boleh _ dan .), tanpa spasi." }, 400);
+    if (p.length < 6) return J({ error: "Password minimal 6 karakter." }, 400);
+    if (ph.length < 9 || ph.length > 15) return J({ error: "Nomor WhatsApp tidak valid." }, 400);
+    if (await limited(db, "trial:" + ip, 3, 864e5)) return J({ error: "Terlalu banyak pendaftaran dari jaringan ini hari ini. Coba lagi besok." }, 429);
+    await db.prepare("CREATE TABLE IF NOT EXISTS licenses(username TEXT PRIMARY KEY, type TEXT DEFAULT 'trial', trial_start INTEGER, trial_days INTEGER DEFAULT 14, seats INTEGER DEFAULT 1, paid_until TEXT, note TEXT)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS web_signups(username TEXT PRIMARY KEY, phone TEXT, ip TEXT, ts INTEGER)").run();
+    try {
+      let tok = await adminToken(env, authPost, false);
+      let x = await authPost("/api/register", { username: u, password: p, role: "supervisor" }, tok);
+      if (x.status === 401 || x.status === 403) { tok = await adminToken(env, authPost, true); x = await authPost("/api/register", { username: u, password: p, role: "supervisor" }, tok); }
+      if (!x.ok) return J({ error: /exist|sudah|dipakai|taken/i.test(s(x.j.error)) ? "Username sudah dipakai, pilih yang lain." : "Pendaftaran gagal: " + s(x.j.error || x.status) }, 400);
+    } catch (e) { return J({ error: s(e.message || e) }, 502); }
+    await db.batch([
+      db.prepare("INSERT OR IGNORE INTO licenses(username,type,trial_start,trial_days,seats,note) VALUES(?,'trial',?,14,1,?)").bind(u, Date.now(), "daftar web · WA " + ph),
+      db.prepare("INSERT OR REPLACE INTO web_signups(username,phone,ip,ts) VALUES(?,?,?,?)").bind(u, ph, ip, Date.now()),
+    ]);
+    return J({ ok: true, trial_days: 14 });
+  }
   // ---------- baca orderan (foto tulisan tangan / teks) pakai AI ----------
   if (url.pathname === "/ord/read") {
     const me = await who(); if (!me) return J({ error: "Sesi tidak valid, login ulang." }, 401);

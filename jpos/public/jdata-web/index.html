@@ -95,10 +95,12 @@ select,input{border:1px solid var(--line);border-radius:12px;padding:9px 12px;ba
 <div class="toast" id="toast"></div>
 <script>
 const API = "https://jdata-sync.muchlis7771.workers.dev";
+const ADMIN_WA = "";   // nomor WA admin untuk berlangganan (62…); kosong = ke halaman HomeTech
 const $ = (s, el = document) => el.querySelector(s);
 const st = {
   token: localStorage.getItem("jd_tok") || "", user: localStorage.getItem("jd_user") || "",
   dev: localStorage.getItem("jd_dev") || ("web-" + Math.random().toString(36).slice(2, 10)),
+  lic: (() => { try { return JSON.parse(localStorage.getItem("jd_lic") || "null"); } catch (e) { return null; } })(),
   profiles: [], profile: localStorage.getItem("jd_prof") || "", month: "", unit: localStorage.getItem("jd_unit") || "RP", data: null,
 };
 localStorage.setItem("jd_dev", st.dev);
@@ -145,7 +147,8 @@ function ring(p, c) {
 }
 
 // ---- login ----
-function loginView(msg = "") {
+function loginView(msg = "", mode = new URLSearchParams(location.search).get("m") === "daftar" ? "reg" : "login") {
+  if (mode === "reg") return regView(msg);
   $("#app").innerHTML = `<div class="login"><form class="lbox" id="lf">
     <div style="display:flex;gap:12px;align-items:center;margin-bottom:18px"><div class="logo">J</div>
     <div class="brand"><b>J-DATA</b><small style="color:var(--gold2)">WEB · HOMETECH</small></div></div>
@@ -154,7 +157,9 @@ function loginView(msg = "") {
     <label class="kicker">PASSWORD</label><input id="p" type="password" autocomplete="current-password" required>
     <div class="err">${esc(msg)}</div>
     <button class="btn gold" style="width:100%;padding:13px">Masuk</button>
+    <button type="button" class="btn ghost" id="toReg" style="width:100%;margin-top:10px;background:transparent;color:var(--gold2);border-color:rgba(212,175,55,.6)">Pengguna baru? Coba gratis 14 hari</button>
     <p class="mut" style="color:rgba(255,255,255,.6);margin-top:14px">Perangkat: ${DEV.type} · ${DEV.w}×${DEV.h} · ≈${DEV.inch} inci</p></form></div>`;
+  $("#toReg").onclick = () => regView();
   $("#lf").onsubmit = async (e) => {
     e.preventDefault();
     const b = e.target.querySelector("button"); b.textContent = "Memeriksa..."; b.disabled = true;
@@ -162,12 +167,54 @@ function loginView(msg = "") {
       const r = await fetch(API + "/web/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: $("#u").value, password: $("#p").value, device_id: st.dev }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.token) throw new Error(j.error || "Login gagal");
-      st.token = j.token; st.user = j.username || $("#u").value;
-      localStorage.setItem("jd_tok", st.token); localStorage.setItem("jd_user", st.user);
+      st.token = j.token; st.user = j.username || $("#u").value; st.lic = j.lic || null;
+      localStorage.setItem("jd_tok", st.token); localStorage.setItem("jd_user", st.user); localStorage.setItem("jd_lic", JSON.stringify(st.lic));
       boot();
     } catch (err) { loginView(err.message); }
   };
 }
+function regView(msg = "") {
+  $("#app").innerHTML = `<div class="login"><form class="lbox" id="rf">
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px"><div class="logo">J</div>
+    <div class="brand"><b>J-DATA</b><small style="color:var(--gold2)">COBA GRATIS 14 HARI</small></div></div>
+    <p style="opacity:.85;margin-bottom:14px;font-size:.9rem">Buat akun baru — langsung aktif, gratis 14 hari tanpa kartu/pembayaran. Setelah itu pilih paket berlangganan. Akun yang sama dipakai di aplikasi Android.</p>
+    <label class="kicker">USERNAME</label><input id="ru" autocomplete="username" placeholder="mis. budi_sales" required>
+    <label class="kicker">PASSWORD</label><input id="rp" type="password" autocomplete="new-password" minlength="6" required>
+    <label class="kicker">NOMOR WHATSAPP</label><input id="rw" inputmode="tel" placeholder="08…" required>
+    <div class="err">${esc(msg)}</div>
+    <button class="btn gold" style="width:100%;padding:13px">Mulai trial 14 hari</button>
+    <button type="button" class="btn ghost" id="toLog" style="width:100%;margin-top:10px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3)">Sudah punya akun? Masuk</button></form></div>`;
+  $("#toLog").onclick = () => loginView("", "login");
+  $("#rf").onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.target.querySelector("button"); b.textContent = "Membuat akun..."; b.disabled = true;
+    try {
+      const u = $("#ru").value.trim().toLowerCase(), p = $("#rp").value;
+      const r = await fetch(API + "/pw/trial", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: u, password: p, phone: $("#rw").value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Pendaftaran gagal");
+      const l = await fetch(API + "/web/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: u, password: p, device_id: st.dev }) });
+      const lj = await l.json().catch(() => ({}));
+      if (!l.ok || !lj.token) return loginView("Akun dibuat. Silakan masuk.", "login");
+      st.token = lj.token; st.user = lj.username || u; st.lic = lj.lic || null;
+      localStorage.setItem("jd_tok", st.token); localStorage.setItem("jd_user", st.user); localStorage.setItem("jd_lic", JSON.stringify(st.lic));
+      toast("Akun aktif — trial 14 hari dimulai"); boot();
+    } catch (err) { regView(err.message); }
+  };
+}
+
+async function paywall() {
+  const pl = await fetch(API + "/web/plans").then((r) => r.json()).catch(() => ({ plans: [] }));
+  const msg = encodeURIComponent(`Halo admin, saya ingin berlangganan J-DATA. Username: ${st.user}`);
+  $("#app").innerHTML = `<div class="login"><div class="lbox" style="width:min(520px,100%)">
+    <div class="kicker">MASA TRIAL SELESAI</div><h2 style="margin:6px 0 10px">Lanjutkan J-DATA</h2>
+    <p style="opacity:.85;font-size:.9rem;margin-bottom:14px">${esc(st.lic && st.lic.message || "Masa trial 14 hari sudah habis.")} Data Anda tetap tersimpan — aktifkan paket untuk membuka kembali.</p>
+    <div style="display:grid;gap:10px">${(pl.plans || []).map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(212,175,55,.4);border-radius:14px;padding:12px 14px">
+      <div><b>${esc(p.name)}</b><div class="mut" style="color:rgba(255,255,255,.6)">${p.months} bulan</div></div><b style="color:var(--gold2)">Rp ${nf.format(p.price)}</b></div>`).join("")}</div>
+    <a class="btn gold" style="display:block;text-align:center;margin-top:16px;text-decoration:none" href="${ADMIN_WA ? "https://wa.me/" + ADMIN_WA + "?text=" + msg : "/promo/#app-jdata"}" target="_blank" rel="noopener">Berlangganan sekarang</a>
+    <button class="btn ghost" style="width:100%;margin-top:10px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" onclick="logout()">Keluar</button></div></div>`;
+}
+
 function logout() { st.token = ""; localStorage.removeItem("jd_tok"); loginView(); }
 
 // ---- dashboard ----
@@ -176,6 +223,7 @@ function workdays(y, m, a, b) { let n = 0; for (let d = a; d <= b; d++) if (new 
 function shell() {
   $("#app").innerHTML = `<div class="wrap">
   <div class="top"><div class="logo">J</div><div class="brand"><b>J-DATA</b><small>SALES ANALYTICS · WEB</small></div><div class="sp"></div>
+    ${st.lic && st.lic.type === "trial" && st.lic.days_left != null ? `<span class="chip" style="border-color:var(--gold);color:#8A6D1E;font-weight:800">Trial sisa ${st.lic.days_left} hari</span>` : ""}
     <span class="chip dev" title="Tampilan menyesuaikan perangkat">${DEV.type} · ≈${DEV.inch}"</span>
     <button class="btn ghost" id="out">Keluar</button></div>
   <div class="ctrl">
@@ -286,11 +334,15 @@ function render() {
 
 async function boot() {
   if (!st.token) return loginView();
+  if (st.lic && st.lic.status && st.lic.status !== "ok" && st.lic.code !== "SEATS") return paywall();
   $("#app").innerHTML = `<div class="wrap"><div class="skel" style="margin-top:40px"></div></div>`;
   try {
     const j = await api("/sync/profiles");
     st.profiles = (j.profiles || []).sort();
-    if (!st.profiles.length) { $("#app").innerHTML = `<div class="wrap"><div class="card">Belum ada data di cloud untuk akun ini. Di aplikasi J-DATA Report buka Pengaturan → Sinkron Cloud → Kirim data.</div><p style="margin-top:12px"><button class="btn ghost" onclick="logout()">Keluar</button></p></div>`; return; }
+    if (!st.profiles.length) { $("#app").innerHTML = `<div class="wrap"><div class="card"><h3>SELAMAT DATANG${st.lic && st.lic.type === "trial" ? " · TRIAL " + st.lic.days_left + " HARI" : ""}</h3>
+      <p>Akun aktif, tapi belum ada data penjualan di cloud. Langkah mulai:</p>
+      <ol style="margin:10px 0 0 18px;line-height:1.8"><li>Pasang aplikasi <b>J-DATA Report</b> (Android) & masuk dengan akun ini.</li><li>Upload / bagikan file Excel penjualan dari WhatsApp ke J-DATA.</li><li>Di aplikasi: Pengaturan → <b>Sinkron Cloud</b> → kirim data.</li><li>Muat ulang halaman ini — dashboard langsung tampil.</li></ol>
+      <p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn gold" style="text-decoration:none" href="/jdata">Unduh aplikasi Android</a><button class="btn ghost" onclick="boot()">Muat ulang</button><button class="btn ghost" onclick="logout()">Keluar</button></p></div></div>`; return; }
     if (!st.profiles.includes(st.profile)) st.profile = st.profiles[0];
     if (!st.month) {
       const s2 = await api(`/sync/status?profile=${encodeURIComponent(st.profile)}`).catch(() => ({}));

@@ -131,7 +131,7 @@ async function usageRoutes(url, req, env) {
       db.prepare("INSERT INTO app_users(username,role,first_seen,last_seen,opens,app_version,model,last_event) VALUES(?,?,?,?,1,?,?,?) ON CONFLICT(username) DO UPDATE SET role=excluded.role,last_seen=excluded.last_seen,opens=opens+?,app_version=excluded.app_version,model=excluded.model,last_event=excluded.last_event")
         .bind(u, role, now, now, s(b.version), s(b.model), s(b.event), b.event === "open" || b.event === "login" ? 1 : 0),
       db.prepare("INSERT INTO app_devices(username,device_id,model,first_seen,last_seen) VALUES(?,?,?,?,?) ON CONFLICT(username,device_id) DO UPDATE SET last_seen=excluded.last_seen,model=excluded.model").bind(u, dev, s(b.model), now, now),
-      db.prepare("INSERT OR IGNORE INTO licenses(username,type,trial_start,trial_days,seats) VALUES(?,?,?,30,1)").bind(u, role === "admin" ? "free" : "trial", now),
+      db.prepare("INSERT OR IGNORE INTO licenses(username,type,trial_start,trial_days,seats) VALUES(?,?,?,14,1)").bind(u, role === "admin" ? "free" : "trial", now),
     ]);
     const l = await db.prepare("SELECT * FROM licenses WHERE username=?").bind(u).first();
     const devs = (await db.prepare("SELECT device_id FROM app_devices WHERE username=? ORDER BY first_seen").bind(u).all()).results || [];
@@ -227,7 +227,7 @@ async function usageRoutes(url, req, env) {
   }
   if (url.pathname === "/admin/license") {
     const u = s(b.username); if (!u) return J({ error: "username wajib" }, 400);
-    await db.prepare("INSERT OR IGNORE INTO licenses(username,type,trial_start,trial_days,seats) VALUES(?,?,?,30,1)").bind(u, "trial", Date.now()).run();
+    await db.prepare("INSERT OR IGNORE INTO licenses(username,type,trial_start,trial_days,seats) VALUES(?,?,?,14,1)").bind(u, "trial", Date.now()).run();
     const sets = [], vals = [];
     if (b.type && ["trial", "paid", "free"].includes(b.type)) { sets.push("type=?"); vals.push(b.type); }
     if (b.trial_days != null) { sets.push("trial_days=?"); vals.push(Math.max(0, n(b.trial_days))); }
@@ -259,7 +259,21 @@ export default {
       const b = await req.json().catch(() => ({}));
       const r = await authPost("/api/login", { username: s(b.username).trim(), password: s(b.password), device_id: s(b.device_id).slice(0, 80) || "jdata-web" });
       if (!r.ok || !r.j.token) return J({ error: r.j.error || r.j.message || "Login gagal" }, r.status === 200 ? 401 : r.status || 401);
-      return J({ token: r.j.token, username: r.j.username, role: r.j.role, active_until: r.j.active_until || null });
+      // status lisensi (trial 14 hari untuk pengguna baru, lalu berbayar)
+      let lic = null;
+      try {
+        await ensureTables(env.DB);
+        const u = s(r.j.username).slice(0, 60);
+        await env.DB.prepare("INSERT OR IGNORE INTO licenses(username,type,trial_start,trial_days,seats) VALUES(?,?,?,14,1)").bind(u, r.j.role === "admin" ? "free" : "trial", Date.now()).run();
+        const team = await env.DB.prepare("SELECT owner FROM teams WHERE member=?").bind(u.toLowerCase()).first();
+        const l = await env.DB.prepare("SELECT * FROM licenses WHERE username=?").bind(team ? team.owner : u).first();
+        if (l) lic = licStatus(l, s(r.j.active_until), 0);
+      } catch (e) {}
+      return J({ token: r.j.token, username: r.j.username, role: r.j.role, active_until: r.j.active_until || null, lic });
+    }
+    if (url.pathname === "/web/plans") {
+      const r = await authPost("/api/plans", {});
+      return J({ plans: (r.j && r.j.plans) || [] });
     }
     if (req.method === "POST" && (url.pathname.startsWith("/pw/") || url.pathname.startsWith("/ord/"))) {
       try { return await hordRoutes(url, req, env, authPost); } catch (e) { return J({ error: String(e && e.message || e) }, 500); }
