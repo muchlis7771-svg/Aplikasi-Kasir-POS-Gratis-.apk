@@ -1,7 +1,7 @@
 {
- "versionCode": 246,
+ "versionCode": 247,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Lap WA \u2192 Kirim ke Lap Excel + sinkron otomatis; pilih sheet yang diisi + analisa format; ubah cara baca & arti kolom; jadwal kirim WA; tombol kembali HP; animasi beranda."
+ "notes": "Jadwal kirim: kirim otomatis tanpa buka WA lewat WA Gateway (Fonnte) bila notifikasi tidak dibuka 3 detik; kirim manual langsung ke chat tujuan."
 }
