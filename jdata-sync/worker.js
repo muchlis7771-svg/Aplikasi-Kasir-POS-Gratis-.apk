@@ -271,6 +271,13 @@ export default {
       } catch (e) {}
       return J({ token: r.j.token, username: r.j.username, role: r.j.role, active_until: r.j.active_until || null, lic });
     }
+    if (url.pathname === "/web/password" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      if (s(b.new_password).length < 6) return J({ error: "Password baru minimal 6 karakter." }, 400);
+      const r = await authPost("/api/change-password", { token: s(req.headers.get("x-auth-token")), old_password: s(b.old_password), new_password: s(b.new_password) });
+      if (!r.ok) return J({ error: r.j.error || r.j.message || "Password lama salah / gagal mengganti password." }, 400);
+      return J({ ok: true });
+    }
     if (url.pathname === "/web/plans") {
       const r = await authPost("/api/plans", {});
       return J({ plans: (r.j && r.j.plans) || [] });

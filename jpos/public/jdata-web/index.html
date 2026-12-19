@@ -168,6 +168,7 @@ function loginView(msg = "", mode = new URLSearchParams(location.search).get("m"
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.token) throw new Error(j.error || "Login gagal");
       st.token = j.token; st.user = j.username || $("#u").value; st.lic = j.lic || null;
+      savePw(st.user, $("#p").value);
       localStorage.setItem("jd_tok", st.token); localStorage.setItem("jd_user", st.user); localStorage.setItem("jd_lic", JSON.stringify(st.lic));
       boot();
     } catch (err) { loginView(err.message); }
@@ -197,6 +198,7 @@ function regView(msg = "") {
       const lj = await l.json().catch(() => ({}));
       if (!l.ok || !lj.token) return loginView("Akun dibuat. Silakan masuk.", "login");
       st.token = lj.token; st.user = lj.username || u; st.lic = lj.lic || null;
+      await savePw(st.user, p);
       localStorage.setItem("jd_tok", st.token); localStorage.setItem("jd_user", st.user); localStorage.setItem("jd_lic", JSON.stringify(st.lic));
       toast("Akun aktif — trial 14 hari dimulai"); boot();
     } catch (err) { regView(err.message); }
@@ -215,7 +217,45 @@ async function paywall() {
     <button class="btn ghost" style="width:100%;margin-top:10px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" onclick="logout()">Keluar</button></div></div>`;
 }
 
-function logout() { st.token = ""; localStorage.removeItem("jd_tok"); loginView(); }
+// simpan password di pengelola sandi browser (Chrome / Google Password Manager)
+async function savePw(u, p) {
+  try { if (window.PasswordCredential && navigator.credentials) await navigator.credentials.store(new PasswordCredential({ id: u, password: p, name: u })); } catch (e) {}
+}
+async function autoLogin() {
+  try {
+    if (!window.PasswordCredential || !navigator.credentials) return false;
+    const c = await navigator.credentials.get({ password: true, mediation: "optional" });
+    if (!c || !c.password) return false;
+    const r = await fetch(API + "/web/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: c.id, password: c.password, device_id: st.dev }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.token) return false;
+    st.token = j.token; st.user = j.username || c.id; st.lic = j.lic || null;
+    localStorage.setItem("jd_tok", st.token); localStorage.setItem("jd_user", st.user); localStorage.setItem("jd_lic", JSON.stringify(st.lic));
+    return true;
+  } catch (e) { return false; }
+}
+function pwView() {
+  const d = document.createElement("div");
+  d.className = "login"; d.style.cssText = "position:fixed;inset:0;z-index:8;min-height:0;background:rgba(7,14,27,.85)";
+  d.innerHTML = `<form class="lbox" id="pf"><div class="kicker">AKUN ${esc(st.user.toUpperCase())}</div><h2 style="margin:6px 0 14px">Ganti password</h2>
+    <input type="text" name="username" autocomplete="username" value="${esc(st.user)}" hidden>
+    <label class="kicker">PASSWORD LAMA</label><input id="po" type="password" autocomplete="current-password" required>
+    <label class="kicker">PASSWORD BARU</label><input id="pn" type="password" autocomplete="new-password" minlength="6" required>
+    <div class="err" id="pe"></div>
+    <button class="btn gold" style="width:100%;padding:12px">Simpan password baru</button>
+    <button type="button" class="btn ghost" id="pc" style="width:100%;margin-top:10px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3)">Batal</button></form>`;
+  document.body.appendChild(d);
+  $("#pc").onclick = () => d.remove();
+  $("#pf").onsubmit = async (e) => {
+    e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Menyimpan...";
+    try {
+      await api("/web/password", { method: "POST", body: JSON.stringify({ old_password: $("#po").value, new_password: $("#pn").value }) });
+      await savePw(st.user, $("#pn").value); d.remove(); toast("Password berhasil diganti & tersimpan");
+    } catch (err) { $("#pe").textContent = err.message; b.disabled = false; b.textContent = "Simpan password baru"; }
+  };
+}
+
+function logout() { st.token = ""; localStorage.removeItem("jd_tok"); try { navigator.credentials && navigator.credentials.preventSilentAccess && navigator.credentials.preventSilentAccess(); } catch (e) {} loginView(); }
 
 // ---- dashboard ----
 function workdays(y, m, a, b) { let n = 0; for (let d = a; d <= b; d++) if (new Date(y, m - 1, d).getDay() !== 0) n++; return n; }
@@ -225,7 +265,7 @@ function shell() {
   <div class="top"><div class="logo">J</div><div class="brand"><b>J-DATA</b><small>SALES ANALYTICS · WEB</small></div><div class="sp"></div>
     ${st.lic && st.lic.type === "trial" && st.lic.days_left != null ? `<span class="chip" style="border-color:var(--gold);color:#8A6D1E;font-weight:800">Trial sisa ${st.lic.days_left} hari</span>` : ""}
     <span class="chip dev" title="Tampilan menyesuaikan perangkat">${DEV.type} · ≈${DEV.inch}"</span>
-    <button class="btn ghost" id="out">Keluar</button></div>
+    <button class="btn ghost" id="pw" title="Ganti password">🔑</button><button class="btn ghost" id="out">Keluar</button></div>
   <div class="ctrl">
     <select id="prof">${st.profiles.map((p) => `<option value="${esc(p)}" ${p === st.profile ? "selected" : ""}>${esc(p.replace(/__/g, " - ").replace(/_/g, " "))}</option>`).join("")}</select>
     <input type="month" id="mon" value="${st.month}">
@@ -233,7 +273,7 @@ function shell() {
     <button class="btn ghost" id="wa">Salin ringkasan WA</button>
   </div>
   <div id="dash"><div class="skel"></div></div></div>`;
-  $("#out").onclick = logout;
+  $("#out").onclick = logout; $("#pw").onclick = pwView;
   $("#prof").onchange = (e) => { st.profile = e.target.value; localStorage.setItem("jd_prof", st.profile); load(); };
   $("#mon").onchange = (e) => { st.month = e.target.value; load(); };
   document.querySelectorAll(".seg button").forEach((b) => b.onclick = () => { st.unit = b.dataset.u; localStorage.setItem("jd_unit", st.unit); shell(); render(); });
@@ -333,6 +373,7 @@ function render() {
 }
 
 async function boot() {
+  if (!st.token && new URLSearchParams(location.search).get("m") !== "daftar" && await autoLogin()) toast("Masuk otomatis dengan sandi tersimpan");
   if (!st.token) return loginView();
   if (st.lic && st.lic.status && st.lic.status !== "ok" && st.lic.code !== "SEATS") return paywall();
   $("#app").innerHTML = `<div class="wrap"><div class="skel" style="margin-top:40px"></div></div>`;
