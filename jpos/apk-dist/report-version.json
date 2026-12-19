@@ -1,7 +1,7 @@
 {
- "versionCode": 245,
+ "versionCode": 246,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Menu Laporan terpadu: laporan Excel & teks WA buatan sendiri (bernama), penilaian Sesuai/Belum + penyesuaian, atur tampil/hapus laporan. DSR lebih cepat (tanpa analisa outlet), Lap WA bisa diisi sampai hari ini."
+ "notes": "Lap WA \u2192 Kirim ke Lap Excel + sinkron otomatis; pilih sheet yang diisi + analisa format; ubah cara baca & arti kolom; jadwal kirim WA; tombol kembali HP; animasi beranda."
 }
