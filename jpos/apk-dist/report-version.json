@@ -1,7 +1,7 @@
 {
- "versionCode": 253,
+ "versionCode": 254,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Jadwal kirim: kirim otomatis tanpa buka WA lewat WA Gateway (Fonnte) bila notifikasi tidak dibuka 3 detik; kirim manual langsung ke chat tujuan."
+ "notes": "Kirim otomatis WA: Lap WA teks terjadwal per area, pilih isi (teks/gambar/Excel), tombol Cek token & Kirim pesan uji Fonnte."
 }
