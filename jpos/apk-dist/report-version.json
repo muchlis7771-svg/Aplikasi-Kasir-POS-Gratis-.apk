@@ -1,7 +1,7 @@
 {
- "versionCode": 255,
+ "versionCode": 257,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Daftar langsung aktif trial 14 hari & otomatis masuk; simpan/isi password otomatis (Google Password Manager)."
+ "notes": "Isi % pencapaian hari ini → J-DATA bagi otomatis ke salesman; Lap Excel terkirim otomatis (link file); Lap WA teks otomatis; pengguna baru langsung ke dashboard"
 }
