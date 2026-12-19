@@ -114,7 +114,10 @@ export async function hordRoutes(url, req, env, authPost) {
     if (!/^[a-z0-9_.]{3,30}$/.test(u)) return J({ error: "Username 3-30 huruf kecil/angka (boleh _ dan .), tanpa spasi." }, 400);
     if (p.length < 6) return J({ error: "Password minimal 6 karakter." }, 400);
     if (ph.length < 9 || ph.length > 15) return J({ error: "Nomor WhatsApp tidak valid." }, 400);
-    if (await limited(db, "trial:" + ip, 3, 864e5)) return J({ error: "Terlalu banyak pendaftaran dari jaringan ini hari ini. Coba lagi besok." }, 429);
+    // batas: 3 akun BERHASIL dibuat per jaringan per hari (percobaan gagal tidak dihitung) + 20 percobaan per jam
+    if (await limited(db, "trialtry:" + ip, 20, 36e5)) return J({ error: "Terlalu banyak percobaan, coba lagi 1 jam lagi." }, 429);
+    const okCount = await db.prepare("SELECT COUNT(*) c FROM rl WHERE k=? AND t>?").bind("trialok:" + ip, Date.now() - 864e5).first();
+    if (okCount && okCount.c >= 3) return J({ error: "Sudah 3 akun dibuat dari jaringan ini hari ini. Coba lagi besok." }, 429);
     await db.prepare("CREATE TABLE IF NOT EXISTS licenses(username TEXT PRIMARY KEY, type TEXT DEFAULT 'trial', trial_start INTEGER, trial_days INTEGER DEFAULT 14, seats INTEGER DEFAULT 1, paid_until TEXT, note TEXT)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS web_signups(username TEXT PRIMARY KEY, phone TEXT, ip TEXT, ts INTEGER)").run();
     try {
@@ -129,6 +132,7 @@ export async function hordRoutes(url, req, env, authPost) {
     await db.batch([
       db.prepare("INSERT OR IGNORE INTO licenses(username,type,trial_start,trial_days,seats,note) VALUES(?,'trial',?,14,1,?)").bind(u, Date.now(), "daftar web · WA " + ph),
       db.prepare("INSERT OR REPLACE INTO web_signups(username,phone,ip,ts) VALUES(?,?,?,?)").bind(u, ph, ip, Date.now()),
+      db.prepare("INSERT INTO rl(k,t) VALUES(?,?)").bind("trialok:" + ip, Date.now()),
     ]);
     return J({ ok: true, trial_days: 14 });
   }
