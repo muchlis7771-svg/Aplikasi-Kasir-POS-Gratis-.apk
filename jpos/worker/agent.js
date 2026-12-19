@@ -168,6 +168,7 @@ const APPS = [
   { id: 'jparc', n: 'JParc (JagaAnak)', e: '🛡️', d: 'Pengawasan HP anak', url: 'https://jagaanak.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://jagaanak.muchlis7771.workers.dev/' },
   { id: 'jkam', n: 'JKam', e: '📹', d: 'HP bekas jadi CCTV', url: 'https://jkam-api.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://jkam-api.muchlis7771.workers.dev/?app=owner' },
   { id: 'jvc', n: 'JVC', e: '🎥', d: 'Live & video call', url: 'https://jvc.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://jvc.muchlis7771.workers.dev/' },
+  { id: 'jpres', n: 'JPres (PC Admin + PC Anak)', e: '📸', d: 'Screenshot HP anak (dengan izin anak)', url: 'https://parent-child-screenshot.muchlis7771.workers.dev', ver: '/download/latest.json', admin: 'https://parent-child-screenshot.muchlis7771.workers.dev/' },
   { id: 'jtrading', n: 'JTRADING', e: '📊', d: 'Analisa saham & trading', url: 'https://trading-analisa.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://trading-analisa.muchlis7771.workers.dev/#/login' },
 ];
 function hubApps(C) { let o = {}; try { o = JSON.parse(C.hub_apps || '{}'); } catch (e) { } return APPS.map((a) => ({ ...a, ...(o[a.id] || {}) })); }

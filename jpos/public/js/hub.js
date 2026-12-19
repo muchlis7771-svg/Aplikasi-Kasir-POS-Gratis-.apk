@@ -10,7 +10,7 @@ async function hubPing() {
     (async () => {
       const t0 = performance.now(); let s = { ok: 0 };
       try {
-        if (a.ver) { const r = await fetch(base + a.ver, { cache: 'no-store', signal: AbortSignal.timeout(7000) }); const j = await r.json(); s = { ok: 1, v: j.version || '', ms: Math.round(performance.now() - t0) }; }
+        if (a.ver) { const r = await fetch(base + a.ver, { cache: 'no-store', signal: AbortSignal.timeout(7000) }); const j = await r.json(); s = { ok: 1, v: j.version || j.versionName || '', ms: Math.round(performance.now() - t0) }; }
         else { await fetch(base + (a.id == 'jpos' ? '/api/ping' : '/'), { mode: a.id == 'jpos' ? 'cors' : 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(7000) }); s = { ok: 1, ms: Math.round(performance.now() - t0) }; }
       } catch (e) { s = { ok: 0, err: e.name == 'TimeoutError' ? 'timeout' : 'tidak terjangkau' }; }
       if (a.id == 'jpos') s.v = 'v' + (typeof APPV != 'undefined' ? APPV : '');
