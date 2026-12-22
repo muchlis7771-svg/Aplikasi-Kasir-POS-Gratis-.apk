@@ -736,7 +736,7 @@ html[data-lay=m] body,html[data-lay=t] body{padding-bottom:calc(88px + env(safe-
 </main>
 
 <footer><div class="wrap ft">
-  <div><b style="color:var(--ink);font-size:16px">HomeTech</b><br>Software house · Aplikasi Android, website, desktop &amp; bot<br><span>© <span id="yr"></span> HomeTech. Semua hak dilindungi.</span></div>
+  <div><b style="color:var(--ink);font-size:16px">HomeTech</b><br>Software house · Aplikasi Android, website, desktop &amp; bot<br><span id="cpy">© <span id="yr"></span> HomeTech. Semua hak dilindungi.</span></div>
   <nav aria-label="Tautan footer"><a id="wa" href="#" data-chat="">Chat CS</a><a href="jpos.html">Detail J-POS</a><a href="jpres.html">Jpres (PC Admin &amp; Anak)</a><a href="https://lynk.id/mucus" target="_blank" rel="noopener">Toko lynk.id</a><a href="#projek">Projek custom</a><a href="#aplikasi">Produk</a><a href="/privasi">Kebijakan privasi</a></nav>
 </div></footer>
 
@@ -1061,6 +1061,21 @@ document.addEventListener('pointerdown', function (e) { var p = document.getElem
   M.addEventListener('click', function (e) { if (e.target === M) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !M.hidden) close(); });
   $$('[data-buy]').forEach(function (b) { b.addEventListener('click', function () { open(b.dataset.buy); }); });
+})();
+</script>
+<script>
+/* Pintu tersembunyi ke dashboard Head Admin — hanya untuk pemilik.
+   Cara buka: (a) ketuk baris "© … Semua hak dilindungi" 7x cepat, atau (b) buka link rahasia /promo/?hq (atau #hqadmin). */
+(function () {
+  var go = function () { location.href = '/index.html?m=ha'; };
+  try { var qp = new URLSearchParams(location.search); if (qp.has('hq') || (location.hash || '').toLowerCase() === '#hqadmin') { go(); return; } } catch (e) { }
+  var el = document.getElementById('cpy'); if (!el) return;
+  var n = 0, t = 0;
+  el.addEventListener('click', function () {
+    var now = Date.now(); if (now - t > 2500) n = 0; t = now; n++;
+    if (n >= 4 && n < 7 && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { } } // getaran halus sebagai tanda (HP) mulai ketukan ke-4
+    if (n >= 7) { n = 0; go(); }
+  });
 })();
 </script>
 </body>
