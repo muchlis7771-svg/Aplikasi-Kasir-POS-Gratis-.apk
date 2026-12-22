@@ -1,7 +1,7 @@
 {
- "versionCode": 264,
+ "versionCode": 265,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Teks Lap WA terkirim untuk semua area (Gorontalo, Marisa, dst) — pilih area di jadwal"
+ "notes": "Multi-sheet: pilih banyak sheet sumber & target, aturan isi per sheet + preset, cek error rumus sebelum download, tombol batal, Pengaturan Integrasi (token tersembunyi), import daftar harga pilih sheet."
 }
