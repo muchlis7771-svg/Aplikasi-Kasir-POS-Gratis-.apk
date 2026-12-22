@@ -185,7 +185,7 @@ export async function agentAdmin(x) {
       env.DB.prepare("SELECT (SELECT COUNT(*) FROM leads WHERE st='baru') pesan,(SELECT COUNT(*) FROM projreq WHERE st='baru') projek").first(),
     ]);
     const vv = Object.fromEntries(vis.results.map((r) => [r.k, r.n]));
-    const top = (await env.DB.prepare("SELECT id,prod,score,author,summary,src,t FROM agent_leads WHERE st='baru' ORDER BY score DESC,id DESC LIMIT 5").all()).results;
+    const top = (await env.DB.prepare("SELECT id,prod,score,author,summary,src,t,phone FROM agent_leads WHERE st='baru' ORDER BY score DESC,id DESC LIMIT 5").all()).results;
     let tries = []; try { tries = (await env.DB.prepare('SELECT app, COUNT(*) n FROM web_try WHERE t>? GROUP BY app ORDER BY n DESC').bind(Date.now() - 7 * 864e5).all()).results; } catch (e) { }
     let vid = null; try { vid = await (await import('./vid.js')).vidStats(env); } catch (e) { }
     let jt = null; try { jt = await (await import('./jt.js')).jtStats(env); } catch (e) { }

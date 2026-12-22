@@ -414,7 +414,7 @@ function haActView() {
   return `<div class="cd hero"><small>Sedang online (5 menit terakhir)</small><h2>${on.length} orang</h2><small>${['pembeli', 'owner', 'admin', 'kasir', 'sales', 'akuntan'].map((r) => ROLEI[r] + ' ' + by(r)).join(' · ')}</small></div>
 ${HPULSE ? `<div class="cd"><h3>📈 Hari ini</h3>${kpi([['🌐 Kunjungan website', HPULSE.visit], ['📱 Buka app (belum login)', HPULSE.app], ['🔑 Login (karyawan + pemilik)', HPULSE.login]])}</div>` : ''}
 ${kpi([['Toko aktif 24 jam', act + ' / ' + d.stores.length], ['Total aktivitas 24 jam', tot24.toLocaleString('id-ID')], ...Object.entries(tod).slice(0, 4).map(([r, n]) => [(ROLEI[r] || '') + ' ' + r + ' aktif', n])])}
-<div class="cd"><h3>Aktivitas per jam (24 jam)</h3>${vbars(hours, (v) => v)}</div>
+<div class="cd"><h3>Aktivitas per jam (24 jam)</h3>${vbars24(hours, new Date().getHours())}</div>
 <div class="cd"><div class="row" style="margin:0"><h3 style="margin:0">🏪 Aktivitas per toko</h3><small class="mu">ketuk toko → pengguna → log</small></div>
 <div class="srch" style="margin-top:8px"><input id="af" placeholder="Filter nama / kode toko" value="${esc(HAA.f)}" oninput="HAA.f=this.value;haFilt()"><button class="gh" onclick="HAA.q=$('#af').value;HAA.f='';haAct()" title="Cari di seluruh log aktivitas">🔍 Cari log</button></div>
 <div class="hal" id="haal">${(d.buyers.n24 || d.buyers.last) ? row('-buyer', '🛍️ Pembeli (Belanja)', 'pasar online', d.buyers.n24 || 0, d.buyers.u24 || 0, on.filter((x) => x.typ == 'buyer').length, d.buyers.last) : ''}${L.map((s) => row(s.id, s.name, s.id + ' · ' + tierName(s.tier), s.n24, s.u24, s.on_n, s.last)).join('') || '<small class="mu">Tidak ada toko.</small>'}</div></div>`;

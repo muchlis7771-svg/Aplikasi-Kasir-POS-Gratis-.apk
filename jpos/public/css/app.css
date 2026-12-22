@@ -921,3 +921,14 @@ html[data-lay=m] .ha .hahead h2{font-size:20px}
 .wps{text-align:left;background:#ffffff0d;border:1px solid #ffffff17;border-radius:12px;padding:10px;color:inherit;cursor:pointer;display:grid;gap:2px;font:inherit}
 .wps b{font-size:17px;color:#f0d88f}
 .wps small{font-size:11.5px}
+/* Penjualan / Pembayaran Paket + perbaikan kartu Ringkasan (v222) */
+.ha .hubhead{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:space-between;margin:0}
+.ha .hubhead b{min-width:0;flex:1 1 auto}
+.ha .hubhead .chip{flex:0 0 auto}
+.ha .hubl{padding:10px 0;border-top:1px solid #c9a24a1f}
+.ha .hubl:first-of-type{border-top:0}
+.ha .slc,.ha .slh{border:1px solid #c9a24a2e;border-radius:14px;padding:11px 12px;margin:8px 0;background:#ffffff08}
+.ha .slc{border-color:#c9a24a4a;background:linear-gradient(160deg,#182a5e,#101d42)}
+.ha .slcat{border-top:1px solid #c9a24a1f;padding:8px 0;margin-top:6px}
+.ha .slcat>b{color:#f0d88f;display:block;margin-bottom:2px}
+.ha .slcat input[type=number]{padding:5px 8px;text-align:right}

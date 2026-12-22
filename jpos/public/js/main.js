@@ -214,23 +214,27 @@ function haShell() {
   // tab Toko: refresh berkala biar toko baru yang baru daftar langsung terlihat tanpa perlu tekan ⟳ manual
   if (t == 'dash') { clearInterval(HA.dT); HA.dT = setInterval(() => { if (MODE == 'ha' && HA.tab == 'dash' && !$('.md')) haLoad(); else clearInterval(HA.dT); }, 30000); }
   const invWait = HA.d && HA.d.totals && HA.d.totals.invWait || 0;
+  const salesWait = HA.d && HA.d.totals && HA.d.totals.salesWait || 0;
   setTimeout(() => { const bar = document.querySelector('.hatabs'), a = bar && bar.querySelector('.a'); if (a && bar.scrollWidth > bar.clientWidth) { const x = a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2; if (Math.abs(bar.scrollLeft - x) > 8) bar.scrollLeft = x; } }, 0);
-  return `<div class="ha"><div class="hahead"><div class="row"><h2 class="lg1"><span class="hacrown">${ico('crown')}</span> Head Admin</h2><span class="wrap"><button class="gh" onclick="${t == 'act' ? 'haAct()' : t == 'chat' ? 'HAC.list=null;R()' : t == 'web' ? 'HAW.site=null;R()' : t == 'hub' || t == 'webprod' ? 'HUB=null;R()' : t == 'agent' ? 'HAG=null;HTG=null;HTC=null;R()' : t == 'cs' ? 'HCS=null;R()' : t == 'life' ? 'HLF=null;R()' : t == 'jt' ? 'HJT=null;R()' : t == 'kv' ? 'HKV=null;R()' : t == 'jpdf' ? 'HJP=null;R()' : t == 'ib' ? 'HIB=null;R()' : 'haLoad()'}">⟳</button><button class="gh d" onclick="haOut();MODE='home';R()">Keluar</button></span></div>${haNav(t, invWait)}</div>${t == 'hub' ? hubView() : t == 'webprod' ? webProdView() : t == 'agent' ? agView() : t == 'cs' ? csView() : t == 'life' ? lfView() : t == 'chat' ? haChatView() : t == 'web' ? haWebView() : t == 'act' ? haActView() : t == 'bayar' ? haPayView() : t == 'lic' ? haLicView() : t == 'lead' ? haLeadView() : t == 'projreq' ? haProjView() : t == 'tiket' ? haTkView() : t == 'jt' ? jtView() : t == 'kv' ? kvView() : t == 'jpdf' ? jpView() : t == 'ib' ? ibView() : haView()}</div>`;
+  return `<div class="ha"><div class="hahead"><div class="row"><h2 class="lg1"><span class="hacrown">${ico('crown')}</span> Head Admin</h2><span class="wrap"><button class="gh" onclick="${t == 'act' ? 'haAct()' : t == 'chat' ? 'HAC.list=null;R()' : t == 'web' ? 'HAW.site=null;R()' : t == 'hub' || t == 'webprod' ? 'HUB=null;R()' : t == 'agent' ? 'HAG=null;HTG=null;HTC=null;R()' : t == 'cs' ? 'HCS=null;R()' : t == 'life' ? 'HLF=null;R()' : t == 'jt' ? 'HJT=null;R()' : t == 'kv' ? 'HKV=null;R()' : t == 'jpdf' ? 'HJP=null;R()' : t == 'ib' ? 'HIB=null;R()' : t == 'sales' ? 'SL=null;R()' : 'haLoad()'}">⟳</button><button class="gh d" onclick="haOut();MODE='home';R()">Keluar</button></span></div>${haNav(t, invWait, salesWait)}</div>${t == 'hub' ? hubView() : t == 'webprod' ? webProdView() : t == 'agent' ? agView() : t == 'cs' ? csView() : t == 'life' ? lfView() : t == 'chat' ? haChatView() : t == 'web' ? haWebView() : t == 'act' ? haActView() : t == 'bayar' ? haPayView() : t == 'lic' ? haLicView() : t == 'lead' ? haLeadView() : t == 'sales' ? slView() : t == 'projreq' ? haProjView() : t == 'tiket' ? haTkView() : t == 'jt' ? jtView() : t == 'kv' ? kvView() : t == 'jpdf' ? jpView() : t == 'ib' ? ibView() : haView()}</div>`;
 }
 
 /* ---------- Head Admin: menu dikelompokkan (grup utama + sub-menu) ---------- */
 const HAG_GROUPS = [
   ['ring', '🏠 Ringkasan', [['hub', 'Semua aplikasi'], ['act', 'Aktivitas langsung']], '<em id="habdg" class="hbdg" style="display:none"></em>'],
   ['plg', '💬 Pelanggan', [['chat', 'Chat masuk'], ['cs', 'AI CS & pengaturan'], ['tiket', 'Komplain']], '<em id="hacb" class="hbdg" style="display:none"></em><em id="hatkb" class="hbdg" style="display:none;background:#e5484d"></em>'],
-  ['jual', '💰 Penjualan', [['lead', 'Pesanan'], ['bayar', 'Pembayaran'], ['life', 'Daftar & perpanjang'], ['lic', 'Lisensi'], ['projreq', 'Projek custom']], ''],
+  ['jual', '💰 Penjualan', [['sales', '💳 Pembayaran Paket'], ['lead', 'Pesanan'], ['bayar', 'Pembayaran'], ['life', 'Daftar & perpanjang'], ['lic', 'Lisensi'], ['projreq', 'Projek custom']], ''],
   ['pasar', '📣 Pemasaran', [['ib', '📥 Inbound TikTok/FB'], ['agent', 'AI Leads & Telegram'], ['web', 'Website & APK']], ''],
   ['prod', '🌐 Produk Web', [['webprod', 'Ringkasan'], ['jpdf', '📕 JPDF'], ['kv', '🔁 JKonv'], ['jt', '🧾 JTemplate']], ''],
   ['toko', '📊 J-POS Toko', [['dash', 'Semua toko']], '']
 ];
-function haNav(t, invWait) {
+function haNav(t, invWait, salesWait) {
+  salesWait = salesWait || 0;
   const g = HAG_GROUPS.find((x) => x[2].some((y) => y[0] == t)) || HAG_GROUPS[0];
-  const top = HAG_GROUPS.map((x) => `<button class="${x == g ? 'a' : ''}" onclick="HA.tab='${x == g ? t : x[2][0][0]}';R()">${x[1]}${x[0] == 'jual' && invWait ? ` <em class="hbdg">${invWait}</em>` : ''}${x[3]}</button>`).join('');
-  const sub = g[2].length > 1 ? `<div class="hasub">${g[2].map((y) => `<button class="${y[0] == t ? 'a' : ''}" onclick="HA.tab='${y[0]}';R()">${y[1]}${y[0] == 'bayar' && invWait ? ` <em class="hbdg">${invWait}</em>` : ''}</button>`).join('')}</div>` : '';
+  const jualN = (invWait || 0) + salesWait;
+  const top = HAG_GROUPS.map((x) => `<button class="${x == g ? 'a' : ''}" onclick="HA.tab='${x == g ? t : x[2][0][0]}';R()">${x[1]}${x[0] == 'jual' && jualN ? ` <em class="hbdg">${jualN}</em>` : ''}${x[3]}</button>`).join('');
+  const subB = (y0) => y0 == 'bayar' && invWait ? invWait : y0 == 'sales' && salesWait ? salesWait : 0;
+  const sub = g[2].length > 1 ? `<div class="hasub">${g[2].map((y) => `<button class="${y[0] == t ? 'a' : ''}" onclick="HA.tab='${y[0]}';R()">${y[1]}${subB(y[0]) ? ` <em class="hbdg">${subB(y[0])}</em>` : ''}</button>`).join('')}</div>` : '';
   return `<div class="seg hatabs" style="margin:0">${top}</div>${sub}`;
 }
 
