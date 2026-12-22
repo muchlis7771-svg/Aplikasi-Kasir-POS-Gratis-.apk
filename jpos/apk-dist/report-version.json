@@ -1,7 +1,7 @@
 {
- "versionCode": 266,
+ "versionCode": 267,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Baru: Laporan > Cek File Data. Baca Excel, CSV, TXT, JSON apa saja, lihat isi, asumsi & log validasi. Laporan lama tidak berubah."
+ "notes": "Baru: Laporan > Olah Data Bebas (ringkasan, pivot, cek data, bandingkan, isi template; bisa baca PDF teks). Isi karton per SKU. Perbaikan: angka teks 250.000 tidak lagi terbaca 250."
 }
