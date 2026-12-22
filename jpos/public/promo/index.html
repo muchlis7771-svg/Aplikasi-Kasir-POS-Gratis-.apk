@@ -494,10 +494,10 @@ html.kb #chP{z-index:2147483000!important;top:auto!important;bottom:calc(var(--k
     <div class="app" id="app-jdata"><div class="top"><div class="ic" style="background:#0f9d6b">JD</div><div><h3>J-DATA Report</h3><div class="sub">Laporan distributor otomatis</div></div></div>
       <div class="fit">Untuk distributor, supervisor dan tim sales</div>
       <ul><li>Bagikan file Excel dari WhatsApp, laporan jadi otomatis</li><li>Omset, Aktif Outlet, Efektif Call, SKU &amp; RO vs Actual</li><li>Grafik &amp; tabel rapi, periode 1–12 bulan atau kalender</li><li>Unduh Excel + gambar, kirim ke grup WhatsApp</li></ul>
-      <div class="meta"><span class="chip">Android</span><span class="chip">Web</span><span class="chip">±18 MB</span><span class="chip">1 akun · 1 HP</span></div>
-      <p style="margin:8px 0 0;display:flex;gap:8px;flex-wrap:wrap"><a class="btn s" href="/jdata-web/index.html?m=daftar">Coba gratis 14 hari (web) →</a><a class="btn o s" href="/jdata-web/index.html">Masuk J-DATA Web</a></p>
-      <details class="how"><summary>Cara pasang &amp; mulai pakai</summary><ol><li>Tekan <b>Unduh J-DATA Report</b>, isi nama &amp; WA, lalu pasang file APK.</li><li>Buka aplikasi lalu <b>login</b> dengan akun Anda (1 akun untuk 1 HP).</li><li>Di WhatsApp, buka file Excel penjualan → <b>Bagikan</b> → pilih J-DATA Report.</li><li>Pilih periode. Laporan &amp; grafik jadi, tinggal <b>unduh atau kirim</b> ke grup.</li></ol></details>
-      <div class="act"><button class="btn p" data-dl="jdata">Unduh J-DATA</button><a class="btn o" href="/promo/Panduan-JDATA-Report.pdf" target="_blank" rel="noopener">Panduan PDF</a></div><div class="lnk"><a href="/jdata">🔑 Masuk (di aplikasi)</a><a href="?daftar=jdata#daftar">📝 Daftar</a></div></div>
+      <div class="meta"><span class="chip">Android</span><span class="chip">Web</span><span class="chip">±31 MB</span><span class="chip">1 akun · 1 HP</span></div>
+      <div class="act" id="jdata-akun" style="margin-top:0"><a class="btn p" href="/jdata-web/index.html?m=daftar&amp;src=web">Daftar gratis 14 hari</a><a class="btn d" href="/jdata-web/index.html">Masuk J-DATA</a></div>
+      <details class="how"><summary>Cara pasang &amp; mulai pakai</summary><ol><li>Tekan <b>Unduh J-DATA Report</b>, isi nama &amp; WA, lalu pasang file APK.</li><li>Belum punya akun? Tekan <b>Daftar gratis 14 hari</b> di atas. Lalu buka aplikasi dan <b>login</b> dengan akun itu (1 akun untuk 1 HP).</li><li>Di WhatsApp, buka file Excel penjualan → <b>Bagikan</b> → pilih J-DATA Report.</li><li>Pilih periode. Laporan &amp; grafik jadi, tinggal <b>unduh atau kirim</b> ke grup.</li></ol></details>
+      <div class="act"><button class="btn o" data-dl="jdata">Unduh APK J-DATA</button><a class="btn o" href="/promo/Panduan-JDATA-Report.pdf" target="_blank" rel="noopener">Panduan PDF</a></div><div class="lnk"><a href="?daftar=jdata#daftar">🔄 Perpanjang / aktifkan paket</a></div></div>
     <div class="app" id="app-jaga"><div class="top"><div class="ic" style="background:#fff;border:1px solid var(--line)"><img src="https://jagaanak.muchlis7771.workers.dev/icon.svg" alt="" width="54" height="54"></div><div><h3>JagaAnak <span class="new">Baru</span></h3><div class="sub">Pengawasan HP anak yang transparan</div></div></div>
       <div class="fit">Untuk orang tua yang ingin memantau waktu layar &amp; lokasi anak</div>
       <ul><li>Waktu layar &amp; riwayat aplikasi, atur jadwal &amp; blokir</li><li>Lokasi live + rute perjalanan per tanggal</li><li>Tombol "Minta tolong" (SOS) dari HP anak</li><li>Anak tahu sedang diawasi — tanpa sadap diam-diam</li></ul>
@@ -682,8 +682,12 @@ html.kb #chP{z-index:2147483000!important;top:auto!important;bottom:calc(var(--k
 
 <div id="emDlg" class="xdlg" hidden>
   <div class="xbox">
-  <h3>Masuk / Daftar</h3><p>Kelola toko atau coba demo — langsung dari sini.</p>
+  <h3>Masuk / Daftar</h3><p>Pilih aplikasi yang Anda pakai.</p>
   <div class="emg">
+    <b>J-DATA Report · laporan distributor</b>
+    <a class="btn o" href="/jdata-web/index.html"><b>Masuk J-DATA</b><small>Akun yang sama dengan aplikasi Android</small></a>
+    <a class="btn o" href="/jdata-web/index.html?m=daftar&amp;src=web"><b>Daftar J-DATA</b><small>Gratis 14 hari, langsung aktif</small></a>
+    <b>J-POS · kasir toko</b>
     <a class="btn o" href="/index.html?m=login"><b>Masuk toko</b><small>Sudah punya akun toko</small></a>
     <a class="btn o" href="/index.html?m=reg"><b>Daftarkan toko</b><small>Gratis coba 30 hari, tanpa kartu kredit</small></a>
     <a class="btn o" href="/index.html?m=demo"><b>Coba demo</b><small>Langsung pakai, tanpa perlu daftar</small></a>
@@ -726,6 +730,7 @@ const tsReset = (id) => { try { if (window.turnstile && TS_WIDGETS[id] != null) 
   const emDlg = $('#emDlg');
   const emOpen = function () { emDlg.hidden = false; }, emClose = function () { emDlg.hidden = true; };
   $$('#emBtn1,#emBtn2').forEach(function (b) { b.onclick = emOpen; });
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#emBtn3')) { e.preventDefault(); emOpen(); } });
   $('#emC').onclick = emClose;
   emDlg.addEventListener('click', function (e) { if (e.target === emDlg) emClose(); });
 
@@ -831,7 +836,7 @@ const tsReset = (id) => { try { if (window.turnstile && TS_WIDGETS[id] != null) 
   }
 })();
 </script>
-<nav class="mbar" aria-label="Navigasi cepat"><a href="#top" data-s="top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Beranda</a><a href="#aplikasi" data-s="aplikasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Produk</a><a href="#coba" data-s="coba" class="pri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Coba</a><a href="video.html" class="vv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Video<em>✨</em></a><a href="/index.html?m=login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Masuk</a></nav><div class="lbx" id="lbx" role="dialog" aria-label="Gambar"><button type="button" aria-label="Tutup">×</button><div><img alt=""><p></p></div></div>
+<nav class="mbar" aria-label="Navigasi cepat"><a href="#top" data-s="top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Beranda</a><a href="#aplikasi" data-s="aplikasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Produk</a><a href="#coba" data-s="coba" class="pri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Coba</a><a href="video.html" class="vv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Video<em>✨</em></a><a href="/index.html?m=login" id="emBtn3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Masuk</a></nav><div class="lbx" id="lbx" role="dialog" aria-label="Gambar"><button type="button" aria-label="Tutup">×</button><div><img alt=""><p></p></div></div>
 <script>
 /* interaksi per perangkat untuk website HomeTech */
 (function () {
