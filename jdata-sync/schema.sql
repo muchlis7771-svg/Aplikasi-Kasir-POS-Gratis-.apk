@@ -31,3 +31,9 @@ CREATE TABLE IF NOT EXISTS programs(
   target REAL DEFAULT 0, actual REAL DEFAULT 0, achieved INTEGER DEFAULT 0, def TEXT, daily TEXT, updated INTEGER,
   PRIMARY KEY(profile, id)
 );
+
+-- Isi per karton (pcs) tiap SKU, satu pengaturan per pemilik akun. Dibuat otomatis oleh Worker bila belum ada.
+CREATE TABLE IF NOT EXISTS carton(
+  profile TEXT NOT NULL, k TEXT NOT NULL, pcs INTEGER NOT NULL, updated INTEGER,
+  PRIMARY KEY(profile, k)
+);
