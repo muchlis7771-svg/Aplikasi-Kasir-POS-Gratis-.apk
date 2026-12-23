@@ -250,7 +250,7 @@ html[data-lay=m] .btn{font-size:14px;padding:10px 15px}
 html[data-lay=m] .hero{padding:34px 0 38px}html[data-lay=m] .hero h1{font-size:clamp(26px,8.2vw,34px);letter-spacing:-.8px;margin-bottom:12px}
 html[data-lay=m] .hero .lead{font-size:clamp(14px,3.9vw,16px);margin-bottom:18px}
 html[data-lay=m] .pill{font-size:12px;margin-bottom:14px}
-html[data-lay=m] .hfacts{margin-top:20px;padding-top:16px;gap:8px 20px;font-size:12.5px}html[data-lay=m] .hfacts b{font-size:18px}
+html[data-lay=m] .hfacts{display:grid;grid-template-columns:auto auto auto;margin-top:20px;padding-top:16px;gap:8px 14px;font-size:12.5px}html[data-lay=m] .hfacts b{font-size:16px}
 html[data-lay=m] .hgrid{gap:22px}html[data-lay=m] .term{font-size:10.5px}
 html[data-lay=m] .sh{margin-bottom:20px}html[data-lay=m] .sh h2{font-size:clamp(21px,6.4vw,27px);letter-spacing:-.4px;margin-bottom:8px}html[data-lay=m] .sh p{font-size:clamp(13.5px,3.7vw,15px)}
 html[data-lay=m] .svc{grid-template-columns:1fr 1fr}
@@ -494,6 +494,8 @@ html[data-lay=m] .ptj tbody th{font-size:12.5px;color:var(--ink2);font-weight:60
 /* footer lengkap */
 .ftg{display:grid;grid-template-columns:1.5fr repeat(4,1fr);gap:28px}html[data-lay=t] .ftg{grid-template-columns:repeat(3,1fr)}html[data-lay=m] .ftg{grid-template-columns:1fr 1fr;gap:22px 16px}html[data-lay=m] .ftg>:first-child{grid-column:1/-1}
 .ftg h4{font-size:14.5px;color:var(--ink);margin-bottom:8px}.ftg a,.ftg .fl{all:unset;cursor:pointer;display:block;color:var(--ink2);padding:5px 0;font-size:14.5px}.ftg a:hover,.ftg .fl:hover{color:var(--acc)}.ftg :is(a,.fl):focus-visible{outline:3px solid var(--acc);border-radius:6px}
+html[data-lay=m] :is(.ftg a,.ftg .fl),html[data-lay=t] :is(.ftg a,.ftg .fl){padding:9px 0}html[data-lay=m] .ftb a,html[data-lay=t] .ftb a{display:inline-block;padding:9px 0}
+.apkl{list-style:none;padding:0}.apkl li{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.apkl li>div{flex:1;min-width:0}.apkl b{display:block;font-size:14.5px}.apkl small{color:var(--mu);font-size:13px}.apkl .btn{min-height:40px}
 .fti{display:grid;gap:5px;margin-top:12px;font-size:14.5px}.sts{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--ink2)}.sts i{width:9px;height:9px;border-radius:50%;background:#9aa3b5}.sts.ok i{background:#16a34a}.sts.no i{background:#dc2626}
 .chg{margin:24px 0 0;border-top:1px solid var(--line);padding-top:14px}.chg summary{cursor:pointer;font-weight:700;color:var(--ink)}.chg ul{list-style:none;display:grid;gap:8px;margin-top:10px}.chg li b{color:var(--ink)}
 .ftb{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
@@ -558,7 +560,7 @@ html[data-lay] .app .act .btn{padding-left:10px;padding-right:10px}
 <section id="aplikasi" class="alt"><div class="wrap">
   <div class="sh"><div class="k">Produk HomeTech</div><h2>Cari aplikasi untuk kebutuhan Anda</h2><p>Semua dibangun dan dijalankan sendiri oleh HomeTech, dan bisa dicoba gratis.</p></div>
   <div class="pf">
-    <div class="ptab" role="tablist" aria-label="Kategori produk"><button type="button" role="tab" data-g="bisnis" aria-selected="true">Untuk Bisnis</button><button type="button" role="tab" data-g="gratis" aria-selected="false">Tools Gratis</button><button type="button" role="tab" data-g="personal" aria-selected="false">Utilitas &amp; Personal</button></div>
+    <div class="ptab" role="tablist" aria-label="Kategori produk"><button type="button" role="tab" data-g="bisnis" aria-selected="true">Untuk Bisnis (B2B)</button><button type="button" role="tab" data-g="gratis" aria-selected="false">Tools Gratis &amp; AI</button><button type="button" role="tab" data-g="personal" aria-selected="false">Utilitas &amp; Personal</button></div>
     <div class="psr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input type="search" id="pq" placeholder="Cari: kasir, pdf, excel, absen…" autocomplete="off" aria-label="Cari produk"><button type="button" id="pqx" aria-label="Hapus pencarian" hidden>×</button></div>
     <p class="pfn" id="pfn" role="status"></p>
   </div>
@@ -785,6 +787,7 @@ html[data-lay] .app .act .btn{padding-left:10px;padding-right:10px}
     <div><b>Aman:</b> unduh hanya dari halaman resmi ini. Peringatan Android itu normal untuk aplikasi di luar Play Store.</div>
     <div><b>Gagal instal?</b> Pastikan ruang HP cukup dan Android minimal versi 7, atau tanya CS di chat.</div>
   </div></div></details>
+  <details class="acc" id="apkD" style="background:var(--bg)" hidden><summary>Versi, ukuran &amp; tanggal rilis APK</summary><ul class="apkl" id="apkL"></ul></details>
   <div class="cek" id="cek"><div><h3>Cek keaslian file APK</h3><p>Pilih file yang sudah diunduh. Pemeriksaan berjalan di perangkat Anda, file tidak dikirim ke mana pun.</p></div><div><input type="file" id="cekF" accept=".apk,application/vnd.android.package-archive"><label class="btn d" for="cekF">Pilih file APK</label></div><div class="cko" id="cekO" role="status" hidden></div></div>
 </div></section>
 
@@ -808,9 +811,9 @@ html[data-lay] .app .act .btn{padding-left:10px;padding-right:10px}
 <footer><div class="wrap">
   <div class="ftg">
     <div><b style="color:var(--ink);font-size:18px">HomeTech</b><br>Software house · aplikasi Android, website, desktop &amp; bot
-      <div class="fti"><span id="fKota">📍 Gorontalo, Indonesia · melayani online</span><span id="fJam">💬 Chat asisten AI 24 jam</span><span class="sts" id="fSt"><i></i>Memeriksa layanan…</span></div></div>
-    <div><h4>Untuk Bisnis</h4><button type="button" class="fl" data-dt="jpos">J-POS</button><button type="button" class="fl" data-dt="jcoffe">JCOFFE POS</button><button type="button" class="fl" data-dt="jdata">J-DATA Report</button><a href="#projek">Proyek custom</a></div>
-    <div><h4>Tools Gratis</h4><a href="video.html">Foto → Video</a><a href="jtemplate.html">JTemplate</a><a href="jpdf.html">JPDF</a><a href="jkonv.html">JKonv</a></div>
+      <h4 style="margin:16px 0 0">Operasional &amp; respons CS</h4><div class="fti" style="margin-top:8px"><span id="fKota">📍 Gorontalo, Indonesia · melayani online</span><span id="fJam">💬 Chat asisten AI 24 jam, balas dalam hitungan detik</span><span>👤 Perlu bicara dengan orang? Tim melanjutkan lewat WhatsApp</span><span class="sts" id="fSt"><i></i>Memeriksa layanan…</span></div></div>
+    <div><h4>Untuk Bisnis (B2B)</h4><button type="button" class="fl" data-dt="jpos">J-POS</button><button type="button" class="fl" data-dt="jcoffe">JCOFFE POS</button><button type="button" class="fl" data-dt="jdata">J-DATA Report</button><a href="#projek">Proyek custom</a></div>
+    <div><h4>Tools Gratis &amp; AI</h4><a href="video.html">Foto → Video</a><a href="jtemplate.html">JTemplate</a><a href="jpdf.html">JPDF</a><a href="jkonv.html">JKonv</a></div>
     <div><h4>Utilitas &amp; Personal</h4><button type="button" class="fl" data-dt="jaga">JParc</button><button type="button" class="fl" data-dt="jpres">Jpres</button><button type="button" class="fl" data-dt="jkam">JKam</button><button type="button" class="fl" data-dt="jvc">JVC</button><button type="button" class="fl" data-dt="jtrading">JTRADING</button></div>
     <div><h4>Bantuan</h4><a id="wa" href="#" data-chat="">Chat CS</a><a id="fWa" href="#" target="_blank" rel="noopener" hidden>WhatsApp</a><a href="#daftar">Daftar / perpanjang</a><a href="#cara">Instal &amp; cek APK</a><a href="#paket">Perbandingan paket</a><a href="https://lynk.id/mucus" target="_blank" rel="noopener">Toko Lynk.id</a></div>
   </div>
@@ -1025,7 +1028,7 @@ const tsReset = (id) => { try { if (window.turnstile && TS_WIDGETS[id] != null) 
   // ajakan halus: muncul sekali per kunjungan setelah 20 detik atau setengah halaman, bila belum mencoba
   var nd = $('#nudge'), shown = false, REC = { tg: 'jpos', jtrading: 'jtrading', saham: 'jtrading', kafe: 'jcoffe', jcoffe: 'jcoffe', parc: 'jparc' }, rec = REC[src] || 'jpos';
   if (rec != 'jpos') { var c = document.querySelector('.cb[data-try="' + rec + '"]'); if (c) { $('#ndT').textContent = '👋 Mau coba ' + c.querySelector('small').textContent.split(' · ')[0] + ' langsung?'; $('#ndS').textContent = c.querySelector('em').textContent.replace(' →', '') + ' — gratis, tanpa ribet.'; $('#ndGo').href = c.href; if (c.target) $('#ndGo').target = '_blank'; } }
-  function show() { if (shown || !$('#chTip').hidden) return; try { if (sessionStorage.getItem('ht_tried') || sessionStorage.getItem('ht_nd')) return; } catch (e) { } var co = document.getElementById('coba').getBoundingClientRect(); if (co.top < innerHeight && co.bottom > 0) return; shown = true; nd.hidden = false; }
+  function show() { if (shown || !$('#chTip').hidden) return; try { if (sessionStorage.getItem('ht_tried') || sessionStorage.getItem('ht_nd')) return; } catch (e) { } var co = document.getElementById('coba').getBoundingClientRect(); if (co.top < innerHeight && co.bottom > 0) return; shown = true; nd.hidden = false; setTimeout(function () { nd.hidden = true; }, 5000); }
   setTimeout(show, 20000); addEventListener('scroll', function () { if (scrollY > (document.body.scrollHeight - innerHeight) * .5) show(); }, { passive: true });
   nd.querySelector('.nx').onclick = function () { nd.hidden = true; try { sessionStorage.setItem('ht_nd', '1'); } catch (e) { } };
   $('#ndGo').addEventListener('click', function () { track(rec, 'ajakan'); nd.hidden = true; }); $('#ndOther').addEventListener('click', function () { nd.hidden = true; try { sessionStorage.setItem('ht_nd', '1'); } catch (e) { } });
