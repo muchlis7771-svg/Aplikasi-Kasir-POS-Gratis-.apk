@@ -1,7 +1,7 @@
 {
- "versionCode": 271,
+ "versionCode": 272,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Baru: peringatan salesman tanpa target, pencapaian lapangan (tanpa OFFICE) dan total yang konsisten, YTD omset/target/AO unik, outlet pasif, rata-rata & kebutuhan karton per hari, channel, Top SKU, daftar follow-up. Export Excel: sheet Tren_YTD, Prioritas_SPV, dan Analisa_SKU."
+ "notes": "Perbaikan: persen YTD dipisah dari persen bulan berjalan, plus penanda berapa bulan data dan target yang terisi. Baru: kartu salesman lebih lega, tombol Sembunyikan OFFICE, penjelasan toko prioritas vs belum transaksi, Trade Promo Belum diset. Export Excel: pilihan Laporan jadi atau Lengkap untuk audit, dan sheet Ringkasan_HP."
 }
