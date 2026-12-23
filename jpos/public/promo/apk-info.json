@@ -1,0 +1,87 @@
+{
+ "t": 1798037104061,
+ "apps": {
+  "jpos": {
+   "n": "J-POS",
+   "url": "https://raw.githubusercontent.com/muchlis7771-svg/aplikasi-kasir-pos-gratis-.apk/jpos/apk-dist/J-POS-latest.apk",
+   "size": 37528893,
+   "sha": "e0bc00fbfb6a3a86c57fcc0cbad0502b4a45d9969cce915bce0513c3347c088c",
+   "d": "2026-11-18T18:07:22Z",
+   "alt": "https://github.com/muchlis7771-svg/aplikasi-kasir-pos-gratis-.apk/blob/jpos/apk-dist/J-POS-latest.apk"
+  },
+  "jdata": {
+   "n": "J-DATA Report",
+   "url": "https://raw.githubusercontent.com/muchlis7771-svg/aplikasi-kasir-pos-gratis-.apk/main/jpos/apk-dist/JDATA-Report-latest.apk",
+   "size": 31961505,
+   "sha": "549e7ffd0d54aeb89cfcb817c59931bac24604f79793f7d1910b51f719a5ff2c",
+   "d": "2026-12-23T14:10:22Z",
+   "alt": "https://github.com/muchlis7771-svg/aplikasi-kasir-pos-gratis-.apk/blob/main/jpos/apk-dist/JDATA-Report-latest.apk"
+  },
+  "jcoffe": {
+   "n": "JCOFFE POS",
+   "url": "https://warkop-rafli.muchlis7771.workers.dev/jcoffe-pos.apk",
+   "size": 30549,
+   "sha": "bb3f44ead563ab95be5e50e69f25da73bfba80411d1bad9987ab797c379a3055"
+  },
+  "jagaP": {
+   "n": "JParc Orang Tua",
+   "url": "https://jagaanak.muchlis7771.workers.dev/download/jagaanak-orangtua.apk",
+   "size": 625769,
+   "sha": "03c2bc856ca062fefd4256a0d5f2b4150facc09a016e504d363ed505cfb44122",
+   "v": "1.0.670"
+  },
+  "jagaC": {
+   "n": "JParc Anak",
+   "url": "https://jagaanak.muchlis7771.workers.dev/download/jagaanak-anak.apk",
+   "size": 1793304,
+   "sha": "9fe6932d26d1e3cfafe14134598293002b4b12681c3e9747e5ce6759cf400f11",
+   "v": "1.0.670"
+  },
+  "jpresA": {
+   "n": "Jpres PC Admin",
+   "url": "https://parent-child-screenshot.muchlis7771.workers.dev/download/PC-Admin.apk",
+   "size": 2067997,
+   "sha": "fa24be50fafff0f302a978b4e9c021f5c36dacedb272229307571c27de7296d0",
+   "v": "1.0.217"
+  },
+  "jpresC": {
+   "n": "Jpres PC Anak",
+   "url": "https://parent-child-screenshot.muchlis7771.workers.dev/download/PC-Anak.apk",
+   "size": 21705910,
+   "sha": "59ff64ab3dbdf18508de46d3493edd46ed15a9043edf1a5e5b00b5ab2ae5fdc2",
+   "v": "1.0.217"
+  },
+  "jkamO": {
+   "n": "JKam Owner",
+   "url": "https://jkam-api.muchlis7771.workers.dev/download/jkam-owner.apk",
+   "size": 4940404,
+   "sha": "8577e234c7ecc1164ffa9a82572a3cf103780eb1eb767f825dd946e5fc3badfd",
+   "d": "2026-12-06T09:16:56Z",
+   "v": "1.0.33"
+  },
+  "jkamU": {
+   "n": "JKam Perekam",
+   "url": "https://jkam-api.muchlis7771.workers.dev/download/jkam-user.apk",
+   "size": 6328555,
+   "sha": "816a934e29265f22d49875e66c7c431838361ae60ab926a0cbd8a2e08db83acc",
+   "d": "2026-12-06T09:16:56Z",
+   "v": "1.0.33"
+  },
+  "jvc": {
+   "n": "JVC",
+   "url": "https://jvc.muchlis7771.workers.dev/download/jvc.apk",
+   "size": 3371100,
+   "sha": "59d739b6f90d55cf9efdae07ddf9df6dd514a4977538b698217b997817a2019d",
+   "d": "2026-12-07T01:11:04Z",
+   "v": "1.0.36"
+  },
+  "jtrading": {
+   "n": "JTRADING",
+   "url": "https://trading-analisa.muchlis7771.workers.dev/download/jtrading.apk",
+   "size": 2508573,
+   "sha": "eb89c6ebb33f41b92a4c563e21536e832c0d1cf9ca8a6f7c8a700f1d5d832f97",
+   "d": "2026-12-12T07:14:45Z",
+   "v": "1.0.71"
+  }
+ }
+}

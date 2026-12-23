@@ -1,7 +1,7 @@
 import { MSCHEMA, buyerRoutes, shopRoutes, shipCfg } from './market.js';
 import { SSCHEMA, SALTER, logAct, heartbeat, adminActivity } from './social.js';
 import { MSCH2, mitraRoutes } from './mitra.js';
-import { HSCHEMA, payHook, hqStore, hqAdmin, leadPost, trailStmt, trailGet, pruneTrail, pruneVisits, tunnelPost, tunnelRedirect, apkPublic, apkPubOf, apkChunkGet, apkDlCount, siteOf, siteHit, appHit, adminPulse, webPublic, mediaPublic, webExport, trkIssue, trkOff, trkLoc, ghApkHit, GH_APK_URL, jdataHit, JDATA_APK_URL, dlLead, dlAdmin, projPost } from './hq.js';
+import { HSCHEMA, payHook, hqStore, hqAdmin, leadPost, trailStmt, trailGet, pruneTrail, pruneVisits, tunnelPost, tunnelRedirect, apkPublic, apkPubOf, apkChunkGet, apkDlCount, siteOf, siteHit, siteBukti, appHit, adminPulse, webPublic, mediaPublic, webExport, trkIssue, trkOff, trkLoc, ghApkHit, GH_APK_URL, jdataHit, JDATA_APK_URL, dlLead, dlAdmin, projPost } from './hq.js';
 import { RSCHEMA, RALTER, rptCfg, cleanCfg, dayRange, buildDaily, sendOut, cronDaily, notifNewAR, dueNotify, dueCronCheck, notifRetryRun } from './lapor.js';
 import { TGSCHEMA, tgHook, tgLinkCode, tgSetWebhook } from './tg.js';
 import { ASCHEMA, agentAdmin, agentCron } from './agent.js';
@@ -189,6 +189,7 @@ export default {
     // Aplikasi Capacitor aman: WebView-nya jalan dari origin lokal https://localhost, tidak pernah membuka
     // root domain production secara langsung.
     if (p == '/') return Response.redirect(new URL('/promo/', req.url).href, 302);
+    if (p == '/privasi' || p == '/privasi/') return Response.redirect(new URL('/privasi.html', req.url).href, 302); // alamat lama di footer & sitemap (html_handling none → tanpa .html jadi 404)
     if (p.startsWith('/go/')) { try { await ready(env); const r = await ibGo(env, p, u, ip, await cfgAll(env), limited, u.origin); if (r) return r; } catch (e) { } return Response.redirect(new URL('/promo/', req.url).href, 302); } // link terlacak dari balasan Inbound Leads
     // html_handling="none" (dimatikan sengaja supaya ?m=... pada /index.html tidak terpotong oleh
     // redirect otomatis Cloudflare) juga mematikan auto-index Cloudflare untuk folder (mis. /promo/
@@ -211,6 +212,7 @@ export default {
       if (p == '/api/pay/hook' && M == 'POST') return payHook(env, req, u, J, await cfgAll(env)); // konfirmasi transfer otomatis (layanan cek mutasi)
       if (p == '/api/tunnel' && M == 'POST') return tunnelPost(env, b, ip, J, await cfgAll(env), cfgSet, limited);
       if (p == '/api/site' && M == 'GET') { const C = await cfgAll(env); return J({ ...siteOf(C), apk: apkPubOf(C) }); } // isi & pengaturan website promo
+      if (p == '/api/site/bukti' && M == 'GET') return siteBukti(env, await cfgAll(env), cfgSet, J); // angka nyata toko untuk beranda
       if (p == '/api/site/hit' && M == 'POST') return siteHit(env, ip, J, limited, b, req);
       if (p == '/api/app/hit' && M == 'POST') return appHit(env, ip, J, limited); // aplikasi dibuka tapi belum login — dipantau Head Admin
       if (p == '/api/apk' && M == 'GET') return apkPublic(await cfgAll(env), J);

@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['jpos/worker/**', 'jpos/public/**', 'wrangler.toml', '.github/workflows/deploy-website.yml']
+    paths: ['jpos/worker/**', 'jpos/public/**', 'jpos/apk-dist/**', 'wrangler.toml', '.github/workflows/deploy-website.yml']
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -31,6 +31,9 @@ jobs:
           ID=$(npx --yes wrangler@4 d1 list --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const a=JSON.parse(s).find(x=>x.name==="jpos");console.log(a?a.uuid:"")}catch(e){console.log("")}})')
           [ -n "$ID" ] || { echo "::error::Database D1 'jpos' tidak ditemukan di akun Cloudflare ini — dibatalkan (tidak membuat database baru supaya tidak menimpa data toko yang sudah ada)."; exit 1; }
           grep -q database_id wrangler.toml || sed -i "s/database_name = \"jpos\"/database_name = \"jpos\"\ndatabase_id = \"$ID\"/" wrangler.toml
+      - name: Hitung ukuran & sidik SHA-256 APK resmi (tampil di website; gagal = pakai data terakhir)
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
+        run: timeout 300 node jpos/scripts/apk-info.mjs || true
       - name: Deploy worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

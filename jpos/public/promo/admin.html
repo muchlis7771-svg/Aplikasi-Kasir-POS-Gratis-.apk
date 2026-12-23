@@ -30,7 +30,8 @@ label{display:block;font-size:13px;color:var(--mu);margin-bottom:14px}
 .lead{border-left:3px solid #26335f}.lead.new{border-left-color:var(--gold)}
 code,.mono{font-family:ui-monospace,Consolas,monospace;background:#091129;border:1px solid #26335f;border-radius:8px;padding:8px 10px;display:block;overflow-wrap:anywhere;font-size:12.5px;color:#f6e7b4;margin:6px 0}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#6b7390}.dot.on{background:#33d69f;box-shadow:0 0 0 4px #33d69f33}
-@media(max-width:640px){.kp{grid-template-columns:1fr 1fr}}
+.est{display:grid;grid-template-columns:1.1fr repeat(4,1fr);gap:8px;align-items:center;margin-top:10px;font-size:13px}.est input{margin:0;padding:10px 8px}.ck{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink)}.ck input{width:20px;height:20px;margin:0;flex:0 0 auto}
+@media(max-width:640px){.tabs button{font-size:12.5px;padding:10px 4px}.est{grid-template-columns:repeat(4,1fr);gap:6px}.est>b{grid-column:1/-1;margin-top:6px}.est>small{font-size:11px}.est>.h0{display:none}.kp{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -43,8 +44,9 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;background:#091129;border
   </div>
 
   <div id="app" hidden>
-    <div class="tabs"><button data-t="lead" class="a">🛒 Pesanan</button><button data-t="tun">🔗 Link &amp; server Termux</button></div>
+    <div class="tabs"><button data-t="lead" class="a">🛒 Pesanan</button><button data-t="web">🌐 Isi beranda</button><button data-t="tun">🔗 Link &amp; server Termux</button></div>
     <div id="pLead"></div>
+    <div id="pWeb" hidden></div>
     <div id="pTun" hidden></div>
   </div>
 </div>
@@ -71,7 +73,7 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;background:#091129;border
     try { const r = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ user: $('#u').value.trim(), pass: $('#p').value }) }); TK = r.token; try { sessionStorage.setItem('pa:t', TK); } catch (x) { } $('#p').value = ''; start(); }
     catch (x) { $('#le').textContent = x.message; } finally { b.disabled = false; b.textContent = 'Masuk'; }
   });
-  document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => { document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('a', x == b)); $('#pLead').hidden = b.dataset.t != 'lead'; $('#pTun').hidden = b.dataset.t != 'tun'; if (b.dataset.t == 'tun') loadTun(); }));
+  document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => { document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('a', x == b)); $('#pLead').hidden = b.dataset.t != 'lead'; $('#pTun').hidden = b.dataset.t != 'tun'; $('#pWeb').hidden = b.dataset.t != 'web'; if (b.dataset.t == 'web') loadWeb(); if (b.dataset.t == 'tun') loadTun(); }));
 
   async function loadLead() {
     try {
@@ -87,6 +89,26 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;background:#091129;border
       document.querySelectorAll('[data-st]').forEach((b) => (b.onclick = async () => { b.disabled = true; try { await api('/api/admin/leads/' + b.dataset.id, { method: 'POST', body: JSON.stringify({ st: b.dataset.st }) }); loadLead(); } catch (e) { alert(e.message); } }));
       $('#rl').onclick = loadLead;
     } catch (e) { if ($('#app').hidden) return; $('#pLead').innerHTML = `<div class="cd err">${esc(e.message)}</div>`; }
+  }
+  // isi beranda: info footer, angka toko, kisaran harga kalkulator proyek (harga diisi dalam juta rupiah)
+  async function loadWeb() {
+    try {
+      const S = (await api('/api/admin/site')).site, I = S.info || {}, E = S.est || {}, K = { android: 'HP Android', web: 'Website / browser', desktop: 'Laptop / PC', bot: 'Bot Telegram / WA' }, jt = (n) => (n ? n / 1e6 : ''), z = (n) => n || '';
+      $('#pWeb').innerHTML = `<form id="wf"><div class="cd"><h3 class="gold" style="font-size:20px;margin-bottom:6px">Info HomeTech</h3><p class="mu" style="margin-bottom:12px">Tampil di bagian bawah website. Kosongkan untuk memakai teks bawaan.</p>
+<label>Kota / alamat operasional<input id="wk" maxlength="80" placeholder="Gorontalo, Indonesia · melayani online" value="${esc(I.kota)}"></label><label>Jam respons CS<input id="wj" maxlength="80" placeholder="mis. WhatsApp 08.00–21.00 WITA, chat AI 24 jam" value="${esc(I.jam)}"></label><label>Wilayah pengguna (tampil di bagian ulasan)<input id="ww" maxlength="80" placeholder="mis. Gorontalo, Manado, Palu" value="${esc(I.wilayah)}"></label>
+<label class="ck"><input type="checkbox" id="wa" ${I.angka ? 'checked' : ''}>Tampilkan jumlah toko dari database (otomatis, hanya bila sudah 10 atau lebih)</label></div>
+<div class="cd"><h3 class="gold" style="font-size:20px;margin-bottom:6px">Harga kalkulator proyek</h3><p class="mu">Isi kisaran harga dalam <b>juta rupiah</b> dan lama pengerjaan dalam minggu. Baris yang kosong: website tidak menyebut angka, hanya mengarahkan ke WhatsApp.</p>
+<div class="est"><b class="h0"></b><small class="mu">Dari (juta)</small><small class="mu">Sampai (juta)</small><small class="mu">Min (minggu)</small><small class="mu">Maks (minggu)</small>${Object.keys(K).map((k) => { const e = E[k] || {}; return `<b>${K[k]}</b>` + [['a', jt(e.a), 'harga dari'], ['b', jt(e.b), 'harga sampai'], ['w1', z(e.w1), 'minggu minimal'], ['w2', z(e.w2), 'minggu maksimal']].map(([f, v, l]) => `<input id="e_${k}_${f}" type="number" min="0" step="${f[0] == 'w' ? 1 : 'any'}" inputmode="decimal" aria-label="${K[k]} ${l}" value="${v}">`).join(''); }).join('')}</div>
+<label style="margin-top:14px">Tambahan bila harus bisa offline (%)<input id="e_off" type="number" min="0" max="300" inputmode="numeric" value="${z(E.off)}"></label></div>
+<div class="err" id="we" role="alert"></div><button class="btn g" id="wb">Simpan</button></form>`;
+      $('#wf').onsubmit = async (e) => {
+        e.preventDefault(); const est = { off: +$('#e_off').value || 0 }, b = $('#wb'); $('#we').textContent = '';
+        for (const k of Object.keys(K)) { const v = (f) => +$('#e_' + k + '_' + f).value || 0; est[k] = { a: v('a') * 1e6, b: v('b') * 1e6, w1: v('w1'), w2: v('w2') }; if (est[k].b < est[k].a || est[k].w2 < est[k].w1 || (est[k].b && !est[k].a)) { $('#we').textContent = K[k] + ': isi "dari" dan "sampai", dan pastikan "sampai" tidak lebih kecil.'; return; } }
+        b.disabled = true; b.textContent = 'Menyimpan…';
+        try { await api('/api/admin/site', { method: 'PUT', body: JSON.stringify({ info: { kota: $('#wk').value, jam: $('#wj').value, wilayah: $('#ww').value, angka: $('#wa').checked }, est }) }); b.textContent = 'Tersimpan ✓'; setTimeout(() => { b.textContent = 'Simpan'; }, 1800); } catch (x) { $('#we').textContent = x.message; b.textContent = 'Simpan'; }
+        b.disabled = false;
+      };
+    } catch (e) { $('#pWeb').innerHTML = `<div class="cd err">${esc(e.message)}</div>`; }
   }
   async function loadTun() {
     try {

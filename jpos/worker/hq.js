@@ -93,7 +93,7 @@ export async function leadPost(env, b, ip, J, C, pkgAll, limited) {
 // POST /api/projek — permintaan pembuatan aplikasi Android/website/bot Telegram/lainnya dari website
 // promo HomeTech (publik, dibatasi per IP, ada perangkap bot). Pelanggan jelaskan kebutuhannya sendiri
 // di kolom catatan; Head Admin yang menindaklanjuti manual lewat WhatsApp (bukan dikerjakan otomatis).
-const PROJ_KIND = { android: 'Aplikasi Android', web: 'Website', bot: 'Bot Telegram', lain: 'Lainnya' };
+const PROJ_KIND = { android: 'Aplikasi Android', web: 'Website', desktop: 'Aplikasi desktop', bot: 'Bot Telegram', lain: 'Lainnya' };
 export async function projPost(env, b, ip, J, limited, C) {
   if (b.website) return J({ ok: 1 }); // kolom jebakan terisi = bot; pura-pura sukses
   if (await limited(env, 'proj:' + ip, 4, 36e5)) return J({ e: 'Terlalu banyak permintaan dari jaringan ini. Coba lagi nanti atau hubungi lewat WhatsApp.' }, 429);
@@ -103,7 +103,7 @@ export async function projPost(env, b, ip, J, limited, C) {
   const kind = PROJ_KIND[b.kind] ? b.kind : 'lain';
   if (name.length < 2) return J({ e: 'Isi nama Anda' }, 400);
   if (!/^0\d{8,14}$/.test(phone)) return J({ e: 'Isi nomor WhatsApp yang benar (mis. 0812…)' }, 400);
-  if (note.length < 10) return J({ e: 'Ceritakan dulu kebutuhan projek Anda (minimal beberapa kata)' }, 400);
+  if (note.length < 10) return J({ e: 'Ceritakan dulu kebutuhan proyek Anda (minimal beberapa kata)' }, 400);
   const now = Date.now();
   const id = (await env.DB.prepare('INSERT INTO projreq(name,phone,kind,budget,note,st,t,upd) VALUES(?,?,?,?,?,?,?,?) RETURNING id').bind(name, phone, kind, budget, note, 'baru', now, now).first()).id;
   return J({ ok: 1, id, wa: C.wa || '' });
@@ -421,6 +421,9 @@ export const SITE_DEF = {
   show: { fitur: true, tampilan: true, paket: true, langkah: true, tanya: true, pesan: true, apk: true, aman: true, ulasan: true, video: true, chat: true, galeri: true },
   order: { open: true, closedMsg: 'Pemesanan sedang ditutup sementara. Silakan hubungi kami lewat WhatsApp.' },
   maint: { on: false, msg: 'Website sedang dalam pemeliharaan. Silakan kembali sebentar lagi.' }, faq: [],
+  // beranda HomeTech: info footer, angka toko, & kisaran harga kalkulator proyek (0 = belum diatur → harga tidak ditampilkan)
+  info: { kota: '', jam: '', wilayah: '', angka: true },
+  est: { android: { a: 0, b: 0, w1: 0, w2: 0 }, web: { a: 0, b: 0, w1: 0, w2: 0 }, desktop: { a: 0, b: 0, w1: 0, w2: 0 }, bot: { a: 0, b: 0, w1: 0, w2: 0 }, off: 0 },
 };
 const sTxt = (v, n, d) => (typeof v == 'string' ? clip(v.replace(/[\u0000-\u001f<>]/g, ' '), n).trim() : d);
 export function siteClean(raw, base) {
@@ -433,6 +436,10 @@ export function siteClean(raw, base) {
   o.order = { open: bo((r.order || {}).open, o.order.open), closedMsg: sTxt((r.order || {}).closedMsg, 200, o.order.closedMsg) };
   o.maint = { on: bo((r.maint || {}).on, o.maint.on), msg: sTxt((r.maint || {}).msg, 200, o.maint.msg) };
   if (Array.isArray(r.faq)) o.faq = r.faq.slice(0, 12).map((f) => ({ q: sTxt(f && f.q, 140, ''), a: sTxt(f && f.a, 600, '') })).filter((f) => f.q && f.a);
+  const inf = r.info || {}; o.info = { kota: sTxt(inf.kota, 80, o.info.kota), jam: sTxt(inf.jam, 80, o.info.jam), wilayah: sTxt(inf.wilayah, 80, o.info.wilayah), angka: bo(inf.angka, o.info.angka) };
+  const num = (v, mx, d) => (v === undefined || v === null || v === '' || !Number.isFinite(+v) ? d : Math.max(0, Math.min(mx, Math.round(+v)))), es = r.est || {};
+  for (const k of ['android', 'web', 'desktop', 'bot']) { const e = es[k] || {}, z = o.est[k]; o.est[k] = { a: num(e.a, 1e9, z.a), b: num(e.b, 1e9, z.b), w1: num(e.w1, 104, z.w1), w2: num(e.w2, 104, z.w2) }; }
+  o.est.off = num(es.off, 300, o.est.off);
   return o;
 }
 export const siteOf = (C) => { try { return siteClean(JSON.parse(C.site || 'null'), SITE_DEF); } catch (e) { return siteClean(null, SITE_DEF); } };
@@ -456,6 +463,17 @@ export async function siteHit(env, ip, J, limited, b, req) {
   // batasi tabel visits maksimal 100 baris terbaru saja, biar tidak boros storage D1
   st.push(env.DB.prepare('DELETE FROM visits WHERE id NOT IN (SELECT id FROM visits ORDER BY t DESC LIMIT 100)'));
   await env.DB.batch(st); return J({ ok: 1 });
+}
+// angka nyata untuk website: jumlah toko J-POS & toko yang bertransaksi 30 hari terakhir. Dihitung ulang tiap 6 jam (hemat D1).
+// Angka di bawah 10 tidak dikirim, dan semuanya bisa dimatikan pemilik dari admin website (info.angka).
+export async function siteBukti(env, C, cfgSet, J) {
+  if (!siteOf(C).info.angka) return J({ ok: 1 });
+  let x = null; try { x = JSON.parse(C.bukti || 'null'); } catch (e) { }
+  if (!x || !(Date.now() - x.t < 6 * 36e5)) {
+    const [a, b] = await Promise.all([env.DB.prepare("SELECT COUNT(*) n FROM stores WHERE status='active'").first(), env.DB.prepare('SELECT COUNT(DISTINCT store_id) n FROM ev WHERE t>?').bind(Date.now() - 30 * DAY).first()]);
+    x = { t: Date.now(), toko: a.n, aktif: b.n }; await cfgSet(env, 'bukti', JSON.stringify(x));
+  }
+  return J({ ok: 1, ...(x.toko >= 10 ? { toko: x.toko } : {}), ...(x.aktif >= 10 ? { aktif: x.aktif } : {}) });
 }
 export async function pruneVisits(env, now) { await env.DB.prepare('DELETE FROM visits WHERE t<?').bind(now - VIS_DAYS * DAY).run(); }
 async function siteAdmin(x) {

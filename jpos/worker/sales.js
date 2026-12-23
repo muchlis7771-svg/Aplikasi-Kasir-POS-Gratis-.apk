@@ -35,7 +35,7 @@ function slCat(C) {
 }
 export function slCfg(C) {
   return {
-    wa: digits(C.sl_wa || C.wa || '6281340641730'),
+    wa: digits(C.sl_wa || C.wa || '628134064173'),
     bank: clip(C.sl_bank || '', 600),
     qris: clip(C.sl_qris || '', 400),
     cat: slCat(C),
