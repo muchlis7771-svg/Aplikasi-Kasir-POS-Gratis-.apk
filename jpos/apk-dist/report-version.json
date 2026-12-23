@@ -1,7 +1,7 @@
 {
- "versionCode": 272,
+ "versionCode": 273,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Perbaikan: persen YTD dipisah dari persen bulan berjalan, plus penanda berapa bulan data dan target yang terisi. Baru: kartu salesman lebih lega, tombol Sembunyikan OFFICE, penjelasan toko prioritas vs belum transaksi, Trade Promo Belum diset. Export Excel: pilihan Laporan jadi atau Lengkap untuk audit, dan sheet Ringkasan_HP."
+ "notes": "Export Excel: tabel Tren_YTD sekarang mendatar, bulan Jan sampai Des ke samping. Kolom nama dan YTD tetap terlihat saat digeser, dan bulan yang datanya kosong diberi warna kuning."
 }
