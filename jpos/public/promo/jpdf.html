@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>JPDF — Edit PDF Gratis Online: Tanda Tangan, Gabung, Pisah, PDF ke Excel/Word/JPG · HomeTech</title>
 <meta name="description" content="Edit PDF gratis langsung di browser HP, tablet, laptop & komputer: tanda tangan (ketik/gambar/unggah), tambah teks, gabung & pisah, putar halaman, nomor halaman, cap DRAFT/LUNAS, sensor data, kunci kata sandi, PDF ke Excel/Word/JPG & OCR. File tidak diunggah.">
 <meta name="keywords" content="edit pdf, edit pdf online gratis, tanda tangan pdf, gabung pdf, pisah pdf, pdf ke excel, pdf ke word, pdf ke jpg, jpg ke pdf, kunci pdf, watermark pdf, nomor halaman pdf, ocr indonesia">
@@ -203,7 +203,8 @@ html[data-lay=d] .main{grid-template-columns:72px 176px 1fr 320px}html[data-lay=
 html[data-lay=d] .main.nopg{grid-template-columns:72px 1fr 320px}html[data-lay=d] .main.nopg .pages{display:none}
 html[data-lay=t] .main{grid-template-columns:70px 1fr 290px}
 .main{grid-template-columns:76px 1fr 330px}
-html[data-lay=m] .main{grid-template-columns:1fr}html[data-lay=m] .pages,html[data-lay=m] .tbar,html[data-lay=m] .docn,html[data-lay=m] .xbox{display:none!important}
+html[data-lay=m] .main{grid-template-columns:1fr}html[data-lay=m] .docn{display:none}
+html[data-lay=m] .pages,html[data-lay=m] .tbar,html[data-lay=m] .xbox{display:none!important}
 html:not([data-lay=m]) .mo{display:none!important}
 .pnav.dn{display:none}
 .tabs3.two{grid-template-columns:1fr 1fr;margin:0 0 14px}.tabs3.two button{font-size:12.5px}
@@ -243,14 +244,19 @@ button.plan:hover{border-color:#7a3cff}.plan b{font-size:14px}.plan .pr{font-siz
 /* ===== HP: menu alat di bawah, kanvas selebar layar ===== */
 @media (max-width:760px){html:not([data-lay]) body{--m:1}}
 html[data-lay=m] .main,html:not([data-lay]) .main{grid-template-columns:1fr}
-html[data-lay=m] .rail{position:fixed;left:0;right:0;bottom:0;height:64px;flex-direction:row;border-right:0;border-top:1px solid var(--line);z-index:40;padding:4px 6px calc(4px + env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none;box-shadow:0 -10px 30px -20px #141a2e55}
-html[data-lay=m] .rail::-webkit-scrollbar{display:none}
-html[data-lay=m] .rail button{flex:0 0 auto;min-width:66px;padding:5px 4px;font-size:10.5px}
-html[data-lay=m] .side{position:fixed;left:0;right:0;bottom:64px;max-height:min(58vh,520px);border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -16px 40px -16px #141a2e55;z-index:30;transform:translateY(calc(100% - 48px));transition:transform .25s;padding:12px 14px 16px}
-html[data-lay=m] .side.open{transform:none}
+/* navigasi global: 5 tab tetap, hanya di Beranda & halaman non-editor */
+html[data-lay=m] .rail{order:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;border-right:0;border-top:1px solid var(--line);z-index:40;padding:5px max(6px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));overflow:hidden;touch-action:manipulation}
+html[data-lay=m] .rail button{position:relative;padding:5px 2px 4px;font-size:11px;min-height:50px;align-content:center}
+html[data-lay=m] .rail button.a{background:none}
+html[data-lay=m] .rail button.a span{background:#d926351f;border-radius:99px;padding:1px 16px}
+html[data-lay=m] .rail button.a::before{content:"";position:absolute;top:-5px;left:28%;right:28%;height:3px;border-radius:0 0 4px 4px;background:var(--r)}
+html[data-lay=m] body.focus .rail{display:none}
+/* panel pengaturan: laci tepat di atas toolbar (--mbH = tinggi toolbar yang sedang tampil) */
+html[data-lay=m] .side{position:fixed;left:0;right:0;bottom:var(--mbH,0px);max-height:min(58vh,520px);max-height:min(58svh,520px);border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -16px 40px -16px #141a2e55;z-index:30;transform:translateY(calc(100% + var(--mbH,0px)));visibility:hidden;transition:transform .25s,visibility 0s .25s;padding:12px 14px 16px}
+html[data-lay=m] .side.open{transform:none;visibility:visible;transition:transform .25s}
 html[data-lay=m] .side .grab{display:flex}html[data-lay=m] .side>h3{display:none}
-html[data-lay=m] .work{padding-bottom:124px}
-html[data-lay=m] .pnav{bottom:8px}
+html[data-lay=m] .main{grid-template-rows:minmax(0,1fr) auto;position:relative}
+html[data-lay=m] .work{padding-bottom:20px}
 html[data-lay=m] .brand small,html[data-lay=m] .tb em{display:none}html[data-lay=m] .tb i.sm{display:inline}
 html[data-lay=m] .brand svg{width:34px;height:34px}html[data-lay=m] .top{gap:6px;padding:7px 8px}
 html[data-lay=m] .tb{padding:8px 9px}html[data-lay=m] .ur .tb{padding:6px 9px}
@@ -258,50 +264,68 @@ html[data-lay=m] .ed{padding:10px 6px}
 html[data-lay=m] .grid{grid-template-columns:repeat(2,1fr);gap:10px;padding:10px}
 @media (max-width:360px){html[data-lay=m] .brand span{display:none}}
 /* ===== HP: ruang dokumen lega ===== */
-html[data-lay=m] .etools{gap:4px;padding:6px 8px;justify-content:flex-start}
-html[data-lay=m] .etools button{min-width:56px;min-height:46px;padding:4px 6px;font-size:10.5px;border-radius:11px}
 html[data-lay=m] .etools button .bdg{display:none}
-html[data-lay=m] .etools button.more{background:#f2f3f6}
 html[data-lay=m] .opts{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:0 8px 6px;scrollbar-width:none}
 html[data-lay=m] .opts::-webkit-scrollbar{display:none}html[data-lay=m] .opts>*{flex:0 0 auto}
 html[data-lay=m] .opts textarea{min-width:230px;max-width:72vw;min-height:36px;height:36px}
 /* HP: kolom ketik teks melebar penuh di atas saat diketik, agar seluruh kalimat terlihat */
-html[data-lay=m] .opts textarea#oTxt:focus{position:fixed;left:8px;right:8px;top:62px;width:auto;max-width:none;min-width:0;height:auto;min-height:104px;max-height:38dvh;z-index:70;font-size:16px;line-height:1.4;padding:10px 12px;background:#fff;border:2px solid #7a3cff;box-shadow:0 10px 30px rgba(20,20,40,.25)}
+html[data-lay=m] .opts textarea#oTxt:focus{position:fixed;left:8px;right:8px;top:calc(62px + env(safe-area-inset-top));width:auto;max-width:none;min-width:0;height:auto;min-height:104px;max-height:38dvh;z-index:70;font-size:16px;line-height:1.4;padding:10px 12px;background:#fff;border:2px solid #7a3cff;box-shadow:0 10px 30px rgba(20,20,40,.25)}
 html[data-lay=m] .opts .chipw,html[data-lay=m] .opts .chipi{white-space:nowrap}
-/* bar halaman/zoom ringkas & menyingkir saat sedang menggeser/menempel */
-html[data-lay=m] .pnav button{min-width:36px;height:36px;font-size:15px}html[data-lay=m] .pnav span{font-size:12px;padding:0 3px}html[data-lay=m] .pnav>div{padding:2px;border-radius:14px}
-.pnav{transition:opacity .2s,transform .2s}body.busy .pnav,body.placing .pnav,body.sheet .pnav{opacity:0;transform:translateY(24px);pointer-events:none}
-/* menu bawah disembunyikan saat panel bawah / menu Lainnya terbuka */
-html[data-lay=m] .rail{transition:transform .22s}
-/* panel bawah terbuka → menu bawah diringkas jadi ikon saja (tetap bisa pindah alat) */
-html[data-lay=m] body.morebox .rail{transform:translateY(105%)}
-html[data-lay=m] body.sheet .rail{height:48px;padding-top:2px;padding-bottom:calc(2px + env(safe-area-inset-bottom))}
-html[data-lay=m] body.sheet .rail button{font-size:0;min-width:48px;gap:0;padding:4px}html[data-lay=m] body.sheet .rail button span{font-size:20px}html[data-lay=m] body.sheet .rail .bdg{display:none}
-html[data-lay=m] body.sheet .side{bottom:48px}
-/* di mode Edit & Tanda tangan panel bawah hanya muncul bila dibuka dari "Lainnya" */
-html[data-lay=m] body[data-tool=edit] .side:not(.open),html[data-lay=m] body[data-tool=sign] .side:not(.open){transform:translateY(120%)}
-html[data-lay=m] body[data-tool=""] .side,html[data-lay=m] body:not([data-tool]) .side{display:none}
-html[data-lay=m] body[data-tool=""] .work{padding-bottom:72px}
-html[data-lay=m] body[data-tool=edit] .work,html[data-lay=m] body[data-tool=sign] .work{padding-bottom:76px}
-/* menu "Lainnya" */
-.morem{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;background:#fff;border-radius:20px;box-shadow:0 -10px 40px -10px #141a2e88,0 0 0 1px #e3e6ec;padding:12px}
-.morem h4{margin:2px 4px 10px;font-size:13px;color:var(--mu)}
-.morem .mg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.morem button{border:1px solid var(--line);background:#fff;border-radius:12px;min-height:64px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:11px;font-weight:700;cursor:pointer;color:var(--ink)}
-.morem button span{font-size:20px}.morem button.a{border-color:var(--r);color:var(--r);background:#fff1f2}
-.moreb{position:fixed;inset:0;z-index:59;background:rgba(20,26,46,.25)}
-/* petunjuk mode */
-.mode{position:sticky;top:0;left:0;z-index:5;display:none;justify-content:center;pointer-events:none;margin-bottom:-26px}
-.mode{transition:opacity .4s}.ov.panm{cursor:grab}
-.mode span{background:rgba(20,26,46,.82);color:#fff;font-size:11.5px;font-weight:700;border-radius:99px;padding:5px 12px;margin-top:6px}
-html[data-lay=m] .mode{display:flex}
+/* toolbar editor tunggal: ikut alur halaman (bukan melayang), jadi tidak pernah menutup dokumen */
+.mbar{display:none}
+html[data-lay=m] .mbar:not([hidden]){display:block;flex:0 0 auto;position:relative;z-index:40;background:#fff;border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html[data-lay=m] .mbar .opts{padding:6px 10px;border-bottom:1px solid var(--line)}
+html[data-lay=m] .mbar .opts:empty{display:none}
+html[data-lay=m] .mbar .opts>span:not(.grp){max-width:62vw;white-space:normal;line-height:1.35}html[data-lay=m] .mbar .opts>span:only-child{max-width:none;flex:1 1 auto}
+html[data-lay=m] .side .tb{white-space:normal;text-align:left;max-width:100%}
+html[data-lay=m] #htBtn em{display:inline}
+html[data-lay=m] .etools{gap:2px;padding:4px 6px;justify-content:space-between;overflow:hidden;touch-action:manipulation}
+html[data-lay=m] .etools button{position:relative;flex:1 1 auto;min-width:0;min-height:48px;padding:4px 3px;border:0;background:none;font-size:11px;color:var(--mu);white-space:nowrap;align-content:center}
+html[data-lay=m] .etools button.a{background:#d9263514;color:var(--r);box-shadow:none}
+html[data-lay=m] .etools button.more i{position:absolute;right:5px;top:0;font-style:normal;font-size:13px;line-height:1.2}
+@media (max-width:350px){html[data-lay=m] .etools button{font-size:10px;padding:4px 1px}}
+/* halaman & zoom: pil ramping di kanan bawah, menyingkir saat menggambar, mengetik, atau panel terbuka */
+html[data-lay=m] .pnav{position:absolute;left:auto;right:calc(8px + env(safe-area-inset-right));bottom:8px;margin:0;z-index:7;transition:opacity .2s .6s,transform .2s .6s}
+html[data-lay=m] .pnav>div{padding:2px;gap:0;border-radius:12px;background:rgba(20,26,46,.88)}
+html[data-lay=m] .pnav button{min-width:36px;height:36px;font-size:16px;border-radius:10px}
+html[data-lay=m] .pnav span{font-size:12px;padding:0 2px}html[data-lay=m] .pnav i{height:18px;margin:0 2px}
+html[data-lay=m] body.busy .pnav,html[data-lay=m] body.placing .pnav,html[data-lay=m] body.typing .pnav,html[data-lay=m] body.sheet .pnav,html[data-lay=m] body.morebox .pnav{opacity:0;transform:translateY(16px);pointer-events:none;transition-delay:0s}
+/* ruang di bawah dokumen setinggi pil halaman, supaya baris terakhir bisa digulir ke atasnya */
+html[data-lay=m] body.focus .work{padding-bottom:56px}
+html[data-lay=m] .etb{position:static;background:none;border:0;backdrop-filter:none}html[data-lay=m] .etb .permbar{margin:8px 8px 0}
+/* header editor: kembali, nama & status draf, urungkan/ulangi, simpan */
+html[data-lay=m] .top{padding-top:calc(7px + env(safe-area-inset-top));padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+html[data-lay=m] body.focus .brand,html[data-lay=m] body.focus #htBtn,html[data-lay=m] body.focus #addBtn,html[data-lay=m] body.focus #upBtn,html[data-lay=m] body.focus #profBtn,html[data-lay=m] body.focus .top .sp{display:none}
+html[data-lay=m] body.focus .docn{display:flex!important;flex:1 1 0;padding:0 2px;margin:0;border:0}
+html[data-lay=m] .docn b{font-size:13px;max-width:100%}html[data-lay=m] .docn small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#backBtn{font-size:19px;min-width:42px;min-height:40px;justify-content:center;border-color:transparent}
+html[data-lay=m] .toast{bottom:calc(var(--mbH,64px) + 60px);width:max-content;max-width:calc(100vw - 32px)}
+/* petunjuk mode: muncul sebentar lalu hilang sendiri */
+.mhint{display:none}
+html[data-lay=m] .mhint:not([hidden]){display:flex;position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:8;align-items:center;gap:2px;width:max-content;max-width:calc(100% - 16px);background:rgba(20,26,46,.92);color:#fff;font-size:12px;font-weight:600;line-height:1.35;border-radius:12px;padding:2px 2px 2px 12px}
+.mhint button{border:0;background:none;color:#fff;font-size:18px;width:36px;height:36px;flex:0 0 auto;cursor:pointer}
+/* tampilan tab Edit, Konversi, Alat, Panduan */
+.tabv{padding:16px 14px 8px}.tabv h1{font-size:22px;letter-spacing:-.02em;margin:0 0 4px}.tabv>p{margin:0 0 14px;color:var(--mu);font-size:13.5px;line-height:1.5}
+.tabv h2{font-size:14px;margin:20px 0 8px}.tabv h4{font-size:13.5px;margin:18px 0 6px}
+.tabv .drcard{margin:14px 0 0}.tabv .row{display:flex;gap:8px;flex-wrap:wrap}
+.tabv .list .li small{color:var(--mu);line-height:1.5}
+/* menu "Alat lainnya": lembar bawah berkelompok */
+.morem{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px -10px #141a2e88;max-height:82vh;max-height:82svh;display:flex;flex-direction:column}
+.morem .mhd{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 0 16px;flex:0 0 auto}.morem .mhd b{font-size:16px}.morem .mhd button{border:0;background:none;width:44px;height:44px;font-size:18px;color:var(--mu);cursor:pointer}
+.morem .mbd{overflow-y:auto;overscroll-behavior:contain;padding:0 12px calc(12px + env(safe-area-inset-bottom))}
+.morem h4{margin:10px 4px 4px;font-size:12.5px;color:var(--mu)}
+.morem .mg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.morem .mg button{border:0;background:#f6f7f9;border-radius:12px;min-height:58px;padding:5px 2px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:11px;line-height:1.2;font-weight:700;cursor:pointer;color:var(--ink);text-align:center}
+.morem .mg button span{font-size:19px;line-height:1.2}.morem .mg button.a{color:var(--r);background:#d9263514;box-shadow:inset 0 0 0 1.5px var(--r)}
+.moreb{position:fixed;inset:0;z-index:59;background:rgba(20,26,46,.35)}
+.ov.panm{cursor:grab}
 /* halaman awal HP lebih padat */
 html[data-lay=m] .hero{padding:12px 14px 24px}
 html[data-lay=m] .hero .badge{font-size:11px;padding:4px 10px}
-html[data-lay=m] .hero h1{font-size:25px;margin:10px 0 6px;line-height:1.12}
+html[data-lay=m] .hero h1{font-size:25px;margin:12px 0 14px;line-height:1.12}
 html[data-lay=m] .hero p{font-size:13.5px;line-height:1.5;margin:0 0 12px}
 html[data-lay=m] .hero .drop{padding:16px 12px}html[data-lay=m] .hero .drop .big{font-size:28px;margin-bottom:2px}
-html[data-lay=m] .hero .acts{margin-top:10px}html[data-lay=m] .hero .trust{margin-top:10px;gap:6px 12px;font-size:11.5px}
+html[data-lay=m] .hero .acts{margin-top:10px}
 html[data-lay=m] .feat{margin-top:14px;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}html[data-lay=m] .feat div{padding:8px;font-size:11px}
 /* modal / panel tanda tangan: tinggi proporsional, isi bisa digulir, tombol utama selalu terjangkau */
 html.mopen body{overflow:hidden}
@@ -408,6 +432,7 @@ html[data-lay=t].sopen #sideTg{right:min(360px,88vw)}}
 </head>
 <body>
 <header class="top">
+  <button class="tb ic mo" id="backBtn" hidden title="Kembali ke Beranda" aria-label="Kembali ke Beranda">←</button>
   <a class="brand" href="/promo/jpdf.html" aria-label="JPDF"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="pg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0444f"/><stop offset="1" stop-color="#a3121f"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#pg1)"/><path d="M17 10h22l10 10v34H17z" fill="#fff"/><path d="M39 10v10h10" fill="#ffc9cd"/><path d="M36 24v15a8 8 0 0 1-15 4" fill="none" stroke="#c81e2c" stroke-width="5.5" stroke-linecap="round"/><rect x="14" y="44" width="26" height="11" rx="3" fill="#141a2e"/><text x="27" y="52.6" font-family="Arial" font-weight="700" font-size="8" fill="#fff" text-anchor="middle">PDF</text></svg><span><b>JPDF</b><small>Editor PDF · HomeTech</small></span></a>
   <div class="docn" id="docN" hidden><b id="docName"></b><small id="docSt"></small></div>
   <span class="sp"></span>
@@ -417,7 +442,7 @@ html[data-lay=t].sopen #sideTg{right:min(360px,88vw)}}
   <button class="tb ic prof" id="profBtn" title="Akun" aria-label="Akun">👤</button>
   <button class="tb p" id="saveBtn" hidden title="Simpan PDF">⬇️ <em>Simpan PDF</em><i class="sm">Simpan</i></button>
   <div class="xbox" id="xBox" hidden><button class="tb" id="xBtn" aria-haspopup="true">Ekspor ▾</button><div class="xm" id="xMenu" hidden><button data-x="toxlsx"><i style="background:#1d6f42">X</i>Excel (.xlsx)</button><button data-x="todocx"><i style="background:#2b579a">W</i>Word (.docx)</button><button data-x="toimg"><i style="background:#e67e22">▣</i>Gambar (JPG/PNG)</button><button data-x="ocr"><i style="background:#5d6578">⌗</i>OCR teks / scan</button><button data-x="tocsv"><i style="background:#13804f">,</i>CSV</button><button data-x="gocmp"><i style="background:#7a3cff">⚖</i>Bandingkan 2 versi</button></div></div>
-  <a class="tb ic" href="/promo/" title="Kembali ke HomeTech" aria-label="HomeTech">🏠<em>HomeTech</em></a>
+  <a class="tb ic" id="htBtn" href="/promo/" title="Kembali ke HomeTech" aria-label="HomeTech">🏠<em>HomeTech</em></a>
 </header>
 <div class="tbar" id="tbar" hidden></div>
 <div class="main nopg">
@@ -426,7 +451,10 @@ html[data-lay=t].sopen #sideTg{right:min(360px,88vw)}}
   <section class="work" id="work"><div class="hero"><h1>Edit PDF gratis di HP, tablet & komputer</h1><p>JPDF dari HomeTech: tanda tangan PDF, tambah teks, gabung & pisah halaman, nomor halaman, watermark, sensor data, kunci kata sandi, ubah PDF ke Excel, Word & JPG — langsung di browser, file tidak diunggah.</p><noscript><p>Aktifkan JavaScript untuk memakai JPDF.</p></noscript></div></section>
   <aside class="side" id="side"></aside>
   <button id="sideTg" type="button" aria-label="Buka/tutup panel pengaturan"><span>⚙️</span><b>Panel</b></button>
+  <div class="mhint" id="mhint" role="status" hidden></div>
+  <div class="pnav" id="mnav" hidden></div>
 </div>
+<div class="mbar" id="mbar" role="toolbar" aria-label="Alat editor" hidden></div>
 <footer class="stbar" id="stbar" hidden></footer>
 <input type="file" id="fileIn" accept="application/pdf,image/*" multiple hidden>
 <input type="file" id="imgIn" accept="image/*" hidden>
@@ -438,7 +466,7 @@ html[data-lay=t].sopen #sideTg{right:min(360px,88vw)}}
 'use strict';
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const toast = (t, ms) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 3000); };
+const toast = (t, ms) => { if (isM()) $$('.toast').forEach((x) => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 3000); };
 const prog = (t, f) => { const p = $('#prog'); if (t) { $('#progT').textContent = t; $('#progB').style.width = f == null ? '30%' : Math.round(Math.max(.04, f) * 100) + '%'; p.classList.add('on'); } else p.classList.remove('on'); };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const LS = { g: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, s: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
@@ -458,6 +486,7 @@ async function PJS() { const p = await lib('pdfjs'); p.GlobalWorkerOptions.worke
 // SRC: file sumber; PAGES: daftar halaman hasil (urutan, putaran, anotasi, sensor)
 let SRC = [], PAGES = [], TOOL = 'page', CUR = 0, SEL = new Set(), UNDO = [], FORMV = {}, MEAS = { scale: 1, unit: 'mm' }, CITES = [];
 const OPT = { num: { on: false, fmt: 'Halaman {n} dari {t}', pos: 'bc', start: 1, size: 9, pages: '' }, bates: { on: false, pre: 'HT-', start: 1, digits: 6, pos: 'br', pages: '' }, hf: { on: false, h: '', f: '', size: 9, pages: '' }, wm: { on: false, text: 'DRAFT', op: .18, size: 60, rot: 45, color: '#d92635', pages: '' }, imgPg: 'fit', rs: { to: 'none', fit: 'fit', ori: 'auto' }, prn: { to: 'pdf', size: 'asli', ori: 'auto', q: 0, pages: '' }, pq: 0, crop: 0, meta: { clean: true, title: '' }, enc: { on: false, user: '', owner: '', print: true, copy: false, modify: false }, flat: true };
+const OPT0 = JSON.stringify((({ num, bates, hf, wm, rs, crop, enc, meta }) => ({ num, bates, hf, wm, rs, crop, enc, meta }))(OPT)); // setelan yang hanya berlaku untuk satu dokumen
 const THC = new Map(); let REDO = [];
 const stateStr = () => JSON.stringify(PAGES.map((p) => ({ ...p, th: undefined })));
 function snap() { UNDO.push(stateStr()); if (UNDO.length > 60) UNDO.shift(); REDO = []; urUI(); if (typeof dirty == 'function') dirty(); }
@@ -466,9 +495,31 @@ function restoreState(st) { PAGES = JSON.parse(st); PAGES.forEach((p) => (p.th =
 function redo() { const st = REDO.pop(); if (!st) return; UNDO.push(stateStr()); restoreState(st); urUI(); toast('↷ Diulangi', 1200); }
 function undo() { const st = UNDO.pop(); if (!st) return; REDO.push(stateStr()); restoreState(st); urUI(); toast('↶ Diurungkan', 1200); }
 let UID = 1;
+// bersihkan semua sisa tampilan dokumen sebelumnya (pilihan, tempelan tertunda, hasil deteksi, jendela, kanvas, setelan khusus dokumen)
+function resetView() {
+  CANCELOV(); RSEQ++; ASEL = null; PEND = null; REPL = null; REPIMG = null; DRAW = null; MPTS = []; CITES = []; PII = []; CMP = null; CMPV = 'diff'; PAINT = null; READ = false; ZOOM = 1; VP = null; PZ = null; CVR = ''; SECV = 'edit'; SIG.up = null;
+  Object.assign(OPT, JSON.parse(OPT0)); hideHint(); HINTED = '';
+  document.querySelectorAll('.mdl,.moreb,.morem').forEach((x) => x.remove()); document.body.classList.remove('busy', 'placing', 'typing', 'painting', 'morebox'); sideOpen(false); $('#work').innerHTML = ''; $('#work').scrollTop = 0;
+}
+// tutup dokumen & kembali ke Beranda
+function closeDoc() {
+  clearTimeout(DRT); resetView(); SRC = []; PAGES = []; UNDO = []; REDO = []; CUR = 0; SEL.clear(); FORMV = {}; DIRTY = false; SAVED = false; TOOL = 'page'; ETOOL = null; STARTT = null; HTAB = 'home';
+  $('#saveBtn').hidden = true; $('#addBtn').hidden = true; urUI(); render();
+}
+// simpan draf sekarang juga; false bila perangkat menolak (mis. memori penuh)
+async function draftNow() { clearTimeout(DRT); DRLAST = ''; await draftPut(); return DRLAST !== ''; }
+// tombol ← : langsung kembali bila tidak ada perubahan, selain itu tanya dulu
+function goHome() {
+  if (TOOL == 'batch') { if (PAGES.length) return setTool('edit'); TOOL = 'page'; return setTab('conv'); }
+  if (!PAGES.length) return; if (!DIRTY) return closeDoc();
+  const m = document.createElement('div'); m.className = 'mdl'; m.id = 'leaveM'; m.innerHTML = `<div class="box" role="dialog" aria-label="Simpan draf sebelum kembali?"><div class="hd"><h3>Simpan draf dulu?</h3><button class="x" aria-label="Tutup">✕</button></div><p>Perubahan di <b>${esc((SRC[0] || {}).name || 'dokumen ini')}</b> belum diunduh. Draf disimpan di perangkat ini dan bisa dilanjutkan dari tab Edit.</p><div class="foot stick"><button class="tb" id="ghNo" style="color:var(--r)">Buang perubahan</button><button class="tb p" id="ghYes">Simpan draf & kembali</button></div></div>`;
+  document.body.appendChild(m); fixMdl(m); m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('.x')) m.remove(); });
+  m.querySelector('#ghYes').onclick = async () => { if (!(await draftNow())) return toast('⚠️ Draf gagal disimpan di perangkat ini. Unduh dulu lewat tombol Simpan.', 5000); closeDoc(); toast('📝 Draf tersimpan', 2000); };
+  m.querySelector('#ghNo').onclick = async () => { const job = JOB; closeDoc(); const D = await draftGet(); if (D && D.st.job == job) { await draftDel(); const c = $('#drCard'); if (c) c.remove(); } };
+}
 async function openFiles(files, append) {
   prog('Menyiapkan…'); let P; try { P = await PJS(); } catch (e) { prog(); return toast(e.message); } const isImg = (f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name); const list = [...files].filter((f) => f.type == 'application/pdf' || /\.pdf$/i.test(f.name) || isImg(f)); if (!list.length) { prog(); return toast('Pilih file PDF atau foto'); }
-  if (!append) { newJob(); SRC = []; PAGES = []; UNDO = []; REDO = []; CUR = 0; SEL.clear(); FORMV = {}; DIRTY = false; SAVED = false; for (const k in PLDOC) delete PLDOC[k]; for (const k in TXT) delete TXT[k]; } else if (PAGES.length) snap();
+  if (!append) { if (DIRTY && PAGES.length) await draftPut(); resetView(); ETOOL = (isM() && DEFM[TOOL]) || DEFET[TOOL] || null; newJob(); SRC = []; PAGES = []; UNDO = []; REDO = []; CUR = 0; SEL.clear(); FORMV = {}; DIRTY = false; SAVED = false; for (const k in PLDOC) delete PLDOC[k]; for (const k in TXT) delete TXT[k]; } else if (PAGES.length) snap();
   for (const f of list) {
     if (f.size > 150 * 1048576) { toast(f.name + ': maks. 150 MB'); continue; } if (isM() && f.size > 60 * 1048576) toast('File besar di HP — proses bisa lebih lambat, mohon tunggu', 5000);
     prog('Membuka ' + f.name + '…', .05); let bytes; if (isImg(f)) { try { bytes = await imgToPdf(f); } catch (e) { toast(f.name + ': ' + e.message); continue; } } else bytes = new Uint8Array(await f.arrayBuffer()); const head = String.fromCharCode(...bytes.slice(0, 5));
@@ -479,11 +530,11 @@ async function openFiles(files, append) {
     const si = SRC.push({ name: f.name, bytes, pj, pw }) - 1;
     for (let i = 0; i < pj.numPages; i++) { if (i % 5 == 0) prog(`Membaca ${f.name} — halaman ${i + 1} dari ${pj.numPages}…`, (i + 1) / pj.numPages); const pg = await pj.getPage(i + 1), vp = pg.getViewport({ scale: 1, rotation: 0 }); PAGES.push({ id: UID++, s: si, i, rot: pg.rotate || 0, orot: pg.rotate || 0, w: vp.width, h: vp.height, ann: [], red: [] }); }
   }
-  prog(); if (!PAGES.length) return; $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (append) dirty(); else draftSame(); guardOn(); warmLibs(); track('buka', { files: list.length }); if (!append && TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; }
-  if (!append && STARTT) { const t = STARTT[3]; STARTT = null; const [tool, et] = t == 'img' ? ['page', null] : t.split(':'); TOOL = tool; ETOOL = et || (isM() && DEFM[tool]) || DEFET[tool] || null; if (tool == 'secure') SECV = 'edit'; if (!isM() && ['form', 'stamp', 'conv', 'secure', 'compare', 'ai', 'print'].includes(tool)) SIDETAB = 'tool'; setTimeout(() => { if (isM() && ['form', 'stamp', 'conv', 'secure', 'compare', 'ai', 'print'].includes(tool)) sheet(true); }, 300); } render(); thumbs();
+  prog(); if (!PAGES.length) { if (!append) { TOOL = 'page'; $('#saveBtn').hidden = true; $('#addBtn').hidden = true; urUI(); render(); } return; } $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (append) dirty(); else draftSame(); guardOn(); warmLibs(); track('buka', { files: list.length }); if (!append && TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; }
+  if (!append && STARTT) { const t = STARTT[3]; STARTT = null; const [tool, et] = t == 'img' ? ['page', null] : t.split(':'); TOOL = tool; ETOOL = et || (isM() && DEFM[tool]) || DEFET[tool] || null; if (isM() && tool == 'sign') TOOL = 'edit'; if (tool == 'secure') SECV = 'edit'; if (!isM() && ['form', 'stamp', 'conv', 'secure', 'compare', 'ai', 'print'].includes(tool)) SIDETAB = 'tool'; setTimeout(() => { if (isM() && ['form', 'stamp', 'conv', 'secure', 'compare', 'ai', 'print'].includes(tool)) sheet(true); }, 300); } render(); thumbs();
 }
 // ---------- render thumbnail ----------
-async function thumbs() { for (const p of PAGES) { if (p.th) continue; const pg = await SRC[p.s].pj.getPage(p.i + 1), vp = pg.getViewport({ scale: 220 / Math.max(p.w, p.h), rotation: 0 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; p.th = cv.toDataURL('image/jpeg', .75); THC.set(p.id, p.th); document.querySelectorAll(`[data-id="${p.id}"] canvas, [data-pid="${p.id}"] canvas`).forEach((el) => drawThumb(el, p)); await tick(); } }
+async function thumbs() { const S0 = SRC; for (const p of PAGES) { if (SRC !== S0) return; if (p.th) continue; const pg = await SRC[p.s].pj.getPage(p.i + 1), vp = pg.getViewport({ scale: 220 / Math.max(p.w, p.h), rotation: 0 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; p.th = cv.toDataURL('image/jpeg', .75); THC.set(p.id, p.th); document.querySelectorAll(`[data-id="${p.id}"] canvas, [data-pid="${p.id}"] canvas`).forEach((el) => drawThumb(el, p)); await tick(); } }
 function drawThumb(cv, p) { if (!p.th) return; const im = new Image(); im.onload = () => { const r = ((p.rot % 360) + 360) % 360, sw = r % 180 ? im.height : im.width, sh = r % 180 ? im.width : im.height; cv.width = sw; cv.height = sh; const g = cv.getContext('2d'); g.translate(sw / 2, sh / 2); g.rotate(r * Math.PI / 180); g.drawImage(im, -im.width / 2, -im.height / 2); }; im.src = p.th; }
 // ---------- tata letak utama ----------
 const RAIL = [['page', '🗂️', 'Halaman'], ['print', '🖨️', 'Cetak'], ['edit', '✏️', 'Edit'], ['sign', '✍️', 'Tanda tangan'], ['form', '📝', 'Formulir'], ['stamp', '🔢', 'Nomor & cap'], ['conv', '🔄', 'Konversi'], ['secure', '🛡️', 'Keamanan'], ['measure', '📏', 'Ukur'], ['ai', '✨', 'AI'], ['compare', '⚖️', 'Bandingkan'], ['batch', '🧾', 'Faktur → Excel'], ['help', 'ℹ️', 'Panduan']];
@@ -498,36 +549,55 @@ function fixMdl(m) { const box = m && m.querySelector('.box'); if (!box || box.q
 function setAppH() { const z = parseFloat(document.documentElement.style.zoom) || 1; if (z != 1) document.documentElement.style.setProperty('--appH', (window.innerHeight / z) + 'px'); else document.documentElement.style.removeProperty('--appH'); }
 setAppH(); window.addEventListener('resize', setAppH); window.addEventListener('orientationchange', () => setTimeout(setAppH, 300));
 const RPRO = { ai: 'ai', compare: 'compare', batch: 'batch', conv: 'conv' };
-function railUI() { $('#rail').innerHTML = RAIL.map((r) => `<button class="${TOOL == r[0] ? 'a' : ''}" data-t="${r[0]}"><span>${r[1]}</span>${r[2]}${RPRO[r[0]] && isProF(RPRO[r[0]]) ? '<em class="bdg pro">PRO</em>' : ''}</button>`).join('') + (proOn() ? `<button data-t="pro" class="${proActive() ? '' : 'prob'}"><span>💎</span>${proActive() ? 'Pro aktif' : USEDPRO.size ? 'Pro dipakai' : 'Pro'}</button>` : ''); const a = $('#rail .a'); if (a && isM()) a.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+// HP: 5 tab utama; alat lain dibuka dari isi tab
+const TABS = [['home', '🏠', 'Beranda'], ['edit', '✏️', 'Edit'], ['conv', '🔄', 'Konversi'], ['tools', '🧰', 'Alat'], ['help', '📘', 'Panduan']];
+let HTAB = 'home';
+function setTab(t) { HTAB = t; TOOL = 'page'; STARTT = null; if (t != 'home') guardOn(); render(); $('#work').scrollTop = 0; }
+function railUI() { if (isM()) { $('#rail').innerHTML = TABS.map((t) => `<button data-tab="${t[0]}" class="${HTAB == t[0] ? 'a' : ''}"${HTAB == t[0] ? ' aria-current="page"' : ''}><span>${t[1]}</span>${t[2]}</button>`).join(''); return; } $('#rail').innerHTML = RAIL.map((r) => `<button class="${TOOL == r[0] ? 'a' : ''}" data-t="${r[0]}"><span>${r[1]}</span>${r[2]}${RPRO[r[0]] && isProF(RPRO[r[0]]) ? '<em class="bdg pro">PRO</em>' : ''}</button>`).join('') + (proOn() ? `<button data-t="pro" class="${proActive() ? '' : 'prob'}"><span>💎</span>${proActive() ? 'Pro aktif' : USEDPRO.size ? 'Pro dipakai' : 'Pro'}</button>` : ''); }
 const DEFET = { edit: 'sel', sign: 'sign', secure: 'red', measure: 'mlen' }, DEFM = { edit: 'pan' };
 function setTool(t) {
-  TOOL = t; ETOOL = (isM() && DEFM[t]) || DEFET[t] || null; ASEL = null; MPTS = []; render(); track('pilih');
+  READ = false; TOOL = isM() && t == 'sign' ? 'edit' : t; ETOOL = (isM() && DEFM[t]) || DEFET[t] || null; ASEL = null; MPTS = []; render(); track('pilih');
   // di HP: alat yang bekerja di atas halaman tidak perlu panel bawah — halaman langsung terlihat
-  sheet(!(['edit', 'sign'].includes(t)) && PAGES.length > 0);
+  sheet(!(['edit', 'sign'].includes(t) || (isM() && t == 'page')) && PAGES.length > 0);
   if (t == 'sign' && PAGES.length && !PEND) openSig();
 }
-$('#rail').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t == 'help') return openHelp(); if (b.dataset.t == 'pro') return openPro(); READ = false; setTool(b.dataset.t); });
+$('#rail').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab) return setTab(b.dataset.tab); if (b.dataset.t == 'help') return openHelp(); if (b.dataset.t == 'pro') return openPro(); READ = false; setTool(b.dataset.t); });
 // menyentuh halaman menutup panel bawah supaya kanvas terlihat jelas
 $('#work').addEventListener('pointerdown', () => { if (isM()) sheet(false); }, true);
 function render() {
-  hdrUI(); document.body.dataset.tool = PAGES.length ? TOOL : ''; document.body.classList.toggle('placing', !!(PEND && (ETOOL == 'sign' || ETOOL == 'img')));
+  hdrUI(); document.body.dataset.tool = PAGES.length || TOOL == 'batch' ? TOOL : ''; mbarUI(); navUI(); document.body.classList.toggle('placing', !!(PEND && (ETOOL == 'sign' || ETOOL == 'img')));
   railUI(); $('#urBox').hidden = !PAGES.length; $('#xBox').hidden = !PAGES.length; docUI();
   const showPages = PAGES.length && !['page', 'conv', 'batch', 'compare'].includes(TOOL) && !(TOOL == 'secure' && SECV == 'grid'); $('.main').classList.toggle('nopg', !showPages); if (showPages) pagesUI();
   tbarUI();
-  if (!PAGES.length && TOOL != 'batch') { emptyUI(); sideUI(); return; }
+  if (!PAGES.length && TOOL != 'batch') { hideHint(); emptyUI(); sideUI(); return; }
   if (TOOL == 'page' || TOOL == 'conv' || (TOOL == 'secure' && SECV == 'grid')) gridUI(); else if (TOOL == 'compare' && CMP) (CMPV == 'sbs' ? sbsUI() : diffUI()); else if (TOOL == 'batch') batchWorkUI(); else if (READ && (!ETOOLS[TOOL] || TOOL == 'edit')) readUI(); else editUI();
   sideUI();
 }
+// ---------- HP: isi tiap tab ----------
+const tgCards = (L) => `<div class="tgrid">${L.map((t) => `<button class="tgi" data-tg="${TGM.indexOf(t)}"><span class="tgic">${t[0]}</span><b>${t[1]}</b><small>${t[2]}</small>${t[4] && proOn() && PRO.feats.includes(t[4]) ? '<em class="crown">👑 PRO</em>' : ''}</button>`).join('')}</div>`;
+function tabUI() {
+  const W = $('#work'), T = (...n) => n.map((x) => TGM.find((t) => t[1] == x)), open = '<div class="drop" id="drop"><span class="big">📄</span><b style="font-size:17px">Pilih PDF atau foto</b><br><small style="color:var(--mu)">boleh beberapa sekaligus · maks. 150 MB</small></div>';
+  if (HTAB == 'edit') W.innerHTML = `<div class="tabv"><h1>Edit PDF</h1><p>Buka file baru, atau lanjutkan draf terakhir di perangkat ini.</p><div class="hero" style="padding:0">${open}</div><div id="drSlot"></div><h2>Mulai dengan alat</h2>${tgCards(T('Edit teks PDF', 'Tanda tangan', 'Isi formulir', 'Komentar & cap'))}</div>`;
+  else if (HTAB == 'conv') W.innerHTML = `<div class="tabv"><h1>Konversi</h1><p>Ubah PDF, scan & foto ke format lain.</p>${tgCards(T('PDF ke Word', 'PDF ke Excel', 'PDF ke gambar', 'OCR scan', 'Faktur → Excel', 'Scan / foto ke PDF'))}</div>`;
+  else if (HTAB == 'tools') W.innerHTML = `<div class="tabv"><h1>Alat</h1><p>Pilih alat, lalu pilih file PDF-nya.</p><h2>Keamanan</h2>${tgCards(T('Sensor data pribadi', 'Kunci / buka sandi'))}<h2>Bandingkan & AI</h2>${tgCards(T('Bandingkan versi', 'Asisten AI'))}<h2>Halaman & cetak</h2>${tgCards(T('Gabung PDF', 'Nomor & cap', 'Printer PDF', 'Ukur jarak & luas'))}</div>`;
+  else if (HTAB == 'help') W.innerHTML = `<div class="tabv"><h1>Panduan & batasan</h1>${helpHTML()}</div>`;
+  else W.innerHTML = `<div class="hero"><span class="badge">🔒 File tidak diunggah · gratis · tanpa daftar</span><h1>Edit PDF <span>langsung di browser</span></h1>${open}<div class="acts"><button class="tb p" id="pickBtn">📂 Buka file</button><button class="tb" id="sampleBtn">✨ Coba contoh</button></div>${proOn() ? proBanner() : ''}<h2 class="tgh">Semua alat</h2>${tgCards(TGM.filter((t) => !t[5]))}</div>`;
+  bindHome();
+}
+function bindHome() {
+  setTimeout(() => typeof draftCard == 'function' && draftCard(), 0); const pick = () => { STARTT = null; ADDING = false; $('#fileIn').accept = 'application/pdf,image/*'; $('#fileIn').click(); }, d = $('#drop'); if (d) d.onclick = pick; if ($('#pickBtn')) $('#pickBtn').onclick = pick; if ($('#sampleBtn')) $('#sampleBtn').onclick = () => { STARTT = null; sampleDoc(); };
+  $$('[data-tg]').forEach((b) => (b.onclick = () => { const t = TGM[+b.dataset.tg]; track('pilih', { what: 'grid:' + t[1] }); if (t[3] == 'batch') { guardOn(); setTool('batch'); return sheet(true); } STARTT = t; ADDING = false; const fi = $('#fileIn'); fi.accept = t[3] == 'img' ? 'image/*,application/pdf' : 'application/pdf,image/*'; fi.click(); }));
+  const pb = $('#proBan'); if (pb) pb.onclick = () => openPro();
+  if (d) { ['dragenter', 'dragover'].forEach((ev) => d.addEventListener(ev, (e) => { e.preventDefault(); d.classList.add('on'); })); ['dragleave', 'drop'].forEach((ev) => d.addEventListener(ev, (e) => { e.preventDefault(); d.classList.remove('on'); })); d.addEventListener('drop', (e) => openFiles(e.dataTransfer.files)); }
+}
 function emptyUI() {
+  if (isM()) return tabUI();
   $('#work').innerHTML = `<div class="hero"><span class="badge">🔒 File tidak diunggah · gratis · tanpa daftar</span><h1>Edit PDF di HP, tablet & komputer — <span>langsung di browser</span></h1><p>Tanda tangan, tambah teks, isi formulir, gabung & pisah halaman, beri nomor & watermark, sensor data pribadi, kunci kata sandi, ubah ke gambar/Excel, sampai tanya isi dokumen ke AI.</p>
   <div class="drop" id="drop"><span class="big">📄</span><b style="font-size:17px">Pilih PDF atau foto</b><br><small style="color:var(--mu)">atau seret file ke sini · boleh beberapa sekaligus · maks. 150 MB</small></div>
   <div class="acts"><button class="tb p" id="pickBtn">📂 Buka file</button><button class="tb" id="sampleBtn">✨ Coba dengan contoh PDF</button></div>
   <div class="trust"><span>✅ Diproses di perangkat Anda</span><span>📱 HP · tablet · laptop · PC</span><span>⚡ Tanpa pasang aplikasi</span></div>
   ${proOn() ? proBanner() : ''}<h2 class="tgh">Pilih alat — langsung pakai, tanpa daftar</h2><div class="tgrid" id="toolGrid">${TGRID.map((t, k) => `<button class="tgi" data-tg="${k}"><span class="tgic">${t[0]}</span><b>${t[1]}</b><small>${t[2]}</small>${t[4] && proOn() && PRO.feats.includes(t[4]) ? '<em class="crown">👑 PRO</em>' : ''}</button>`).join('')}</div></div>`;
-  setTimeout(() => typeof draftCard == 'function' && draftCard(), 0); const d = $('#drop'); d.onclick = () => $('#fileIn').click(); $('#pickBtn').onclick = () => $('#fileIn').click(); $('#sampleBtn').onclick = sampleDoc;
-  $$('[data-tg]').forEach((b) => (b.onclick = () => { const t = TGRID[+b.dataset.tg]; STARTT = t; track('pilih', { what: 'grid:' + t[1] }); const fi = $('#fileIn'); fi.accept = t[3] == 'img' ? 'image/*,application/pdf' : 'application/pdf,image/*'; fi.click(); }));
-  const pb = $('#proBan'); if (pb) pb.onclick = () => openPro();
-  ['dragenter', 'dragover'].forEach((ev) => d.addEventListener(ev, (e) => { e.preventDefault(); d.classList.add('on'); })); ['dragleave', 'drop'].forEach((ev) => d.addEventListener(ev, (e) => { e.preventDefault(); d.classList.remove('on'); })); d.addEventListener('drop', (e) => openFiles(e.dataTransfer.files));
+  bindHome();
 }
 // contoh dokumen untuk mencoba tanpa file sendiri
 async function sampleDoc() {
@@ -539,7 +609,7 @@ async function sampleDoc() {
   const rows = [['No', 'Barang', 'Jumlah', 'Harga', 'Total'], ['1', 'Kertas A4 80 gr', '10 rim', '55.000', '550.000'], ['2', 'Tinta printer hitam', '4 botol', '35.000', '140.000'], ['3', 'Map plastik', '50 buah', '2.500', '125.000'], ['', '', '', 'Total', '815.000']];
   const xs = [50, 85, 290, 370, 460]; rows.forEach((r, i) => { const y = 620 - i * 22; if (i == 0) pg.drawRectangle({ x: 45, y: y - 7, width: 505, height: 22, color: L.rgb(.95, .95, .97) }); r.forEach((c, j) => t(c, xs[j], y, { font: i == 0 || i == 4 ? b : f })); pg.drawLine({ start: { x: 45, y: y - 8 }, end: { x: 550, y: y - 8 }, thickness: .5, color: L.rgb(.8, .8, .85) }); });
   t('Penawaran berlaku 14 hari. Pembayaran paling lambat 30 hari setelah barang diterima.', 50, 490); t('Hormat kami,', 400, 430); t('( ____________________ )', 380, 350); t('Direktur', 425, 335);
-  const bytes = await d.save(); prog(); await openFiles([new File([bytes], 'contoh-surat-penawaran.pdf', { type: 'application/pdf' })]); toast('Contoh dibuka — coba ✍️ Tanda tangan atau ✏️ Edit');
+  const bytes = await d.save(); prog(); await openFiles([new File([bytes], 'contoh-surat-penawaran.pdf', { type: 'application/pdf' })]); if (!isM()) toast('Contoh dibuka — coba ✍️ Tanda tangan atau ✏️ Edit');
 }
 $('#fileIn').onchange = () => { openFiles([...$('#fileIn').files], PAGES.length > 0 && ADDING); ADDING = false; $('#fileIn').value = ''; };
 let ADDING = false; $('#addBtn').onclick = () => { ADDING = true; $('#fileIn').click(); };
@@ -588,24 +658,24 @@ const ETOOLS = {
 async function pageVP(p, scale) { if (p.s < 0) return new (PJ().PageViewport)({ viewBox: [0, 0, p.w, p.h], scale, rotation: p.rot, offsetX: 0, offsetY: 0 }); const pg = await SRC[p.s].pj.getPage(p.i + 1); return pg.getViewport({ scale, rotation: p.rot }); }
 let ZOOM = 1, RSEQ = 0;
 async function editUI() {
-  if (CUR >= PAGES.length) CUR = PAGES.length - 1; const p = PAGES[CUR], W = $('#work'), tools = ETOOLS[TOOL], seq = ++RSEQ, keep = W.querySelector('.ed') ? W.scrollTop : 0;
-  W.innerHTML = `<div class="etb">${tools && isM() ? `<div class="etools">${mTools(tools).map((t) => t[0] == 'more' ? `<button class="more" data-more="1"><span>⋯</span>Lainnya</button>` : `<button data-et="${t[0]}" class="${ETOOL == t[0] ? 'a' : ''}"><span>${t[1]}</span>${t[2]}${t[0] == 'edtxt' && isProF('edtxt') ? '<em class="bdg pro">PRO</em>' : t[3] ? `<em class="bdg ${t[3] == 'visual' ? 'v' : 'p'}">${t[3]}</em>` : ''}</button>`).join('')}</div>` : ''}<div class="opts" id="opts"></div>${isM() ? '<div class="permbar" hidden></div>' : ''}</div><div class="mode" id="modeHint"></div><div class="ed"><div class="pg loading" id="pg"><canvas id="pc"></canvas><div class="ov" id="ov"></div></div></div>
-  <div class="pnav${isM() ? '' : ' dn'}"><div><button data-nav="-1" ${CUR ? '' : 'disabled'} aria-label="Halaman sebelumnya">‹</button><span>${CUR + 1} / ${PAGES.length}</span><button data-nav="1" ${CUR < PAGES.length - 1 ? '' : 'disabled'} aria-label="Halaman berikutnya">›</button><i></i><button data-z="-1" aria-label="Perkecil">−</button><button data-z="0" title="Pas selebar layar" aria-label="Pas lebar" style="font-size:15px">⤢</button><button data-z="1" aria-label="Perbesar">+</button><i></i><button data-read="1" title="Mode baca (teks menyesuaikan layar)" style="font-size:15px">📖</button></div></div>`;
+  if (CUR >= PAGES.length) CUR = PAGES.length - 1; const p = PAGES[CUR], W = $('#work'), seq = ++RSEQ, keep = W.querySelector('.ed') ? W.scrollTop : 0;
+  mbarUI(); navUI(); W.innerHTML = `<div class="etb">${isM() ? '<div class="permbar" hidden></div>' : '<div class="opts" id="opts"></div>'}</div><div class="ed"><div class="pg loading" id="pg"><canvas id="pc"></canvas><div class="ov" id="ov"></div></div></div>`;
   const avail = Math.min(W.clientWidth - (isM() ? 12 : 32), 1100), dw = p.rot % 180 ? p.h : p.w, scale = Math.max(.25, avail / dw) * ZOOM;
   VP = await pageVP(p, scale); if (seq != RSEQ) return; permUI(); setTimeout(() => { stUI(); const z = $('#tbar .rzm b'); if (z && VP) z.textContent = Math.round(VP.scale * 100) + '%'; }, 0);
   // ketajaman: ikut kerapatan layar (maks. 3×) tetapi dibatasi agar HP tidak kehabisan memori
   let dpr = Math.min(3, window.devicePixelRatio || 1); const maxPx = 14e6; if (VP.width * VP.height * dpr * dpr > maxPx) dpr = Math.max(1, Math.sqrt(maxPx / (VP.width * VP.height)));
   const cv = $('#pc'); cv.width = Math.round(VP.width * dpr); cv.height = Math.round(VP.height * dpr); cv.style.width = VP.width + 'px'; cv.style.height = VP.height + 'px'; $('#pg').style.width = VP.width + 'px'; $('#pg').style.height = VP.height + 'px';
   const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
-  optsUI(); annUI(); bindOv(); if (keep) W.scrollTop = keep; if (!MHT) modeHint();
+  optsUI(); annUI(); bindOv(); if (keep) W.scrollTop = keep; if (HINTED != ETOOL) modeHint();
   if (p.s >= 0) { const pg = await SRC[p.s].pj.getPage(p.i + 1); if (seq != RSEQ) return; await pg.render({ canvasContext: g, viewport: pg.getViewport({ scale: scale * dpr, rotation: p.rot }) }).promise; }
   if (seq == RSEQ && $('#pg')) $('#pg').classList.remove('loading'); tbarUI();
 }
-$('#work').addEventListener('click', (e) => {
+const navClick = (e) => {
   const n = e.target.closest('[data-nav]'); if (n) { CUR += +n.dataset.nav; ASEL = null; MPTS = []; CITES = CITES.filter((c) => c.pg == CUR); $('#work').scrollTop = 0; return render(); }
   const z = e.target.closest('[data-z]'); if (z) { ZOOM = z.dataset.z == 0 ? 1 : Math.max(.4, Math.min(4, ZOOM * (z.dataset.z > 0 ? 1.25 : .8))); tbarUI(); return editUI(); }
   const et = e.target.closest('[data-et]'); if (et) return pickET(et.dataset.et);
-});
+};
+['#work', '#mnav', '#mbar'].forEach((q) => $(q).addEventListener('click', navClick));
 // 2 jari = geser & zoom dokumen (selalu), 1 jari = aksi alat yang dipilih
 (function () {
   const W = $('#work'), dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), mid = (a, b) => [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2];
@@ -616,20 +686,68 @@ $('#work').addEventListener('click', (e) => {
 })();
 // Ctrl + roda tetikus = zoom
 $('#work').addEventListener('wheel', (e) => { if (!(e.ctrlKey || e.metaKey) || !VP || !$('#pc')) return; e.preventDefault(); ZOOM = Math.max(.4, Math.min(4, ZOOM * (e.deltaY < 0 ? 1.12 : .9))); clearTimeout(window._zt); window._zt = setTimeout(editUI, 120); }, { passive: false });
-// HP: tombol utama sedikit saja, sisanya di "Lainnya"; ✋ Geser = mode navigasi (geser & zoom dokumen)
-const PAN = ['pan', '✋', 'Geser'], MPRIM = { edit: ['pan', 'sel', 'text', 'sign', 'ink'] };
-function mTools(tools) { const all = [PAN, ...tools], prim = MPRIM[TOOL]; if (!prim) return all; const vis = all.filter((t) => prim.includes(t[0]) || t[0] == ETOOL); return all.length > vis.length ? vis.concat([['more']]) : vis; }
+// ---------- HP: satu toolbar bawah + pil halaman ----------
+const PAN = ['pan', '✋', 'Geser'], MPRIM = ['pan', 'sel', 'text', 'sign', 'ink'];
+const TNAME = { page: 'Halaman', print: 'Cetak', form: 'Formulir', stamp: 'Nomor & cap', conv: 'Konversi', secure: 'Keamanan', measure: 'Ukur', ai: 'Asisten AI', compare: 'Bandingkan', batch: 'Faktur → Excel' };
+// isi menu "Alat lainnya"; kunci berawalan _ = tindakan / mode, selain itu alat di halaman
+const MORE = [
+  ['Teks & Konten', [['edtxt', '📝', 'Edit teks'], ['para', '📄', 'Paragraf'], ['img', '🖼️', 'Gambar'], ['imgx', '✂️', 'Edit gambar'], ['box', '⬜', 'Tutup putih']]],
+  ['Anotasi & Penandaan', [['mhl', '🖍️', 'Sorot teks'], ['hl', '🖌️', 'Stabilo bebas'], ['mul', 'U̲', 'Garis bawah'], ['mst', 'S̶', 'Coret teks'], ['note', '🗒️', 'Catatan'], ['_cmt', '💬', 'Daftar komentar']]],
+  ['Halaman & Dokumen', [['stmp', '🔖', 'Cap'], ['_t:print', '🖨️', 'Cetak'], ['_full', '⛶', 'Layar penuh'], ['_zfit', '↔️', 'Pas lebar'], ['_t:page', '🗂️', 'Atur halaman'], ['_add', '➕', 'Tambah file'], ['_read', '📖', 'Mode baca'], ['_help', '📘', 'Panduan']]],
+  ['Alat lanjutan', [['_t:form', '📋', 'Formulir'], ['_t:stamp', '🔢', 'Nomor halaman'], ['_t:secure', '🛡️', 'Keamanan'], ['_t:conv', '🔄', 'Konversi'], ['_t:compare', '⚖️', 'Bandingkan'], ['_t:ai', '✨', 'Asisten AI'], ['_t:measure', '📏', 'Ukur']]]
+];
+function toolsHTML() {
+  const mb = (k, ic, t, a) => `<button data-mb="${k}" class="${a ? 'a' : ''}"><span>${ic}</span>${t}</button>`, tb = (t) => `<button data-et="${t[0]}" class="${ETOOL == t[0] ? 'a' : ''}"><span>${t[1]}</span>${t[2]}</button>`, more = '<button class="more" data-more="1"><span>⋯</span>Lainnya</button>', E = ETOOLS.edit, open = $('#side').classList.contains('open');
+  if (READ) return mb('noread', '✕', 'Tutup baca') + '<button data-rz="-1"><span>A−</span>Perkecil</button><button data-rz="1"><span>A+</span>Perbesar</button>';
+  if (TOOL == 'batch') return mb('panel', '⚙️', 'Atur kolom', open) + mb('bpick', '📂', 'Pilih file') + mb('bxlsx', '⬇️', 'Unduh Excel');
+  if (TOOL == 'edit') { // alat dari menu Lainnya yang sedang aktif mengambil tempat tombol Lainnya
+    const x = MORE.flatMap((g) => g[1]).find((t) => t[0] == ETOOL); return MPRIM.map((k) => tb(k == 'pan' ? PAN : E.find((t) => t[0] == k))).join('') + (x ? `<button class="more a" data-more="1" aria-label="${x[2]} aktif. Buka alat lainnya"><span>${x[1]}</span>${x[2]}<i>⋯</i></button>` : more); }
+  const own = ETOOLS[TOOL] && !(TOOL == 'secure' && SECV == 'grid') ? [PAN, ...ETOOLS[TOOL]] : [];
+  return mb('edit', '✏️', 'Edit') + own.map(tb).join('') + mb('panel', '⚙️', own.length ? 'Opsi' : TNAME[TOOL] || 'Opsi', open) + more;
+}
+function mbarUI() {
+  const b = $('#mbar'), on = isM() && !!(PAGES.length || TOOL == 'batch'); document.body.classList.toggle('focus', on); $('#backBtn').hidden = !on; b.hidden = !on;
+  if (!on) { b.innerHTML = ''; return; }
+  b.innerHTML = '<div class="opts" id="opts"></div><div class="etools"></div>'; etSync();
+}
+// perbarui tombol alat tanpa menyentuh pengaturan yang sedang diketik
+function etSync() { const r = $('#mbar .etools'); if (!r) return; const h = toolsHTML(); if (r._h != h) { r._h = h; r.innerHTML = h; } }
+new ResizeObserver(() => { const h = ($('#mbar').offsetHeight || $('#rail').offsetHeight) + 'px'; document.documentElement.style.setProperty('--mbH', h); }).observe($('#mbar'));
+new MutationObserver(etSync).observe($('#side'), { attributes: true, attributeFilter: ['class'] });
+$('#mbar').addEventListener('click', (e) => { const x = e.target.closest('[data-mb]'); if (!x) return; const k = x.dataset.mb; if (k == 'panel') return sheet(!$('#side').classList.contains('open')); if (k == 'edit') return setTool('edit'); if (k == 'noread') { READ = false; return render(); } if (k == 'bxlsx' && !BATCH.rows.length) return toast('Belum ada data. Pilih file faktur dulu.'); ACT[k](x); });
+function navUI() {
+  const n = $('#mnav'), pg = isM() && PAGES.length && (READ || !(['page', 'conv', 'batch'].includes(TOOL) || (TOOL == 'compare' && CMP) || (TOOL == 'secure' && SECV == 'grid'))); n.hidden = !pg; if (!pg) return;
+  n.innerHTML = `<div>${PAGES.length > 1 ? `<button data-nav="-1" ${CUR ? '' : 'disabled'} aria-label="Halaman sebelumnya">‹</button>` : ''}<span${PAGES.length > 1 ? '' : ' style="padding:0 8px"'}>${CUR + 1}/${PAGES.length}</span>${PAGES.length > 1 ? `<button data-nav="1" ${CUR < PAGES.length - 1 ? '' : 'disabled'} aria-label="Halaman berikutnya">›</button>` : ''}${READ ? '' : '<i></i><button data-z="-1" aria-label="Perkecil">−</button><button data-z="1" aria-label="Perbesar">+</button>'}</div>`;
+}
+// saat mengetik, pil halaman menyingkir
+document.addEventListener('focusin', (e) => document.body.classList.toggle('typing', !!e.target.closest('#mbar textarea,#mbar input[type=text],.ipe'))); document.addEventListener('focusout', () => document.body.classList.remove('typing'));
+function fullScreen() {
+  const D = document, el = D.documentElement; if (D.fullscreenElement) return D.exitFullscreen(); if (!el.requestFullscreen) return toast('Browser ini tidak mendukung layar penuh');
+  Promise.resolve(el.requestFullscreen()).catch(() => toast('Layar penuh ditolak browser'));
+}
+const closeMore = () => { $$('.moreb,.morem').forEach((x) => x.remove()); document.body.classList.remove('morebox'); };
 function openMore() {
-  const all = [PAN, ...(ETOOLS[TOOL] || [])], rest = all.filter((t) => !(MPRIM[TOOL] || []).includes(t[0])), b = document.createElement('div'), m = document.createElement('div'); b.className = 'moreb'; m.className = 'morem';
-  m.innerHTML = `<h4>Alat lainnya</h4><div class="mg">${rest.map((t) => `<button data-mt="${t[0]}" class="${ETOOL == t[0] ? 'a' : ''}"><span>${t[1]}</span>${t[2]}</button>`).join('')}<button data-mt="_cmt"><span>💬</span>Komentar</button><button data-mt="_prn"><span>🖨️</span>Cetak</button><button data-mt="_info"><span>ℹ️</span>Petunjuk</button><button data-mt="_read"><span>📖</span>Mode baca</button><button data-mt="_zfit"><span>⤢</span>Pas layar</button></div>`;
-  const close = () => { b.remove(); m.remove(); document.body.classList.remove('morebox'); };
-  b.onclick = close; m.onclick = (e) => { const x = e.target.closest('[data-mt]'); if (!x) return; close(); const k = x.dataset.mt; if (k == '_info') return sheet(true); if (k == '_cmt') return openCmts(); if (k == '_prn') return ACT.print(); if (k == '_read') { READ = true; ASEL = null; return render(); } if (k == '_zfit') { ZOOM = 1; return editUI(); } pickET(k); editUI(); };
+  closeMore(); sheet(false); const b = document.createElement('div'), m = document.createElement('div'); b.className = 'moreb'; m.className = 'morem'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Alat lainnya');
+  const on = (k) => (k[0] == '_' ? k == '_t:' + TOOL : TOOL == 'edit' && ETOOL == k);
+  m.innerHTML = `<div class="mhd"><b>Alat lainnya</b><button data-mt="_x" aria-label="Tutup">✕</button></div><div class="mbd">${MORE.map((g) => `<h4>${g[0]}</h4><div class="mg">${g[1].map((t) => `<button data-mt="${t[0]}" class="${on(t[0]) ? 'a' : ''}"><span>${t[1]}</span>${t[0] == '_full' && document.fullscreenElement ? 'Layar biasa' : t[2]}</button>`).join('')}</div>`).join('')}</div>`;
+  b.onclick = closeMore; m.onclick = (e) => { const x = e.target.closest('[data-mt]'); if (!x) return; closeMore(); moreAct(x.dataset.mt); };
   document.body.append(b, m); document.body.classList.add('morebox');
 }
+function moreAct(k) {
+  if (k == '_x') return; if (k == '_cmt') return openCmts(); if (k == '_full') return fullScreen(); if (k == '_add') return ACT.add(); if (k == '_help') return openHelp();
+  if (k.startsWith('_t:')) return setTool(k.slice(3));
+  if (k == '_read') { TOOL = 'edit'; READ = true; ASEL = null; return render(); }
+  if (k == '_zfit') { ZOOM = 1; return $('#pg') ? editUI() : null; }
+  const sw = TOOL != 'edit' || READ; TOOL = 'edit'; READ = false; pickET(k); if (sw) render();
+}
+$('#backBtn').onclick = goHome;
 document.addEventListener('click', (e) => { if (e.target.closest('[data-more]')) openMore(); });
-const MODEH = { pan: '✋ Mode geser — 1 jari menggeser dokumen, 2 jari zoom', sel: '👆 Mode pilih — ketuk & geser objek · 2 jari untuk geser/zoom', text: '🔤 Ketuk halaman untuk menaruh teks · 2 jari geser/zoom', ink: '🖊️ Gores dengan 1 jari · 2 jari geser/zoom', hl: '🖍️ Sapukan 1 jari · 2 jari geser/zoom', box: '⬜ Seret kotak · 2 jari geser/zoom', edtxt: '📝 Ketuk tulisan yang mau diubah · 2 jari geser/zoom', red: '⬛ Seret kotak sensor · 2 jari geser/zoom', sign: '✍️ Ketuk halaman untuk menempel · 2 jari geser/zoom', img: '🖼️ Ketuk halaman untuk menempel · 2 jari geser/zoom', mlen: '📏 Ketuk 2 titik · 2 jari geser/zoom', marea: '⬠ Ketuk titik sudut · 2 jari geser/zoom' };
-let MHT = null;
-function modeHint() { const h = $('#modeHint'); if (!h || !isM()) return; const t = MODEH[ETOOL] || ''; h.innerHTML = t ? `<span>${t}</span>` : ''; h.style.opacity = 1; clearTimeout(MHT); MHT = setTimeout(() => { if ($('#modeHint')) $('#modeHint').style.opacity = 0; }, 2600); }
+const MODEH = { pan: '✋ 1 jari menggeser dokumen, 2 jari zoom', sel: '👆 Ketuk & geser objek · 2 jari geser/zoom', text: '🔤 Ketuk halaman untuk menaruh teks · 2 jari geser/zoom', ink: '🖊️ Gores dengan 1 jari · 2 jari geser/zoom', hl: '🖍️ Sapukan 1 jari · 2 jari geser/zoom', box: '⬜ Seret kotak · 2 jari geser/zoom', edtxt: '📝 Ketuk tulisan yang mau diubah · 2 jari geser/zoom', red: '⬛ Seret kotak sensor · 2 jari geser/zoom', sign: '✍️ Ketuk halaman untuk menempel · 2 jari geser/zoom', img: '🖼️ Ketuk halaman untuk menempel · 2 jari geser/zoom', mlen: '📏 Ketuk 2 titik · 2 jari geser/zoom', marea: '⬠ Ketuk titik sudut · 2 jari geser/zoom' };
+let MHT = null, HINTED = '';
+function hideHint() { clearTimeout(MHT); $('#mhint').hidden = true; }
+// petunjuk singkat tiap ganti alat; hilang sendiri setelah 3,5 detik atau lewat ×
+function modeHint() { const h = $('#mhint'); hideHint(); if (!isM()) return; HINTED = ETOOL; const t = MODEH[ETOOL]; if (!t) return; h.innerHTML = `<span>${t}</span><button aria-label="Tutup petunjuk">×</button>`; h.hidden = false; MHT = setTimeout(hideHint, 3500); }
+$('#mhint').addEventListener('click', (e) => { if (e.target.closest('button')) hideHint(); });
 function pickET(t) {
   if (t == 'edtxt' && isProF('edtxt') && !PROHINT) { PROHINT = true; toast(`💎 Edit teks adalah fitur Pro — bisa dicoba, bayar saat mengunduh (Rp${fmtRp(PRO.dl)}/unduhan atau Rp${fmtRp(PRO.month)}/${PRO.days} hari)`, 6500); }
   ETOOL = t; ASEL = null; if (t != 'marea' && t != 'mlen') MPTS = [];
@@ -852,6 +970,7 @@ const SWC = ['#141a2e', '#d92635', '#13804f', '#2457d6', '#7a3cff', '#ffffff'], 
 const swatches = (list, cur, key) => list.map((c) => `<button class="sw${cur.toLowerCase() == c ? ' a' : ''}" style="background:${c}" data-o="${key}" data-v="${c}" aria-label="Warna ${c}"></button>`).join('') + `<label class="swc" title="Warna lain"><input type="color" data-o="${key}" value="${cur}"></label>`;
 const grp = (lab, h) => `<span class="grp">${lab ? `<span>${lab}</span>` : ''}${h}</span>`;
 function optsUI() {
+  if (isM()) etSync();
   { const sel = PAGES[CUR] && ASEL != null && PAGES[CUR].ann[ASEL]; $$('#side details.gd').forEach((d) => { if (sel) d.open = false; }); }
   const o = isM() ? $('#opts') : $('#optsSide'); if ($('#opts') && !isM()) $('#opts').innerHTML = ''; if (!o) return; const p = PAGES[CUR], a = p && ASEL != null ? p.ann[ASEL] : null; let kind = a ? (a.t == 'hlp' ? 'hl' : a.t == 'img' ? (a.sign ? 'signsel' : 'imgsel') : a.t) : ETOOL, h = '';
   if (TOOL == 'stamp' || TOOL == 'form' || TOOL == 'ai' || TOOL == 'compare') kind = a ? kind : '';
@@ -997,13 +1116,13 @@ function sideUI() {
   else if (TOOL == 'edit') h = head('Edit isi halaman', 'Pilih alat di bilah atas halaman, lalu ketuk/seret di halaman.') + `<details class="gd" ${ASEL != null ? '' : 'open'}><summary>ℹ️ Panduan alat edit</summary><div class="list"><div class="li">🔤 <span><b>Teks</b> — ketuk halaman, ketik; atur ukuran, warna, tebal/miring di bilah atas.</span></div><div class="li">✍️ <span><b>Tanda tangan</b> — ketik, gambar atau unggah; bisa disimpan untuk berikutnya.</span></div><div class="li">🖊️🖍️ <span><b>Coretan & stabilo</b> — pilih warna & ketebalan kuas.</span></div><div class="li">⬜ <span><b>Tutup putih</b> — menutup tulisan lama (putih atau warna kertas), lalu tambahkan teks baru di atasnya.</span></div></div><p class="note warn">Tutup putih hanya menutup tampilan — teks aslinya masih ada di dalam file. Untuk NIK, nomor rekening & data rahasia pakai <a href="#" data-x="tosec">🛡️ Sensor permanen</a>.</p><p class="note">↶ Urungkan · ↷ Ulangi ada di bagian atas. Di komputer: Ctrl+Z / Ctrl+Y, Delete untuk hapus objek terpilih.</p></details>`;
   else if (TOOL == 'sign') h = head('Tanda tangan', 'Ketik, gambar, atau unggah tanda tangan, lalu ketuk halaman untuk menempelkannya.') + `${isM() ? '<div class="row"><button class="tb p" data-x="sig">✍️ Buat / pilih tanda tangan</button></div>' : ''}${LS.g('jp_sigs', []).length ? `<h4>Tersimpan di perangkat ini</h4><div class="saved">${LS.g('jp_sigs', []).map((s, i) => `<div data-usesig="${i}"><img src="${s.src}" alt=""></div>`).join('')}</div>` : ''}<details class="gd" ${ASEL != null ? '' : 'open'}><summary>ℹ️ Catatan tanda tangan</summary><p class="note">Tanda tangan tersimpan hanya di browser perangkat ini — tidak dikirim ke server.</p><p class="note warn">Ini tanda tangan elektronik biasa (gambar). Tanda tangan digital tersertifikasi memerlukan sertifikat dari Penyelenggara Sertifikasi Elektronik resmi.</p></details>`;
   else if (TOOL == 'form') h = head('Isi formulir', 'Kolom isian di PDF dikenali otomatis. Isi lalu simpan.') + `<div id="formBox"><p class="note">Membaca kolom formulir…</p></div><label class="ck"><input type="checkbox" id="flat" ${OPT.flat ? 'checked' : ''}> Kunci isian (flatten) agar tidak bisa diubah</label>`;
-  else if (TOOL == 'measure') h = head('Ukur jarak & luas', 'Untuk gambar teknik/denah. Atur skala di bilah atas atau kalibrasi.') + `<div class="row"><button class="tb" data-x="calib">📐 Kalibrasi dari ukuran diketahui</button></div><div class="list">${p.ann.filter((a) => a.t == 'meas').map((a) => `<div class="li">${a.kind == 'len' ? '📏' : '⬠'} <b>${esc(a.label)}</b></div>`).join('') || '<p class="note">Belum ada hasil ukur di halaman ini.</p>'}</div><p class="note">Jarak: ketuk 2 titik. Luas: ketuk titik-titik sudut lalu Selesai. Hasil ukur ikut tercetak di PDF.</p>`;
+  else if (TOOL == 'measure') h = head('Ukur jarak & luas', 'Untuk gambar teknik/denah. Atur skala di bilah alat atau kalibrasi.') + `<div class="row"><button class="tb" data-x="calib">📐 Kalibrasi dari ukuran diketahui</button></div><div class="list">${p.ann.filter((a) => a.t == 'meas').map((a) => `<div class="li">${a.kind == 'len' ? '📏' : '⬠'} <b>${esc(a.label)}</b></div>`).join('') || '<p class="note">Belum ada hasil ukur di halaman ini.</p>'}</div><p class="note">Jarak: ketuk 2 titik. Luas: ketuk titik-titik sudut lalu Selesai. Hasil ukur ikut tercetak di PDF.</p>`;
   else if (TOOL == 'stamp') h = head('Nomor, cap & watermark', 'Pratinjau langsung terlihat di halaman. Kosongkan "Halaman" untuk semua halaman.') + `<label class="ck"><input type="checkbox" id="wmOn" ${OPT.wm.on ? 'checked' : ''}> Cap / watermark</label><div class="wmp">${['LUNAS', 'DRAFT', 'SALINAN', 'DISETUJUI', 'DITOLAK', 'RAHASIA', 'ASLI', 'CONTOH', 'BATAL'].map((w) => `<button data-wm="${w}" style="${OPT.wm.on && OPT.wm.text == w ? 'background:var(--ink);color:#fff' : ''}">${w}</button>`).join('')}</div><label>Teks<input type="text" id="wmT" value="${esc(OPT.wm.text)}"></label><div class="wmp" aria-label="Warna cap">${[['#d92635', 'Merah'], ['#13804f', 'Hijau'], ['#1f4fd8', 'Biru'], ['#141a2e', 'Hitam'], ['#b7791f', 'Emas']].map(([c, n]) => `<button class="sw${OPT.wm.color == c ? ' a' : ''}" data-wmc="${c}" style="background:${c}" aria-label="${n}" title="${n}"></button>`).join('')}</div><label class="ck"><input type="checkbox" id="wmDate" ${OPT.wm.date ? 'checked' : ''}> Tambah tanggal otomatis (${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' })})</label><div class="g2"><label>Transparansi %<input type="number" id="wmOp" min="5" max="80" value="${Math.round(OPT.wm.op * 100)}"></label><label>Warna<input type="color" id="wmC" value="${OPT.wm.color}"></label></div><div class="g2"><label>Kemiringan<select id="wmR">${[0, 30, 45, 60, 90].map((x) => `<option ${OPT.wm.rot == x ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Halaman<input type="text" id="wmP" value="${esc(OPT.wm.pages)}" placeholder="semua, mis. 1-3,5"></label></div>
     <label class="ck" style="margin-top:14px"><input type="checkbox" id="numOn" ${OPT.num.on ? 'checked' : ''}> Nomor halaman</label><div class="wmp">${['{n}', '{n}/{t}', 'Halaman {n} dari {t}', '- {n} -'].map((f) => `<button data-nf="${esc(f)}" style="${OPT.num.fmt == f ? 'background:var(--ink);color:#fff' : ''}">${esc(f.replace('{n}', '1').replace('{t}', String(PAGES.length)))}</button>`).join('')}</div><div class="g2"><label>Format<input type="text" id="numFmt" value="${esc(OPT.num.fmt)}"></label><label>Posisi<select id="numPos">${posOpts(OPT.num.pos)}</select></label></div><div class="g2"><label>Mulai dari<input type="number" id="numStart" value="${OPT.num.start}"></label><label>Halaman<input type="text" id="numP" value="${esc(OPT.num.pages)}" placeholder="semua, mis. 2-"></label></div><label>Ukuran huruf<input type="number" id="numSize" min="6" max="24" value="${OPT.num.size}"></label>
     <label class="ck" style="margin-top:14px"><input type="checkbox" id="hfOn" ${OPT.hf.on ? 'checked' : ''}> Header & footer</label><label>Header<input type="text" id="hfH" value="${esc(OPT.hf.h)}" placeholder="mis. PT Contoh — Rahasia"></label><label>Footer<input type="text" id="hfF" value="${esc(OPT.hf.f)}" placeholder="mis. Dicetak {tanggal}"></label><label>Halaman<input type="text" id="hfP" value="${esc(OPT.hf.pages)}" placeholder="semua"></label>
     <label class="ck" style="margin-top:14px"><input type="checkbox" id="batOn" ${OPT.bates.on ? 'checked' : ''}> Nomor Bates (hukum/audit)</label><div class="g2"><label>Awalan<input type="text" id="batPre" value="${esc(OPT.bates.pre)}"></label><label>Mulai<input type="number" id="batStart" value="${OPT.bates.start}"></label></div><div class="g2"><label>Digit<input type="number" id="batDig" min="1" max="10" value="${OPT.bates.digits}"></label><label>Posisi<select id="batPos">${posOpts(OPT.bates.pos)}</select></label></div>
     <p class="note">Kode: {n} nomor, {t} total halaman, {tanggal} tanggal hari ini, {file} nama file.</p>`;
-  else if (TOOL == 'conv') h = head('Konversi', 'Pilih halaman di kiri (kosong = semua halaman).') + `<h4>🖼️ PDF → gambar</h4><div class="g2"><label>Format<select id="cvF"><option value="jpg">JPG</option><option value="png">PNG</option></select></label><label>Ketajaman<select id="cvD"><option value="96">Ringan (96 dpi)</option><option value="150" selected>Standar (150 dpi)</option><option value="300">Tajam (300 dpi)</option></select></label></div><label>Halaman (kosong = ${SEL.size ? 'yang dipilih' : 'semua'})<input type="text" id="cvR" value="${esc(CVR)}" placeholder="mis. 1-3, 5, 8-" inputmode="numeric"></label><div class="row"><button class="tb p" data-x="toimg">⬇️ Unduh gambar${PAGES.length > 1 ? ' (lebih dari 1 → ZIP)' : ''}</button></div>
+  else if (TOOL == 'conv') h = head('Konversi', isM() ? 'Pilih format tujuan. Tanpa memilih halaman, semua halaman ikut.' : 'Pilih halaman di kiri (kosong = semua halaman).') + (isM() ? mConv() : '') + `<h4>🖼️ PDF → gambar</h4><div class="g2"><label>Format<select id="cvF"><option value="jpg">JPG</option><option value="png">PNG</option></select></label><label>Ketajaman<select id="cvD"><option value="96">Ringan (96 dpi)</option><option value="150" selected>Standar (150 dpi)</option><option value="300">Tajam (300 dpi)</option></select></label></div><label>Halaman (kosong = ${SEL.size ? 'yang dipilih' : 'semua'})<input type="text" id="cvR" value="${esc(CVR)}" placeholder="mis. 1-3, 5, 8-" inputmode="numeric"></label><div class="row"><button class="tb p" data-x="toimg">⬇️ Unduh gambar${PAGES.length > 1 ? ' (lebih dari 1 → ZIP)' : ''}</button></div>
     <h4>📷 Foto → PDF</h4><label>Ukuran halaman foto<select id="imgPg"><option value="fit" ${OPT.imgPg == 'fit' ? 'selected' : ''}>Sesuai foto</option><option value="a4" ${OPT.imgPg == 'a4' ? 'selected' : ''}>A4 (dengan margin)</option></select></label><div class="row"><button class="tb" data-x="add">＋ Tambah foto jadi halaman</button></div><p class="note">Foto nota/bukti/dokumen langsung jadi halaman PDF. Bisa digabung dengan PDF lain lalu Simpan.</p>
     <h4>📊 Tabel → Excel / CSV</h4><div class="row"><button class="tb" data-x="toxlsx">⬇️ Excel (.xlsx)</button><button class="tb" data-x="tocsv">⬇️ CSV</button></div><p class="note">Membaca tabel dari teks PDF (baris & kolom otomatis). Untuk PDF hasil scan atau tabel rumit gunakan <a href="/promo/jkonv.html?alat=pdf2xlsx" target="_blank" rel="noopener">JKonv</a> (dengan OCR & cek kualitas).</p>`;
   else if (TOOL == 'secure') h = head('Keamanan & privasi', 'Sensor di JPDF benar-benar menghapus isi di bawah kotak hitam — tidak bisa disalin atau dibuka lagi.') + `<div class="row"><button class="tb ${SECV == 'edit' ? 'p' : ''}" data-x="secedit">Mode sensor</button><button class="tb ${SECV == 'grid' ? 'p' : ''}" data-x="secgrid">Lihat semua halaman</button></div>
@@ -1030,6 +1149,8 @@ function sideUI() {
   if ($('#optsSide')) optsUI(); permUI();
 }
 let SIDETAB = 'tool';
+// di HP menu Ekspor tidak ada, jadi tombol Word/Excel/PowerPoint/OCR ditaruh di panel Konversi
+const mConv = () => { const pb = isProF('conv') ? ' <em class="bdg pro">PRO</em>' : ''; return `<div class="xl" style="margin-bottom:14px">${[['todocx', '#2b579a', 'W', 'Word (.docx)'], ['toxlsx', '#1d6f42', 'X', 'Excel (.xlsx)'], ['topptx', '#c43e1c', 'P', 'PowerPoint (.pptx)'], ['ocr', '#5d6578', '⌗', 'OCR scan → Word']].map((x) => `<button data-x="${x[0]}"><i style="background:${x[1]}">${x[2]}</i>${x[3]}${pb}</button>`).join('')}</div>`; };
 function expPanel() {
   const n = SEL.size && (TOOL == 'page' || TOOL == 'conv') ? SEL.size : PAGES.length;
   const pb = isProF('conv') ? ' <em class="bdg pro">PRO</em>' : '';
@@ -1133,8 +1254,9 @@ $('#pages').addEventListener('click', (e) => {
 let DIRTY = false, SAVED = false;
 function dirty() { DIRTY = true; docUI(); permUI(); stUI(); const d = $('#tbar .dtab.a'); if (d && !d.querySelector('i')) d.querySelector('b').insertAdjacentHTML('afterend', '<i title="Belum diunduh">●</i>'); if (typeof draftSoon == 'function') draftSoon(); }
 function docUI() { setTimeout(() => typeof stUI == 'function' && stUI(), 0);
-  const d = $('#docN'); if (!PAGES.length) { d.hidden = true; return; } d.hidden = false;
+  const d = $('#docN'); if (!PAGES.length) { d.hidden = !(isM() && TOOL == 'batch'); $('#docName').textContent = TNAME.batch; $('#docSt').textContent = 'Banyak faktur jadi 1 tabel'; return; } d.hidden = false;
   $('#docName').textContent = (SRC[0] ? SRC[0].name : 'Dokumen') + (SRC.length > 1 ? ` + ${SRC.length - 1} file` : '');
+  if (isM()) { if (TOOL == 'batch') $('#docName').textContent = TNAME.batch; $('#docSt').innerHTML = DIRTY ? '<i style="color:#b7791f">●</i> Belum disimpan' : SAVED ? '<i style="color:#13804f">✓</i> Sudah diunduh' : PAGES.length + ' halaman'; return; }
   $('#docSt').innerHTML = DIRTY ? '<i style="color:#b7791f">●</i> Ada perubahan — belum diunduh' : SAVED ? '<i style="color:#13804f">✓</i> Sudah diunduh' : '<i style="color:#13804f">✓</i> Siap diedit';
 }
 // menu Ekspor di bilah atas
@@ -1172,17 +1294,19 @@ async function readUI() {
   else { const lines = buildLines(T.items), hs = lines.map((l) => l.h).sort((a, b) => a - b), med = hs[hs.length >> 1]; let seg = [];
     const flush = () => { if (!seg.length) return; buildParas(seg, true).forEach((P) => { const L0 = P.lines[0], f = (L0.cells[0].items[0] || {}).f || {}; if (L0.cells.length > 1) body += `<p class="tb2">${L0.cells.map((c) => `<span>${esc(c.s)}</span>`).join('')}</p>`; else if (P.h > med * 1.25) body += `<h3>${esc(P.s)}</h3>`; else body += `<p${f.b ? ' style="font-weight:700"' : ''}>${esc(P.s)}</p>`; }); seg = []; };
     tableBlocks(lines).forEach((b) => { if (b.t == 'table') { flush(); body += `<div class="rtw"><table>${gridOf(b.rows).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`; } else seg.push(b.line); }); flush(); }
-  W.innerHTML = `<div class="etb"><div class="opts" style="padding-top:8px"><span class="chipi">${isM() ? '📖 Mode baca · tampilan saja' : '📖 Mode baca — teks disusun ulang agar enak dibaca di layar kecil (tampilan saja, file tidak berubah)'}</span><span class="grp"><button class="tg" data-rz="-1">A−</button><b>${RSZ}px</b><button class="tg" data-rz="1">A+</button></span><button class="tg" data-read="0">✕ Kembali ke halaman</button></div></div><article class="read" style="font-size:${RSZ}px">${body}</article>
-  <div class="pnav${isM() ? '' : ' dn'}"><div><button data-nav="-1" ${CUR ? '' : 'disabled'}>‹</button><span>${CUR + 1} / ${PAGES.length}</span><button data-nav="1" ${CUR < PAGES.length - 1 ? '' : 'disabled'}>›</button></div></div>`;
+  W.innerHTML = `${isM() ? '' : `<div class="etb"><div class="opts" style="padding-top:8px"><span class="chipi">${'📖 Mode baca — teks disusun ulang agar enak dibaca di layar kecil (tampilan saja, file tidak berubah)'}</span><span class="grp"><button class="tg" data-rz="-1">A−</button><b>${RSZ}px</b><button class="tg" data-rz="1">A+</button></span><button class="tg" data-read="0">✕ Kembali ke halaman</button></div></div>`}<article class="read" style="font-size:${RSZ}px">${body}</article>`;
 }
-$('#work').addEventListener('click', (e) => { const r = e.target.closest('[data-rz]'); if (r) { RSZ = Math.max(13, Math.min(28, RSZ + +r.dataset.rz)); LS.s('jp_rsz', RSZ); return readUI(); } });
+['#work', '#mbar'].forEach((q) => $(q).addEventListener('click', (e) => { const r = e.target.closest('[data-rz]'); if (r) { RSZ = Math.max(13, Math.min(28, RSZ + +r.dataset.rz)); LS.s('jp_rsz', RSZ); return readUI(); } }));
 document.addEventListener('click', (e) => { const r = e.target.closest('[data-read]'); if (r) { READ = r.dataset.read == '1'; ASEL = null; render(); } });
 // ---------- panduan & batasan (apa yang sebenarnya dilakukan setiap fitur) ----------
 function openHelp() {
   const m = document.createElement('div'); m.className = 'mdl'; m.id = 'helpM'; m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('.x')) m.remove(); });
+  m.innerHTML = `<div class="box" role="dialog" aria-label="Panduan & batasan JPDF"><div class="hd"><h3>Panduan & batasan JPDF</h3><button class="x" aria-label="Tutup">✕</button></div>${helpHTML()}</div>`;
+  document.body.appendChild(m); fixMdl(m);
+}
+function helpHTML() {
   const row = (ic, t, d, tag) => `<div class="li"><span style="font-size:18px">${ic}</span><span><b>${t}</b>${tag ? ` <em class="bdg ${tag == 'visual' ? 'v' : tag == 'permanen' ? 'p' : 'w'}">${tag}</em>` : ''}<br><small>${d}</small></span></div>`;
-  m.innerHTML = `<div class="box" role="dialog" aria-label="Panduan & batasan JPDF"><div class="hd"><h3>Panduan & batasan JPDF</h3><button class="x" aria-label="Tutup">✕</button></div>
-  <p class="note">Kami jelaskan apa adanya: mana yang hanya mengubah <b>tampilan</b>, mana yang benar-benar mengubah <b>isi file</b>.</p>
+  return `  <p class="note">Kami jelaskan apa adanya: mana yang hanya mengubah <b>tampilan</b>, mana yang benar-benar mengubah <b>isi file</b>.</p>
   <h4>Visual vs permanen</h4><div class="list">
   ${row('⬜', 'Tutup putih', 'Menutup tampilan dengan kotak. Teks/gambar di bawahnya masih ada di dalam file dan bisa disalin.', 'visual')}
   ${row('📝', 'Edit teks', 'Menutup baris/paragraf lama lalu menulis ulang dengan ukuran, warna & jenis huruf yang mirip. Paragraf dipenggal ulang di dalam lebar aslinya. Teks lama tetap ada di file, kecuali Anda aktifkan "Hapus teks lama permanen".', 'visual')}
@@ -1196,8 +1320,7 @@ function openHelp() {
   ${row('✨', 'AI', 'Teks dokumen dikirim ke Google Gemini saat tombol AI ditekan. Jawaban bisa keliru — cek rujukan halamannya.', '')}</div>
   <h4>Sama di semua perangkat</h4><div class="list">
   ${row('📱', 'HP, tablet, laptop & PC', 'Satu aplikasi web, fitur sama di semua perangkat & browser modern (Chrome, Edge, Safari, Firefox). File besar (>60 MB) di HP bisa lebih lambat karena memori terbatas.', '')}
-  ${row('🎁', 'Kuota', proOn() ? `Fitur dasar gratis. Fitur Pro bisa dicoba, bayar saat unduh: Rp${fmtRp(PRO.dl)}/unduhan atau Rp${fmtRp(PRO.month)}/${PRO.days} hari. AI dibatasi ${PRO.ai || 80}×/jam per pengguna.` : 'Semua fitur gratis tanpa paket & tanpa batas jumlah file. Hanya AI yang dibatasi 80×/jam per pengguna agar adil.', '')}</div></div>`;
-  document.body.appendChild(m); fixMdl(m);
+  ${row('🎁', 'Kuota', proOn() ? `Fitur dasar gratis. Fitur Pro bisa dicoba, bayar saat unduh: Rp${fmtRp(PRO.dl)}/unduhan atau Rp${fmtRp(PRO.month)}/${PRO.days} hari. AI dibatasi ${PRO.ai || 80}×/jam per pengguna.` : 'Semua fitur gratis tanpa paket & tanpa batas jumlah file. Hanya AI yang dibatasi 80×/jam per pengguna agar adil.', '')}</div>`;
 }
 // ---------- JPDF Pro: bayar per unduhan atau paket bulanan (diatur Head Admin; saat ini bisa gratis semua) ----------
 let PRO = { on: false, dl: 2000, month: 25000, days: 30, mode: 'both', feats: [], ai: 80 }, PROF = {}, PROME = LS.g('jp_pro', null), SUB = LS.g('jp_sub', null);
@@ -1321,6 +1444,8 @@ function openRelease(code, hasEmail) {
 // ---------- halaman awal: grid alat, banner Pro, header akun ----------
 let STARTT = null, GCID = '', ACCT = LS.g('jp_acct', null);
 const TGRID = [['📂', 'Buka & edit PDF', 'Teks, gambar, coretan, tutup putih', 'edit:sel'], ['➕', 'Gabung PDF', 'Satukan beberapa PDF, atur urutan', 'page', ''], ['📝', 'Edit teks PDF', 'Ubah tulisan asli, huruf mirip aslinya', 'edit:edtxt', 'edtxt'], ['✍️', 'Tanda tangan', 'Ketik, gambar atau unggah', 'sign'], ['📋', 'Isi formulir', 'Kolom PDF isian, lalu kunci', 'form'], ['📷', 'Scan / foto ke PDF', 'Foto nota & dokumen jadi PDF', 'img'], ['⌗', 'OCR & ke Word/Excel', 'PDF → Word, Excel, PowerPoint, gambar', 'conv', 'conv'], ['🔢', 'Nomor & cap', 'Nomor halaman, LUNAS, DRAFT, watermark', 'stamp'], ['🛡️', 'Sensor data pribadi', 'NIK, NPWP, HP, rekening — permanen', 'secure', 'pii'], ['🔒', 'Kunci / buka sandi', 'Kata sandi AES & izin cetak/salin', 'secure'], ['🗒️', 'Komentar & cap', 'Catatan tempel, sorot, DISETUJUI', 'edit:note'], ['⚖️', 'Bandingkan versi', 'Perbedaan kata & angka, berdampingan', 'compare', 'compare'], ['✨', 'Asisten AI', 'Tanya isi dokumen, ringkas, terjemah', 'ai', 'ai'], ['🖨️', 'Printer PDF', 'Ukuran kertas, orientasi, kualitas', 'print']];
+// daftar untuk HP: ditambah alat yang di komputer ada di menu samping; kolom ke-6 = hanya tampil di tab Konversi
+const TGM = [...TGRID, ['🧾', 'Faktur → Excel', 'Banyak faktur jadi satu tabel', 'batch', 'batch'], ['📏', 'Ukur jarak & luas', 'Untuk denah & gambar teknik', 'measure'], ['📘', 'PDF ke Word', 'Paragraf & tabel bisa diedit', 'conv', 'conv', 1], ['📊', 'PDF ke Excel', 'Tabel jadi baris & kolom', 'conv', 'conv', 1], ['🖼️', 'PDF ke gambar', 'JPG atau PNG per halaman', 'conv', 'conv', 1], ['🔎', 'OCR scan', 'Baca teks dari hasil scan', 'conv', 'conv', 1]];
 function proBanner() { const f = PRO.feats.map((k) => PROF[k] || k).slice(0, 6); return `<button class="proban" id="proBan" type="button"><span class="pbk">👑</span><span><b>${proActive() ? 'JPDF Pro aktif di perangkat ini' : 'JPDF Pro — coba gratis, bayar saat mengunduh'}</b><small>${esc(f.join(' · '))}</small><small>Rp${fmtRp(PRO.dl)}/unduhan · Rp${fmtRp(PRO.month)}/${PRO.days} hari · tanpa kartu kredit</small></span><span class="pbgo">${proActive() ? 'Detail' : 'Lihat paket'} ›</span></button>`; }
 function hdrUI() {
   const u = $('#upBtn'), p = $('#profBtn'); if (!u || !p) return; u.hidden = !proOn(); u.classList.toggle('on', proActive()); u.querySelector('em').textContent = proActive() ? 'Pro aktif' : 'Upgrade ke Pro';
@@ -1387,7 +1512,7 @@ const drawerT = () => document.documentElement.getAttribute('data-lay') == 't' &
 function sideOpen(v) { $('#side').classList.toggle('open', !!v); document.documentElement.classList.toggle('sopen', !!v && drawerT()); }
 $('#sideTg').onclick = () => sideOpen(!$('#side').classList.contains('open'));
 $('#work').addEventListener('pointerdown', () => { if (drawerT() && $('#side').classList.contains('open')) sideOpen(false); });
-$('#rail').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !drawerT()) return; setTimeout(() => sideOpen(!['edit', 'sign', 'help', 'pro'].includes(b.dataset.t)), 0); });
+$('#rail').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !b.dataset.t || !drawerT()) return; setTimeout(() => sideOpen(!['edit', 'sign', 'help', 'pro'].includes(b.dataset.t)), 0); });
 // laporkan galat tak terduga ke Head Admin (tanpa isi dokumen)
 window.addEventListener('error', (e) => { try { if (!e.message || /ResizeObserver|Script error/.test(e.message)) return; track('gagal', { err: ('js: ' + e.message).slice(0, 80) }); } catch (x) { } });
 window.addEventListener('unhandledrejection', (e) => { try { const m = String((e.reason && e.reason.message) || e.reason || ''); if (m) track('gagal', { err: ('js: ' + m).slice(0, 80) }); } catch (x) { } });
@@ -1499,7 +1624,7 @@ const ACT = {
   ask: () => proGate('ai') && aiAsk('qa'), sum: () => proGate('ai') && aiAsk('sum'), audit: () => proGate('ai') && aiAsk('audit'), tr: () => proGate('ai') && aiTranslate(),
   cmpclose: () => { CMP = null; CMPV = 'diff'; render(); },
   open: () => { if (DIRTY && !confirm('Buka dokumen lain? Editan sekarang tetap tersimpan sebagai draf di perangkat ini.')) return; ADDING = false; $('#fileIn').click(); },
-  close: () => { if (DIRTY && !confirm('Tutup dokumen ini? Editan yang belum diunduh tetap tersimpan sebagai draf dan bisa dipulihkan.')) return; if (DIRTY) draftPut(); SRC = []; PAGES = []; UNDO = []; REDO = []; CUR = 0; ASEL = null; CMP = null; DIRTY = false; TOOL = 'page'; READ = false; $('#saveBtn').hidden = true; $('#addBtn').hidden = true; render(); },
+  close: async () => { if (DIRTY && !confirm('Tutup dokumen ini? Editan yang belum diunduh tetap tersimpan sebagai draf dan bisa dipulihkan.')) return; if (DIRTY && !(await draftNow())) return toast('⚠️ Draf gagal disimpan. Unduh dulu lewat Simpan.', 5000); closeDoc(); },
   print: () => { READ = false; setTool('print'); if (isM()) sheet(true); else if (drawerT()) sideOpen(true); }, doprint: () => printDoc(),
   redact: () => { READ = false; TOOL = 'secure'; SECV = 'edit'; ETOOL = 'red'; ASEL = null; render(); toast('⬛ Seret kotak di atas teks/data yang mau dihapus permanen', 3500); },
   paint: () => { const a = PAGES[CUR] && ASEL != null && PAGES[CUR].ann[ASEL]; if (PAINT) { PAINT = null; document.body.classList.remove('painting'); toast('Format Painter dibatalkan'); return tbarUI(); } if (!a || a.t != 'text') return toast('Pilih kotak teks sumber dulu, lalu klik Format Painter', 3000); qfAct('paint'); tbarUI(); },
@@ -1867,7 +1992,7 @@ async function batchXlsx() { if (!(await dlGate('batch'))) return; const X = awa
 // ---------- mulai ----------
 (() => { let lw = 0, t = 0; try { new ResizeObserver((es) => { const w = Math.round(es[0].contentRect.width); if (!lw) { lw = w; return; } if (Math.abs(w - lw) < 8) return; lw = w; clearTimeout(t); t = setTimeout(() => { if (PAGES.length && !READ && $('#pg') && !['page', 'conv', 'compare', 'batch'].includes(TOOL) && !(TOOL == 'secure' && SECV == 'grid')) editUI(); }, 180); }).observe($('#work')); } catch (e) { } })();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && PAGES.length && $('#pg')) { const W = $('#work'), pg = $('#pg'); if (ZOOM == 1 && Math.abs(pg.offsetWidth - (Math.min(W.clientWidth - (isM() ? 12 : 32), 1100))) > 24) editUI(); } });
-window.addEventListener('resize', () => { if (PAGES.length && !['page', 'conv', 'compare', 'batch'].includes(TOOL) && !(TOOL == 'secure' && SECV == 'grid')) { clearTimeout(window._rz); window._rz = setTimeout(render, 200); } });
+let RW = innerWidth; window.addEventListener('resize', () => { if (isM() && innerWidth == RW) return; RW = innerWidth; if (PAGES.length && !['page', 'conv', 'compare', 'batch'].includes(TOOL) && !(TOOL == 'secure' && SECV == 'grid')) { clearTimeout(window._rz); window._rz = setTimeout(render, 200); } });
 document.addEventListener('keydown', (e) => { const inF = /TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName); if ((e.ctrlKey || e.metaKey) && !inF && ((e.key == 'z' && e.shiftKey) || e.key == 'y' || e.key == 'Z')) { e.preventDefault(); return redo(); } if ((e.ctrlKey || e.metaKey) && e.key == 'z' && !inF) { e.preventDefault(); undo(); } if (e.key == 'Escape') { closeSig(); if (ASEL != null) { ASEL = null; annUI(); optsUI(); } } if (e.key == 'Delete' && ASEL != null && PAGES[CUR] && document.activeElement.tagName != 'TEXTAREA' && document.activeElement.tagName != 'INPUT') { snap(); PAGES[CUR].ann.splice(ASEL, 1); ASEL = null; annUI(); optsUI(); } });
 const q0 = new URLSearchParams(location.search).get('alat'); if (q0 && RAIL.some((r) => r[0] == q0)) { TOOL = q0; ETOOL = DEFET[q0] || null; }
 
@@ -1881,7 +2006,7 @@ async function draftPut() {
   if (!PAGES.length || !DIRTY) return; const pages = stateStr(); if (pages == DRLAST) return;
   try { if (DRJOB != JOB + ':' + SRC.length) { await idb('src', 'readwrite', (o) => o.put({ job: JOB, list: SRC.map((x) => ({ name: x.name, bytes: x.bytes, pw: x.pw || '' })) }, 'last')); DRJOB = JOB + ':' + SRC.length; }
     await idb('st', 'readwrite', (o) => o.put({ job: JOB, t: Date.now(), pages, cur: CUR, formv: FORMV, opt: Object.assign({}, OPT, { enc: Object.assign({}, OPT.enc, { user: '', owner: '' }) }), n: UNDO.length, name: (SRC[0] || {}).name || 'Dokumen', size: SRC[0] ? SRC[0].bytes.length : 0 }, 'last')); DRLAST = pages;
-    const d = $('#docSt'); if (d && DIRTY) d.innerHTML = '<i style="color:#b7791f">●</i> Belum diunduh · draf tersimpan otomatis di perangkat ini';
+    const d = $('#docSt'); if (d && DIRTY) d.innerHTML = isM() ? '<i style="color:#13804f">●</i> Draf tersimpan' : '<i style="color:#b7791f">●</i> Belum diunduh · draf tersimpan otomatis di perangkat ini';
   } catch (e) { }
 }
 async function draftDel() { DRLAST = ''; DRJOB = ''; try { await idb('st', 'readwrite', (o) => o.delete('last')); await idb('src', 'readwrite', (o) => o.delete('last')); } catch (e) { } }
@@ -1891,17 +2016,17 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && DIR
 window.addEventListener('pagehide', () => { if (DIRTY) draftPut(); });
 const agoTxt = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'baru saja' : m < 60 ? m + ' menit lalu' : m < 1440 ? Math.round(m / 60) + ' jam lalu' : new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 async function draftRestore(D) {
-  prog('Memulihkan draf…'); try { const P = await PJS(); SRC = [];
+  prog('Memulihkan draf…'); try { const P = await PJS(); resetView(); SRC = [];
     for (const x of D.src.list) { const pj = await P.getDocument({ data: x.bytes.slice(), password: x.pw || undefined, cMapUrl: PJB + 'cmaps/', cMapPacked: true, standardFontDataUrl: PJB + 'standard_fonts/', isEvalSupported: false }).promise; SRC.push({ name: x.name, bytes: x.bytes, pj, pw: x.pw || '' }); }
     JOB = D.st.job; USEDPRO = new Set(); JOBOK = null; for (const k in PLDOC) delete PLDOC[k]; for (const k in TXT) delete TXT[k];
     THC.clear(); PAGES = JSON.parse(D.st.pages); PAGES.forEach((p) => (p.th = p.s < 0 ? blankThumb(p.w, p.h) : '')); UID = Math.max(0, ...PAGES.map((p) => p.id)) + 1;
     FORMV = D.st.formv || {}; if (D.st.opt) Object.assign(OPT, D.st.opt); CUR = Math.min(D.st.cur || 0, PAGES.length - 1); UNDO = []; REDO = []; SEL.clear(); ASEL = null; DIRTY = true; SAVED = false; DRLAST = D.st.pages; DRJOB = JOB + ':' + SRC.length;
     prog(); $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; } render(); thumbs(); guardOn(); warmLibs(); toast('✅ Draf dipulihkan — lanjutkan mengedit', 4000); track('pilih', { what: 'draf:pulih' });
-  } catch (e) { prog(); toast('⚠️ Draf tidak bisa dipulihkan: ' + e.message, 6000); draftDel(); }
+  } catch (e) { prog(); closeDoc(); toast('⚠️ Draf tidak bisa dipulihkan: ' + e.message, 6000); draftDel(); }
 }
 // tawarkan draf di layar awal
 async function draftCard() {
-  const D = await draftGet(), w = $('#work'); if (!D || PAGES.length || !w || w.querySelector('#drCard')) return; const h = w.querySelector('.hero'); if (!h) return;
+  const D = await draftGet(), w = $('#work'); if (!D || PAGES.length || !w || w.querySelector('#drCard')) return; const h = $('#drSlot') || w.querySelector('.hero'); if (!h) return;
   const c = document.createElement('div'); c.id = 'drCard'; c.className = 'drcard'; c.innerHTML = `<div><b>📝 Ada draf yang belum diunduh</b><small>${esc(D.st.name)} · ${D.src.list.length > 1 ? D.src.list.length + ' file · ' : ''}disimpan ${agoTxt(D.st.t)}</small></div><div class="row"><button class="tb p" id="drGo">Pulihkan draf</button><button class="tb" id="drNo">Buang</button></div>`;
   h.insertBefore(c, h.children[1] || null); c.querySelector('#drGo').onclick = () => draftRestore(D); c.querySelector('#drNo').onclick = () => { if (confirm('Buang draf "' + D.st.name + '"? Editan di draf ini hilang.')) { draftDel(); c.remove(); } };
 }
@@ -1918,9 +2043,12 @@ function guardOn() { if (GUARD) return; GUARD = true; try { history.pushState({ 
 window.addEventListener('popstate', () => {
   if (!GUARD) return; GUARD = false;
   const mdl = [...document.querySelectorAll('.mdl')].pop(); if (mdl) { const x = mdl.querySelector('.x'); x ? x.click() : mdl.remove(); return guardOn(); } // Back = tutup jendela yang terbuka
+  if ($('.morem')) { closeMore(); return guardOn(); }
   if (!$('#xMenu').hidden) { $('#xMenu').hidden = true; return guardOn(); }
   if (isM() && $('#side').classList.contains('open')) { sheet(false); return guardOn(); }
   if (READ) { READ = false; render(); return guardOn(); }
+  if (isM() && (PAGES.length || TOOL == 'batch')) { goHome(); if (PAGES.length || HTAB != 'home') guardOn(); return; } // Back di editor = kembali ke Beranda
+  if (isM() && HTAB != 'home') return setTab('home');
   if (!PAGES.length) return history.back();
   if (!DIRTY) { return history.back(); }
   clearTimeout(DRT); draftPut(); guardOn();
@@ -1930,6 +2058,9 @@ window.addEventListener('popstate', () => {
   m.querySelector('#lvGo').onclick = async () => { end(); await draftPut(); GUARD = false; LEAVING = true; history.go(-2); setTimeout(() => { if (document.visibilityState == 'visible') location.href = '/promo/'; }, 700); };
 });
 window.addEventListener('beforeunload', (e) => { if (DIRTY && PAGES.length && !LEAVING) { draftPut(); e.preventDefault(); e.returnValue = ''; } });
+if (isM() && TOOL != 'batch') { HTAB = { conv: 'conv', edit: 'edit', sign: 'edit', form: 'edit', help: 'help' }[TOOL] || (TOOL == 'page' ? 'home' : 'tools'); if (TOOL == 'help') TOOL = 'page'; }
+// tata letak berganti (HP ↔ tablet ↔ komputer) → gambar ulang
+{ let L0 = document.documentElement.dataset.lay; new MutationObserver(() => { const l = document.documentElement.dataset.lay; if (l == L0) return; L0 = l; sideOpen(false); if (isM() && TOOL == 'sign') TOOL = 'edit'; render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-lay'] }); }
 newJob(); render(); track('kunjung'); proLoad();
 (window.requestIdleCallback || ((f) => setTimeout(f, 1200)))(() => { PJS().catch(() => { }); });
 if (/[?&]dbg/.test(location.search)) window.JPD = { get PAGES() { return PAGES; }, OPT, save, buildPdf, openFiles, set TOOL(v) { TOOL = v; render(); }, set CUR(v) { CUR = v; }, render, scanPII, applyPII };
