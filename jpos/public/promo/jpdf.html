@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>JPDF — Edit PDF Gratis Online: Tanda Tangan, Gabung, Pisah, PDF ke Excel/Word/JPG · HomeTech</title>
-<meta name="description" content="Edit PDF gratis langsung di browser HP, tablet, laptop & komputer: tanda tangan (ketik/gambar/unggah), tambah teks, gabung & pisah, putar halaman, nomor halaman, cap DRAFT/LUNAS, sensor data, kunci kata sandi, PDF ke Excel/Word/JPG & OCR. File tidak diunggah.">
+<meta name="description" content="Edit PDF gratis langsung di browser HP, tablet, laptop & komputer: tanda tangan (ketik/gambar/unggah), tambah teks, gabung & pisah, putar halaman, nomor halaman, cap DRAFT/LUNAS, kompres PDF, sensor data, kunci kata sandi, PDF ke Excel/Word/JPG & OCR. File tidak diunggah.">
 <meta name="keywords" content="edit pdf, edit pdf online gratis, tanda tangan pdf, gabung pdf, pisah pdf, pdf ke excel, pdf ke word, pdf ke jpg, jpg ke pdf, kunci pdf, watermark pdf, nomor halaman pdf, ocr indonesia">
 <link rel="canonical" href="https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev/promo/jpdf.html">
 <meta name="theme-color" content="#d92635">
@@ -531,13 +531,13 @@ async function openFiles(files, append) {
     for (let i = 0; i < pj.numPages; i++) { if (i % 5 == 0) prog(`Membaca ${f.name} — halaman ${i + 1} dari ${pj.numPages}…`, (i + 1) / pj.numPages); const pg = await pj.getPage(i + 1), vp = pg.getViewport({ scale: 1, rotation: 0 }); PAGES.push({ id: UID++, s: si, i, rot: pg.rotate || 0, orot: pg.rotate || 0, w: vp.width, h: vp.height, ann: [], red: [] }); }
   }
   prog(); if (!PAGES.length) { if (!append) { TOOL = 'page'; $('#saveBtn').hidden = true; $('#addBtn').hidden = true; urUI(); render(); } return; } $('#saveBtn').hidden = false; $('#addBtn').hidden = false; urUI(); if (append) dirty(); else draftSame(); guardOn(); warmLibs(); track('buka', { files: list.length }); if (!append && TOOL == 'page') { TOOL = 'edit'; ETOOL = isM() ? 'pan' : 'sel'; }
-  if (!append && STARTT) { const t = STARTT[3]; STARTT = null; const [tool, et] = t == 'img' ? ['page', null] : t.split(':'); TOOL = tool; ETOOL = et || (isM() && DEFM[tool]) || DEFET[tool] || null; if (isM() && tool == 'sign') TOOL = 'edit'; if (tool == 'secure') SECV = 'edit'; if (!isM() && ['form', 'stamp', 'conv', 'secure', 'compare', 'ai', 'print'].includes(tool)) SIDETAB = 'tool'; setTimeout(() => { if (isM() && ['form', 'stamp', 'conv', 'secure', 'compare', 'ai', 'print'].includes(tool)) sheet(true); }, 300); } render(); thumbs();
+  if (!append && STARTT) { const t = STARTT[3]; STARTT = null; const [tool, et] = t == 'img' ? ['page', null] : t.split(':'); TOOL = tool; ETOOL = et || (isM() && DEFM[tool]) || DEFET[tool] || null; if (isM() && tool == 'sign') TOOL = 'edit'; if (tool == 'secure') SECV = 'edit'; if (!isM() && ['form', 'stamp', 'conv', 'secure', 'compare', 'ai', 'print', 'shrink'].includes(tool)) SIDETAB = 'tool'; setTimeout(() => { if (isM() && ['form', 'stamp', 'conv', 'secure', 'compare', 'ai', 'print', 'shrink'].includes(tool)) sheet(true); }, 300); } render(); thumbs();
 }
 // ---------- render thumbnail ----------
 async function thumbs() { const S0 = SRC; for (const p of PAGES) { if (SRC !== S0) return; if (p.th) continue; const pg = await SRC[p.s].pj.getPage(p.i + 1), vp = pg.getViewport({ scale: 220 / Math.max(p.w, p.h), rotation: 0 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; p.th = cv.toDataURL('image/jpeg', .75); THC.set(p.id, p.th); document.querySelectorAll(`[data-id="${p.id}"] canvas, [data-pid="${p.id}"] canvas`).forEach((el) => drawThumb(el, p)); await tick(); } }
 function drawThumb(cv, p) { if (!p.th) return; const im = new Image(); im.onload = () => { const r = ((p.rot % 360) + 360) % 360, sw = r % 180 ? im.height : im.width, sh = r % 180 ? im.width : im.height; cv.width = sw; cv.height = sh; const g = cv.getContext('2d'); g.translate(sw / 2, sh / 2); g.rotate(r * Math.PI / 180); g.drawImage(im, -im.width / 2, -im.height / 2); }; im.src = p.th; }
 // ---------- tata letak utama ----------
-const RAIL = [['page', '🗂️', 'Halaman'], ['print', '🖨️', 'Cetak'], ['edit', '✏️', 'Edit'], ['sign', '✍️', 'Tanda tangan'], ['form', '📝', 'Formulir'], ['stamp', '🔢', 'Nomor & cap'], ['conv', '🔄', 'Konversi'], ['secure', '🛡️', 'Keamanan'], ['measure', '📏', 'Ukur'], ['ai', '✨', 'AI'], ['compare', '⚖️', 'Bandingkan'], ['batch', '🧾', 'Faktur → Excel'], ['help', 'ℹ️', 'Panduan']];
+const RAIL = [['page', '🗂️', 'Halaman'], ['print', '🖨️', 'Cetak'], ['shrink', '🗜️', 'Kompres'], ['edit', '✏️', 'Edit'], ['sign', '✍️', 'Tanda tangan'], ['form', '📝', 'Formulir'], ['stamp', '🔢', 'Nomor & cap'], ['conv', '🔄', 'Konversi'], ['secure', '🛡️', 'Keamanan'], ['measure', '📏', 'Ukur'], ['ai', '✨', 'AI'], ['compare', '⚖️', 'Bandingkan'], ['batch', '🧾', 'Faktur → Excel'], ['help', 'ℹ️', 'Panduan']];
 const isM = () => document.documentElement.getAttribute('data-lay') == 'm';
 const sheet = (open) => sideOpen(open);
 // status tampilan untuk CSS: panel bawah terbuka, alat aktif
@@ -579,7 +579,7 @@ function tabUI() {
   const W = $('#work'), T = (...n) => n.map((x) => TGM.find((t) => t[1] == x)), open = '<div class="drop" id="drop"><span class="big">📄</span><b style="font-size:17px">Pilih PDF atau foto</b><br><small style="color:var(--mu)">boleh beberapa sekaligus · maks. 150 MB</small></div>';
   if (HTAB == 'edit') W.innerHTML = `<div class="tabv"><h1>Edit PDF</h1><p>Buka file baru, atau lanjutkan draf terakhir di perangkat ini.</p><div class="hero" style="padding:0">${open}</div><div id="drSlot"></div><h2>Mulai dengan alat</h2>${tgCards(T('Edit teks PDF', 'Tanda tangan', 'Isi formulir', 'Komentar & cap'))}</div>`;
   else if (HTAB == 'conv') W.innerHTML = `<div class="tabv"><h1>Konversi</h1><p>Ubah PDF, scan & foto ke format lain.</p>${tgCards(T('PDF ke Word', 'PDF ke Excel', 'PDF ke gambar', 'OCR scan', 'Faktur → Excel', 'Scan / foto ke PDF'))}</div>`;
-  else if (HTAB == 'tools') W.innerHTML = `<div class="tabv"><h1>Alat</h1><p>Pilih alat, lalu pilih file PDF-nya.</p><h2>Keamanan</h2>${tgCards(T('Sensor data pribadi', 'Kunci / buka sandi'))}<h2>Bandingkan & AI</h2>${tgCards(T('Bandingkan versi', 'Asisten AI'))}<h2>Halaman & cetak</h2>${tgCards(T('Gabung PDF', 'Nomor & cap', 'Printer PDF', 'Ukur jarak & luas'))}</div>`;
+  else if (HTAB == 'tools') W.innerHTML = `<div class="tabv"><h1>Alat</h1><p>Pilih alat, lalu pilih file PDF-nya.</p><h2>Keamanan</h2>${tgCards(T('Sensor data pribadi', 'Kunci / buka sandi'))}<h2>Bandingkan & AI</h2>${tgCards(T('Bandingkan versi', 'Asisten AI'))}<h2>Halaman & cetak</h2>${tgCards(T('Kompres PDF', 'Gabung PDF', 'Nomor & cap', 'Printer PDF', 'Ukur jarak & luas'))}</div>`;
   else if (HTAB == 'help') W.innerHTML = `<div class="tabv"><h1>Panduan & batasan</h1>${helpHTML()}</div>`;
   else W.innerHTML = `<div class="hero"><span class="badge">🔒 File tidak diunggah · gratis · tanpa daftar</span><h1>Edit PDF <span>langsung di browser</span></h1>${open}<div class="acts"><button class="tb p" id="pickBtn">📂 Buka file</button><button class="tb" id="sampleBtn">✨ Coba contoh</button></div>${proOn() ? proBanner() : ''}<h2 class="tgh">Semua alat</h2>${tgCards(TGM.filter((t) => !t[5]))}</div>`;
   bindHome();
@@ -688,12 +688,12 @@ const navClick = (e) => {
 $('#work').addEventListener('wheel', (e) => { if (!(e.ctrlKey || e.metaKey) || !VP || !$('#pc')) return; e.preventDefault(); ZOOM = Math.max(.4, Math.min(4, ZOOM * (e.deltaY < 0 ? 1.12 : .9))); clearTimeout(window._zt); window._zt = setTimeout(editUI, 120); }, { passive: false });
 // ---------- HP: satu toolbar bawah + pil halaman ----------
 const PAN = ['pan', '✋', 'Geser'], MPRIM = ['pan', 'sel', 'text', 'sign', 'ink'];
-const TNAME = { page: 'Halaman', print: 'Cetak', form: 'Formulir', stamp: 'Nomor & cap', conv: 'Konversi', secure: 'Keamanan', measure: 'Ukur', ai: 'Asisten AI', compare: 'Bandingkan', batch: 'Faktur → Excel' };
+const TNAME = { shrink: 'Kompres', page: 'Halaman', print: 'Cetak', form: 'Formulir', stamp: 'Nomor & cap', conv: 'Konversi', secure: 'Keamanan', measure: 'Ukur', ai: 'Asisten AI', compare: 'Bandingkan', batch: 'Faktur → Excel' };
 // isi menu "Alat lainnya"; kunci berawalan _ = tindakan / mode, selain itu alat di halaman
 const MORE = [
   ['Teks & Konten', [['edtxt', '📝', 'Edit teks'], ['para', '📄', 'Paragraf'], ['img', '🖼️', 'Gambar'], ['imgx', '✂️', 'Edit gambar'], ['box', '⬜', 'Tutup putih']]],
   ['Anotasi & Penandaan', [['mhl', '🖍️', 'Sorot teks'], ['hl', '🖌️', 'Stabilo bebas'], ['mul', 'U̲', 'Garis bawah'], ['mst', 'S̶', 'Coret teks'], ['note', '🗒️', 'Catatan'], ['_cmt', '💬', 'Daftar komentar']]],
-  ['Halaman & Dokumen', [['stmp', '🔖', 'Cap'], ['_t:print', '🖨️', 'Cetak'], ['_full', '⛶', 'Layar penuh'], ['_zfit', '↔️', 'Pas lebar'], ['_t:page', '🗂️', 'Atur halaman'], ['_add', '➕', 'Tambah file'], ['_read', '📖', 'Mode baca'], ['_help', '📘', 'Panduan']]],
+  ['Halaman & Dokumen', [['stmp', '🔖', 'Cap'], ['_t:print', '🖨️', 'Cetak'], ['_full', '⛶', 'Layar penuh'], ['_zfit', '↔️', 'Pas lebar'], ['_t:shrink', '🗜️', 'Kompres'], ['_t:page', '🗂️', 'Atur halaman'], ['_add', '➕', 'Tambah file'], ['_read', '📖', 'Mode baca'], ['_help', '📘', 'Panduan']]],
   ['Alat lanjutan', [['_t:form', '📋', 'Formulir'], ['_t:stamp', '🔢', 'Nomor halaman'], ['_t:secure', '🛡️', 'Keamanan'], ['_t:conv', '🔄', 'Konversi'], ['_t:compare', '⚖️', 'Bandingkan'], ['_t:ai', '✨', 'Asisten AI'], ['_t:measure', '📏', 'Ukur']]]
 ];
 function toolsHTML() {
@@ -1130,6 +1130,7 @@ function sideUI() {
     ${SRC.some((s) => s.pw) ? `<h4>🔓 Buka kunci</h4><p class="note">PDF ini dibuka dengan kata sandi. Simpan salinan tanpa kata sandi:</p><div class="row"><button class="tb p" data-x="unlock">🔓 Simpan tanpa kata sandi</button></div>` : ''}
     <h4>🔒 Kunci PDF</h4><label class="ck"><input type="checkbox" id="encOn" ${OPT.enc.on ? 'checked' : ''}> Kunci dengan kata sandi (AES)</label><label>Kata sandi membuka<input type="password" id="encU" value="${esc(OPT.enc.user)}" autocomplete="new-password"></label><label>Kata sandi pemilik (opsional)<input type="password" id="encO" value="${esc(OPT.enc.owner)}" autocomplete="new-password"></label><label class="ck"><input type="checkbox" id="pPrint" ${OPT.enc.print ? 'checked' : ''}> Izinkan cetak</label><label class="ck"><input type="checkbox" id="pCopy" ${OPT.enc.copy ? 'checked' : ''}> Izinkan salin teks</label><label class="ck"><input type="checkbox" id="pMod" ${OPT.enc.modify ? 'checked' : ''}> Izinkan ubah</label>
     <h4>Metadata</h4><label class="ck"><input type="checkbox" id="metaClean" ${OPT.meta.clean ? 'checked' : ''}> Hapus jejak penulis, aplikasi & metadata tersembunyi</label><label>Judul dokumen (opsional)<input type="text" id="metaTitle" value="${esc(OPT.meta.title)}"></label><p class="note warn">Beda <b>Tutup putih</b> dan <b>Sensor</b>: tutup putih hanya menutup tampilan (teks asli masih bisa disalin); sensor menghapus isinya permanen. Halaman yang disensor disimpan ulang sebagai gambar tajam.</p>`;
+  else if (TOOL == 'shrink') h = head('Kompres PDF', 'Perkecil ukuran file agar mudah dikirim lewat WA atau email. Diproses di perangkat ini, file asli tidak berubah.') + `<p class="note">Ukuran sekarang: <b>${fmtSz(srcSize())}</b> · ${PAGES.length} halaman</p><div class="list">${Object.entries(CMPS).map(([k, c]) => `<label class="li" style="margin:0;cursor:pointer;color:var(--ink);font-weight:500"><input type="radio" name="cmpl" value="${k}" ${CMPL == k ? 'checked' : ''} style="margin-top:3px"><span><b>${c.n}</b><br><small style="color:var(--mu);line-height:1.45">${c.d}</small></span></label>`).join('')}</div><div class="row"><button class="tb p" data-x="doshrink">🗜️ Kompres sekarang</button></div><p class="note">Paling terasa untuk PDF berisi foto atau hasil scan. PDF yang hanya teks biasanya sudah kecil. Hasilnya ditampilkan dulu sebelum diunduh.</p>`;
   else if (TOOL == 'print') { const P = OPT.prn; h = head('Printer PDF virtual', 'Atur kertas, arah & kualitas, lalu cetak ke file PDF atau langsung ke printer.') + `<label>Printer<select id="prT"><option value="pdf" ${P.to == 'pdf' ? 'selected' : ''}>JPDF Printer PDF virtual (unduh .pdf)</option><option value="dev" ${P.to == 'dev' ? 'selected' : ''}>Printer perangkat ini (dialog cetak)</option></select></label>
     <div class="g2"><label>Ukuran kertas<select id="prS">${[['asli', 'Sesuai asli'], ['a4', 'A4'], ['f4', 'F4 / Folio'], ['letter', 'Letter'], ['legal', 'Legal'], ['a5', 'A5']].map(([k, n]) => `<option value="${k}" ${P.size == k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Orientasi<select id="prO">${[['auto', 'Otomatis'], ['p', 'Potret'], ['l', 'Lanskap']].map(([k, n]) => `<option value="${k}" ${P.ori == k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
     <div class="g2"><label>Kualitas<select id="prQ">${[[0, 'Asli (vektor, teks tajam)'], [150, '150 DPI (file kecil)'], [300, '300 DPI (cetak tajam)']].map(([k, n]) => `<option value="${k}" ${P.q == k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Halaman<input type="text" id="prR" value="${esc(P.pages)}" placeholder="semua, mis. 1-3,5"></label></div>
@@ -1161,6 +1162,7 @@ function expPanel() {
 }
 const posOpts = (v) => [['tl', 'Kiri atas'], ['tc', 'Tengah atas'], ['tr', 'Kanan atas'], ['bl', 'Kiri bawah'], ['bc', 'Tengah bawah'], ['br', 'Kanan bawah']].map((x) => `<option value="${x[0]}" ${v == x[0] ? 'selected' : ''}>${x[1]}</option>`).join('');
 function bindSide() {
+  $$('[name=cmpl]').forEach((r) => (r.onchange = () => (CMPL = r.value)));
   const on = (id, ev, f) => { const e = document.getElementById(id); if (e) e.addEventListener(ev, f); };
   on('rsTo', 'change', (e) => (OPT.rs.to = e.target.value)); if ($('#rsTo')) $('#rsTo').value = OPT.rs.to; on('cropM', 'input', (e) => (OPT.crop = +e.target.value || 0));
   on('flat', 'change', (e) => (OPT.flat = e.target.checked));
@@ -1187,7 +1189,7 @@ function bindSide() {
 // ---------- tampilan pita (ribbon) ala aplikasi desktop: menu tab, grup alat besar, tab dokumen ----------
 let RTAB = LS.g('jp_rtab', 'edit'), STMSG = '', STT = 0;
 const RIB = [
-  ['file', 'File', [['Berkas', [['x:open', '📂', 'Buka'], ['x:add', '➕', 'Gabung PDF'], ['x:save', '💾', 'Simpan PDF'], ['x:print', '🖨️', 'Printer PDF'], ['x:close', '✖️', 'Tutup dokumen']]], ['Bantuan', [['x:help', 'ℹ️', 'Panduan'], ['x:pro', '💎', 'Pro']]]]],
+  ['file', 'File', [['Berkas', [['x:open', '📂', 'Buka'], ['x:add', '➕', 'Gabung PDF'], ['x:save', '💾', 'Simpan PDF'], ['x:shrink', '🗜️', 'Kompres PDF'], ['x:print', '🖨️', 'Printer PDF'], ['x:close', '✖️', 'Tutup dokumen']]], ['Bantuan', [['x:help', 'ℹ️', 'Panduan'], ['x:pro', '💎', 'Pro']]]]],
   ['home', 'Beranda', [['Riwayat', [['ur:u', '↶', 'Urungkan'], ['ur:r', '↷', 'Ulangi']]], ['Pilih', [['et:sel', '👆', 'Pilih'], ['et:pan', '✋', 'Geser']]], ['Tampilan', [['z:-1', '➖', 'Perkecil'], ['z:1', '➕', 'Perbesar'], ['z:0', '⤢', 'Pas lebar'], ['x:read', '📖', 'Mode baca']]], ['Halaman', [['tool:page', '🗂️', 'Kelola halaman'], ['pa:rl', '⟲', 'Putar kiri'], ['pa:rr', '⟳', 'Putar kanan'], ['pa:blank', '📃', 'Halaman kosong']]]]],
   ['edit', 'Edit', [['Edit', [['et:sel', '👆', 'Pilih'], ['et:edtxt', '📝', 'Edit Teks', 'edtxt'], ['et:text', '🔤', 'Tambah Teks'], ['et:para', '📄', 'Tambah Paragraf'], ['et:img', '🖼️', 'Sisipkan Gambar'], ['et:imgx', '🖼️', 'Edit Gambar'], ['x:redact', '⬛', 'Hapus Permanen'], ['x:paint', '🖌️', 'Format Painter']]], ['Format', 'FMT']]],
   ['annot', 'Anotasi', [['Tandai', [['et:mhl', '🖍️', 'Sorot'], ['et:mul', 'U̲', 'Garis Bawah'], ['et:mst', 'S̶', 'Coret']]], ['Komentar', [['et:note', '🗒️', 'Catatan Tempel'], ['x:cmt', '💬', 'Panel Komentar']]], ['Cap & Tanda', [['et:stmp', '🔖', 'Cap (DISETUJUI…)'], ['tool:sign', '✍️', 'Tanda Tangan']]], ['Gambar', [['et:ink', '🖊️', 'Coretan'], ['et:hl', '🖌️', 'Stabilo'], ['et:box', '⬜', 'Tutup Putih']]]]],
@@ -1443,7 +1445,7 @@ function openRelease(code, hasEmail) {
 }
 // ---------- halaman awal: grid alat, banner Pro, header akun ----------
 let STARTT = null, GCID = '', ACCT = LS.g('jp_acct', null);
-const TGRID = [['📂', 'Buka & edit PDF', 'Teks, gambar, coretan, tutup putih', 'edit:sel'], ['➕', 'Gabung PDF', 'Satukan beberapa PDF, atur urutan', 'page', ''], ['📝', 'Edit teks PDF', 'Ubah tulisan asli, huruf mirip aslinya', 'edit:edtxt', 'edtxt'], ['✍️', 'Tanda tangan', 'Ketik, gambar atau unggah', 'sign'], ['📋', 'Isi formulir', 'Kolom PDF isian, lalu kunci', 'form'], ['📷', 'Scan / foto ke PDF', 'Foto nota & dokumen jadi PDF', 'img'], ['⌗', 'OCR & ke Word/Excel', 'PDF → Word, Excel, PowerPoint, gambar', 'conv', 'conv'], ['🔢', 'Nomor & cap', 'Nomor halaman, LUNAS, DRAFT, watermark', 'stamp'], ['🛡️', 'Sensor data pribadi', 'NIK, NPWP, HP, rekening — permanen', 'secure', 'pii'], ['🔒', 'Kunci / buka sandi', 'Kata sandi AES & izin cetak/salin', 'secure'], ['🗒️', 'Komentar & cap', 'Catatan tempel, sorot, DISETUJUI', 'edit:note'], ['⚖️', 'Bandingkan versi', 'Perbedaan kata & angka, berdampingan', 'compare', 'compare'], ['✨', 'Asisten AI', 'Tanya isi dokumen, ringkas, terjemah', 'ai', 'ai'], ['🖨️', 'Printer PDF', 'Ukuran kertas, orientasi, kualitas', 'print']];
+const TGRID = [['📂', 'Buka & edit PDF', 'Teks, gambar, coretan, tutup putih', 'edit:sel'], ['➕', 'Gabung PDF', 'Satukan beberapa PDF, atur urutan', 'page', ''], ['🗜️', 'Kompres PDF', 'Perkecil ukuran untuk WA & email', 'shrink'], ['📝', 'Edit teks PDF', 'Ubah tulisan asli, huruf mirip aslinya', 'edit:edtxt', 'edtxt'], ['✍️', 'Tanda tangan', 'Ketik, gambar atau unggah', 'sign'], ['📋', 'Isi formulir', 'Kolom PDF isian, lalu kunci', 'form'], ['📷', 'Scan / foto ke PDF', 'Foto nota & dokumen jadi PDF', 'img'], ['⌗', 'OCR & ke Word/Excel', 'PDF → Word, Excel, PowerPoint, gambar', 'conv', 'conv'], ['🔢', 'Nomor & cap', 'Nomor halaman, LUNAS, DRAFT, watermark', 'stamp'], ['🛡️', 'Sensor data pribadi', 'NIK, NPWP, HP, rekening — permanen', 'secure', 'pii'], ['🔒', 'Kunci / buka sandi', 'Kata sandi AES & izin cetak/salin', 'secure'], ['🗒️', 'Komentar & cap', 'Catatan tempel, sorot, DISETUJUI', 'edit:note'], ['⚖️', 'Bandingkan versi', 'Perbedaan kata & angka, berdampingan', 'compare', 'compare'], ['✨', 'Asisten AI', 'Tanya isi dokumen, ringkas, terjemah', 'ai', 'ai'], ['🖨️', 'Printer PDF', 'Ukuran kertas, orientasi, kualitas', 'print']];
 // daftar untuk HP: ditambah alat yang di komputer ada di menu samping; kolom ke-6 = hanya tampil di tab Konversi
 const TGM = [...TGRID, ['🧾', 'Faktur → Excel', 'Banyak faktur jadi satu tabel', 'batch', 'batch'], ['📏', 'Ukur jarak & luas', 'Untuk denah & gambar teknik', 'measure'], ['📘', 'PDF ke Word', 'Paragraf & tabel bisa diedit', 'conv', 'conv', 1], ['📊', 'PDF ke Excel', 'Tabel jadi baris & kolom', 'conv', 'conv', 1], ['🖼️', 'PDF ke gambar', 'JPG atau PNG per halaman', 'conv', 'conv', 1], ['🔎', 'OCR scan', 'Baca teks dari hasil scan', 'conv', 'conv', 1]];
 function proBanner() { const f = PRO.feats.map((k) => PROF[k] || k).slice(0, 6); return `<button class="proban" id="proBan" type="button"><span class="pbk">👑</span><span><b>${proActive() ? 'JPDF Pro aktif di perangkat ini' : 'JPDF Pro — coba gratis, bayar saat mengunduh'}</b><small>${esc(f.join(' · '))}</small><small>Rp${fmtRp(PRO.dl)}/unduhan · Rp${fmtRp(PRO.month)}/${PRO.days} hari · tanpa kartu kredit</small></span><span class="pbgo">${proActive() ? 'Detail' : 'Lihat paket'} ›</span></button>`; }
@@ -1625,6 +1627,7 @@ const ACT = {
   cmpclose: () => { CMP = null; CMPV = 'diff'; render(); },
   open: () => { if (DIRTY && !confirm('Buka dokumen lain? Editan sekarang tetap tersimpan sebagai draf di perangkat ini.')) return; ADDING = false; $('#fileIn').click(); },
   close: async () => { if (DIRTY && !confirm('Tutup dokumen ini? Editan yang belum diunduh tetap tersimpan sebagai draf dan bisa dipulihkan.')) return; if (DIRTY && !(await draftNow())) return toast('⚠️ Draf gagal disimpan. Unduh dulu lewat Simpan.', 5000); closeDoc(); },
+  shrink: () => { setTool('shrink'); if (isM()) sheet(true); else if (drawerT()) sideOpen(true); }, doshrink: () => save({ cmp: CMPL }),
   print: () => { READ = false; setTool('print'); if (isM()) sheet(true); else if (drawerT()) sideOpen(true); }, doprint: () => printDoc(),
   redact: () => { READ = false; TOOL = 'secure'; SECV = 'edit'; ETOOL = 'red'; ASEL = null; render(); toast('⬛ Seret kotak di atas teks/data yang mau dihapus permanen', 3500); },
   paint: () => { const a = PAGES[CUR] && ASEL != null && PAGES[CUR].ann[ASEL]; if (PAINT) { PAINT = null; document.body.classList.remove('painting'); toast('Format Painter dibatalkan'); return tbarUI(); } if (!a || a.t != 'text') return toast('Pilih kotak teks sumber dulu, lalu klik Format Painter', 3000); qfAct('paint'); tbarUI(); },
@@ -1803,6 +1806,64 @@ async function rasterPage(out, p, F) {
   // (sensor sudah diterapkan di langkah 1)
   const jpg = await out.embedJpg(dataBytes(cv.toDataURL('image/jpeg', .93))), pw = vp.width / k, ph = vp.height / k, page = out.addPage([pw, ph]); page.drawImage(jpg, { x: 0, y: 0, width: pw, height: ph }); cv.width = cv.height = 0; return page;
 }
+// ---------- kompres: gambar di dalam PDF diperkecil, objek kembar digabung; teks tetap teks ----------
+const CMPS = { low: { n: 'Ringan', d: 'Gambar tetap tajam, cocok untuk dicetak', px: 2200, q: .82 }, med: { n: 'Seimbang (disarankan)', d: 'Jauh lebih kecil, tetap enak dibaca di layar', px: 1600, q: .66 }, max: { n: 'Paling kecil', d: 'Gambar agak buram. Bila hasilnya jauh lebih kecil, halaman dijadikan gambar sehingga teks tidak bisa diblok', px: 1200, q: .5, dpi: 110 } };
+let CMPL = 'med';
+const fmtSz = (n) => (n >= 1048576 ? (n / 1048576).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+const srcSize = () => [...new Set(PAGES.map((p) => p.s))].reduce((n, i) => n + (SRC[i] ? SRC[i].bytes.length : 0), 0);
+// data piksel mentah (Flate) → RGBA; null bila susunannya tidak dikenal
+async function rawPixels(bytes, w, h, ch, pred) {
+  const d = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), row = w * ch, png = pred >= 10; if (pred > 1 && !png) return null; if (d.length < (row + (png ? 1 : 0)) * h) return null;
+  const o = new Uint8ClampedArray(w * h * 4); let prev = new Uint8Array(row), cur = new Uint8Array(row), p = 0;
+  for (let y = 0; y < h; y++) {
+    const f = png ? d[p++] : 0;
+    for (let x = 0; x < row; x++) { const a = x >= ch ? cur[x - ch] : 0, b = prev[x], c = x >= ch ? prev[x - ch] : 0; let v = d[p++]; if (f == 1) v += a; else if (f == 2) v += b; else if (f == 3) v += (a + b) >> 1; else if (f == 4) { const t = a + b - c, pa = Math.abs(t - a), pb = Math.abs(t - b), pc = Math.abs(t - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; } cur[x] = v; }
+    for (let x = 0, q = y * w * 4; x < w; x++, q += 4) { const i = x * ch; o[q] = cur[i]; o[q + 1] = cur[ch == 3 ? i + 1 : i]; o[q + 2] = cur[ch == 3 ? i + 2 : i]; o[q + 3] = 255; }
+    [prev, cur] = [cur, prev];
+  }
+  return new ImageData(o, w, h);
+}
+async function shrinkDoc(out, C) {
+  const L = window.PDFLib, N = (x) => L.PDFName.of(x), X = out.context; await out.flush();
+  // 1) font, logo & gambar yang tersalin berulang di tiap halaman → cukup satu
+  const same = (a, b) => { if (a.length != b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] != b[i]) return false; return true; };
+  const hash = (u) => { let h = 2166136261; const st = Math.max(1, Math.floor(u.length / 4096)); for (let i = 0; i < u.length; i += st) h = Math.imul(h ^ u[i], 16777619); return h >>> 0; };
+  for (let round = 0; round < 6; round++) {
+    const seen = new Map(), to = new Map();
+    for (const [ref, ob] of X.enumerateIndirectObjects()) {
+      let key = ''; if (ob instanceof L.PDFRawStream) key = 's' + hash(ob.contents) + ob.dict.toString(); else if (ob instanceof L.PDFDict) { const t = String(ob.get(N('Type')) || ''); if (t == '/Font' || t == '/FontDescriptor') key = 'd' + ob.toString(); } if (!key) continue;
+      const k = seen.get(key); if (!k) seen.set(key, [ref, ob]); else if (!ob.contents || same(ob.contents, k[1].contents)) to.set(ref.toString(), k[0]);
+    }
+    if (!to.size) break; const fix = (v) => (v instanceof L.PDFRef && to.get(v.toString())) || null;
+    const walk = (o) => { if (o instanceof L.PDFDict) for (const [k, v] of o.entries()) { const r = fix(v); r ? o.set(k, r) : walk(v); } else if (o instanceof L.PDFArray) for (let i = 0; i < o.size(); i++) { const v = o.get(i), r = fix(v); r ? o.set(i, r) : walk(v); } else if (o && o.dict instanceof L.PDFDict) walk(o.dict); };
+    const all = X.enumerateIndirectObjects(); for (const [, o] of all) walk(o); for (const [r] of all) if (to.has(r.toString())) X.delete(r); await tick();
+  }
+  // 2) perkecil gambar; topeng transparansi & format khusus (CMYK, 1-bit, indeks) dibiarkan
+  const objs = X.enumerateIndirectObjects(), mask = new Set(); objs.forEach(([, o]) => { if (o.dict instanceof L.PDFDict) ['SMask', 'Mask'].forEach((k) => { const v = o.dict.get(N(k)); if (v instanceof L.PDFRef) mask.add(v.toString()); }); });
+  const imgs = objs.filter(([r, o]) => o instanceof L.PDFRawStream && String(o.dict.get(N('Subtype'))) == '/Image' && !mask.has(r.toString()) && o.contents.length > 12000); let k = 0;
+  for (const [ref, o] of imgs) {
+    prog(`Mengompres gambar ${++k} dari ${imgs.length}…`, k / imgs.length); await tick(); let bmp = null;
+    try {
+      const D = o.dict, G = (x) => D.lookup(N(x)), num = (v) => (v && v.asNumber ? v.asNumber() : 0), w = num(G('Width')), h = num(G('Height')); if (!w || !h || num(G('BitsPerComponent')) != 8 || G('Decode') || G('Mask') instanceof L.PDFArray || String(G('ImageMask')) == 'true') continue;
+      let cs = G('ColorSpace'), ch = 0; if (cs instanceof L.PDFArray && String(cs.lookup(0)) == '/ICCBased') { const st = cs.lookup(1); ch = num(st.dict.lookup(N('N'))); } else { cs = String(cs); ch = cs == '/DeviceRGB' ? 3 : cs == '/DeviceGray' ? 1 : 0; } if (ch != 1 && ch != 3) continue;
+      let f = G('Filter'), dp = G('DecodeParms'); if (f instanceof L.PDFArray) { if (f.size() != 1) continue; f = f.lookup(0); if (dp instanceof L.PDFArray) dp = dp.lookup(0); } f = String(f);
+      if (f == '/DCTDecode') bmp = await createImageBitmap(new Blob([o.contents], { type: 'image/jpeg' }), { imageOrientation: 'none' }); else if (f == '/FlateDecode' && window.DecompressionStream) { const px = await rawPixels(o.contents, w, h, ch, dp instanceof L.PDFDict ? num(dp.lookup(N('Predictor'))) || 1 : 1); if (px) bmp = await createImageBitmap(px); } if (!bmp) continue;
+      const z = Math.min(1, C.px / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * z)); c.height = Math.max(1, Math.round(h * z)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, c.width, c.height);
+      const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', C.q)); c.width = c.height = 0; if (!b || b.type != 'image/jpeg' || b.size > o.contents.length * .92) continue;
+      const nd = D.clone(X); nd.set(N('Width'), X.obj(Math.max(1, Math.round(w * z)))); nd.set(N('Height'), X.obj(Math.max(1, Math.round(h * z)))); nd.set(N('ColorSpace'), N('DeviceRGB')); nd.set(N('Filter'), N('DCTDecode')); nd.delete(N('DecodeParms')); nd.set(N('Length'), X.obj(b.size)); X.assign(ref, L.PDFRawStream.of(nd, new Uint8Array(await b.arrayBuffer())));
+    } catch (e) { /* gambar ini dibiarkan apa adanya */ } finally { if (bmp) bmp.close(); }
+  }
+}
+// tingkat "Paling kecil": bandingkan dengan versi halaman-jadi-gambar, pakai hanya bila jauh lebih kecil
+async function buildSmall(list, lv) {
+  try { OPT.cmp = lv; let b = await buildPdf(list), ras = OPT.pq > 0; if (CMPS[lv].dpi) { OPT.pq = CMPS[lv].dpi; const r = await buildPdf(list); if (r.length < b.length * .75) { b = r; ras = true; } } return { b, ras }; } finally { OPT.cmp = ''; }
+}
+function shrinkUI(R, list, V, base, done) {
+  const a = srcSize(), n = R.b.length, ok = n < a * .97, m = document.createElement('div'); m.className = 'mdl'; m.id = 'cmpM'; track('pilih', { what: 'kompres:' + CMPL });
+  m.innerHTML = `<div class="box" role="dialog" aria-label="Hasil kompres"><div class="hd"><h3>${ok ? '🗜️ Hasil kompres' : 'File ini sudah ringkas'}</h3><button class="x" aria-label="Tutup">✕</button></div>${ok ? `<div class="proc"><b>${fmtSz(n)}</b><span>dari ${fmtSz(a)}</span></div><p style="text-align:center;margin:0 0 10px;font-weight:700;color:var(--ok)">${Math.round((1 - n / a) * 100)}% lebih kecil</p><p class="note">${list.length} halaman sudah dicek dan terbuka normal. ${R.ras ? 'Halaman disimpan sebagai gambar, jadi teksnya tidak bisa diblok atau dicari.' : list.some((p) => p.red.length) ? 'Halaman yang disensor disimpan sebagai gambar, teks halaman lain tetap bisa diblok.' : 'Teks tetap bisa diblok dan dicari.'}</p>` : `<p>Tingkat "${CMPS[CMPL].n}" tidak membuat file ini lebih kecil (${fmtSz(a)}). Biasanya karena isinya hanya teks atau gambarnya sudah kecil.${DIRTY ? ' Editan Anda tetap ada. Pakai tombol Simpan untuk mengunduhnya.' : ''}</p>`}<div class="foot stick"><button class="tb" id="cmNo">${ok || CMPL != 'max' ? 'Ganti tingkat' : 'Tutup'}</button>${ok ? '<button class="tb p" id="cmDl">⬇️ Unduh PDF</button>' : ''}</div></div>`;
+  document.body.appendChild(m); fixMdl(m); m.addEventListener('click', (e) => { if (e.target == m || e.target.closest('.x') || e.target.id == 'cmNo') m.remove(); });
+  const d = m.querySelector('#cmDl'); if (d) d.onclick = () => { dl(new Blob([R.b], { type: 'application/pdf' }), base + '_kompres.pdf'); m.remove(); sheet(false); done(); toast(`✅ PDF ${fmtSz(n)} diunduh`, 4000); };
+}
 async function buildPdf(list) {
   const L = await lib('pdflib'), out = await L.PDFDocument.create(), need = { uni: false, hand: false };
   list.forEach((p) => p.ann.forEach((a) => { if (a.t == 'text' && (a.b || a.i || a.font == 'times' || a.font == 'cour')) need.std = true; if ((a.s && a.t != 'note' && NONW.test(a.s)) || (a.label && NONW.test(a.label))) need.uni = true; if (a.font == 'hand') need.hand = true; }));
@@ -1831,6 +1892,7 @@ async function buildPdf(list) {
     await tick();
   }
   if (OPT.meta.clean) { out.setTitle(OPT.meta.title || ''); out.setAuthor(''); out.setSubject(''); out.setKeywords([]); out.setCreator('JPDF · HomeTech'); out.setProducer('JPDF'); try { out.catalog.delete(L.PDFName.of('Metadata')); } catch (e) { } } else if (OPT.meta.title) out.setTitle(OPT.meta.title);
+  if (OPT.cmp) await shrinkDoc(out, CMPS[OPT.cmp]);
   if (OPT.enc.on) { if (!OPT.enc.user && !OPT.enc.owner) throw new Error('Isi kata sandi untuk mengunci PDF'); out.encrypt({ userPassword: OPT.enc.user, ownerPassword: OPT.enc.owner || OPT.enc.user + '#owner', permissions: { printing: OPT.enc.print ? 'highResolution' : false, copying: OPT.enc.copy, modifying: OPT.enc.modify, annotating: OPT.enc.modify, fillingForms: true, contentAccessibility: true, documentAssembly: OPT.enc.modify } }); }
   return await out.save({ useObjectStreams: !OPT.enc.on });
 }
@@ -1896,9 +1958,10 @@ async function save(o) {
       const list = o.only ? PAGES.filter((p) => o.only.has(p.id)) : PAGES; if (!list.length) return toast('Tidak ada halaman');
       const needles = []; for (const p of list) { for (const r of p.red) needles.push(r.why || await textUnder(p, r)); for (const a of p.ann) if (a.t == 'text' && a.cov && a.perm && a.orig && a.orig != a.s) a.orig.split(/\s+/).filter((w) => w.length >= 6).forEach((w) => { if (!a.s.includes(w)) needles.push(w); }); }
       let baseTxt = ''; for (const p of list) { if (!(p.red.length || p.ann.some((a) => a.cov && a.perm))) baseTxt += ' ' + (await pageText(p)).str; p.ann.forEach((a) => { if (a.t == 'text') baseTxt += ' ' + a.s; }); } [OPT.hf.h, OPT.hf.f, OPT.wm.text].forEach((x) => (baseTxt += ' ' + (x || '')));
-      const b = await buildPdf(list); prog('Memeriksa file hasil…', .98); const V = await verifyOut(b, list, needles.filter(Boolean), baseTxt); prog();
+      const small = o.cmp ? await buildSmall(list, o.cmp) : null, b = small ? small.b : await buildPdf(list); prog('Memeriksa file hasil…', .98); const V = await verifyOut(b, list, needles.filter(Boolean), baseTxt); prog();
       if (!V.ok && V.leak && V.leak.length) { toast('⚠️ Pemeriksaan gagal: ' + V.leak.length + ' data masih terbaca. File TIDAK diunduh — laporkan ke HomeTech.', 9000); track('gagal', { err: 'verifikasi sensor bocor' }); return; }
       if (!V.ok) { toast('⚠️ File hasil tidak normal (' + V.msg + '). Coba simpan lagi.', 8000); track('gagal', { err: 'cek hasil: ' + V.msg }); return; }
+      if (small) return shrinkUI(small, list, V, base, () => { DIRTY = false; SAVED = true; docUI(); draftDel(); sideUI(); track('simpan', { what: 'kompres', ms: Math.round(performance.now() - t0) }); });
       dl(new Blob([b], { type: 'application/pdf' }), base + (o.unlock ? '_tanpa-sandi' : o.print ? '_cetak' : o.only ? '_terpilih' : '_JPDF') + '.pdf');
       doneUI(o, V, list);
     }
