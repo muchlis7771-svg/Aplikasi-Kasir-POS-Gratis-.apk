@@ -1,7 +1,7 @@
 {
- "versionCode": 269,
+ "versionCode": 270,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Baru: Analisa Potensi Omset (toko belum order, repeat order, celah SKU, gap salesman) + teks prioritas WA. Kartu salesman selalu cocok dengan total area, target acuan otomatis, tahapan upload, jadwal WA ke beberapa nomor + Kirim Tes."
+ "notes": "Baru: beranda navy-emas dengan kartu KPI, 3 grafik yang bisa diketuk, dan popup Ringkasan & Potensi Bisnis (Building Block: Baseline, Cross-Selling, Trade Promo). Tombol Export Excel: dashboard .xlsx dengan grafik asli dan rumus hidup."
 }
