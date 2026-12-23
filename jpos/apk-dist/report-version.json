@@ -1,7 +1,7 @@
 {
- "versionCode": 268,
+ "versionCode": 269,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Baru: isi karton per SKU ikut Sinkron Cloud, jadi HP tim & web memakai angka yang sama. Termasuk Olah Data Bebas dan perbaikan angka 250.000."
+ "notes": "Baru: Analisa Potensi Omset (toko belum order, repeat order, celah SKU, gap salesman) + teks prioritas WA. Kartu salesman selalu cocok dengan total area, target acuan otomatis, tahapan upload, jadwal WA ke beberapa nomor + Kirim Tes."
 }
