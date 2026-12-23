@@ -69,10 +69,15 @@
 
   /* ---------- info & keamanan APK ---------- */
   var AI = {}, LIVE = {};
+  // versi · ukuran · tanggal; bagian yang tidak diketahui dilewati
+  function apkMeta(k) {
+    var a = AI[k], L = LIVE[k] || {}, v = L.v || (a && a.v) || '', same = a && (!L.v || !a.v || L.v == a.v) && (!L.size || L.size == a.size), d = tgl(L.d || (same && a.d) || '');
+    var p = [v ? 'v' + String(v).replace(/^v/, '') : '', same ? (a.size >= 1e6 ? (a.size / 1048576).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' MB' : Math.ceil(a.size / 1024) + ' KB') : '', d ? 'rilis ' + d : ''].filter(Boolean);
+    return { a: a, L: L, same: same, t: p.join(' · ') };
+  }
   function apkRow(el) {
-    var k = el.dataset.a, a = AI[k], L = LIVE[k] || {}, v = L.v || (a && a.v) || '', d = L.d || (a && a.d) || '', same = a && (!L.v || !a.v || L.v == a.v) && (!L.size || L.size == a.size);
-    var p = [v ? 'v' + String(v).replace(/^v/, '') : '', same ? (a.size >= 1e6 ? (a.size / 1048576).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' MB' : Math.ceil(a.size / 1024) + ' KB') : '', d ? 'rilis ' + tgl(d) : ''].filter(Boolean);
-    $('small', el).innerHTML = esc(p.join(' · ') || 'File APK Android') + (L.note ? '<br>' + esc(L.note) : '');
+    var m = apkMeta(el.dataset.a), a = m.a, L = m.L, same = m.same;
+    $('small', el).innerHTML = esc(m.t || 'File APK Android') + (L.note ? '<br>' + esc(L.note) : '');
     var nx = el.nextElementSibling; if (nx && nx.classList.contains('safe')) nx.remove(); if (!a) return;
     var s = document.createElement('details'); s.className = 'safe'; s.style.marginBottom = '8px';
     s.innerHTML = '<summary>🛡️ File resmi · cek keaslian</summary>' + (same ? '<p>Sidik SHA-256 file ini:<code>' + a.sha + '</code></p>' : '<p>File baru saja diperbarui. Sidik SHA-256-nya sedang disiapkan.</p>') +
@@ -80,7 +85,12 @@
       '<p>Ingin pemeriksaan pihak ketiga? Unggah file ke <a href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noopener">VirusTotal</a>.</p>';
     el.after(s);
   }
-  var rows = function () { $$('.apkr').forEach(apkRow); };
+  var rows = function () {
+    $$('.apkr').forEach(apkRow);
+    // ringkasan semua APK di panduan instalasi; tombolnya membuka lembar detail tempat unduhan berada
+    var h = $$('.apkr').map(function (el) { var k = el.dataset.a, t = apkMeta(k).t, app = el.closest('.app') || home; return t && app ? '<li><div><b>' + esc(AI[k] ? AI[k].n : $('b', el).textContent) + '</b><small>' + esc(t) + '</small></div><button type="button" class="btn o s" data-dt="' + app.id.slice(4) + '">Unduh</button></li>' : ''; }).join('');
+    $('#apkL').innerHTML = h; $('#apkD').hidden = !h;
+  };
   document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-cek]'); if (!t) return; e.preventDefault(); shClose(function () { go('cek'); }); });
   var W = function (h) { return 'https://' + h + '.muchlis7771.workers.dev'; }, NEWS = [];
   function live(keys, o) { keys.forEach(function (k) { LIVE[k] = Object.assign(LIVE[k] || {}, o); }); rows(); }
@@ -116,7 +126,7 @@
       else out('no', '⚠️ <b>Tidak cocok dengan versi terbaru.</b> Bisa jadi ini versi lama, unduhan yang belum selesai, atau file dari tempat lain. Unduh ulang dari halaman ini sebelum memasang.<br><small>SHA-256: ' + h + '</small>');
     }).catch(function () { out('no', 'File belum bisa diperiksa. Pastikan ada internet, lalu coba lagi.'); });
   };
-  if (H.dataset.lay != 'm') $('#caraD').open = true;
+  if (H.dataset.lay != 'm') $('#caraD').open = $('#apkD').open = true;
 
   /* ---------- video lightbox ---------- */
   var V = $('#vlV'), vb = null;

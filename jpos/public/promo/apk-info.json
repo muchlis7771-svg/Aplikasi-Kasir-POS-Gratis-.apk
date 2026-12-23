@@ -1,5 +1,5 @@
 {
- "t": 1798037104061,
+ "t": 1798037923120,
  "apps": {
   "jpos": {
    "n": "J-POS",
@@ -7,6 +7,7 @@
    "size": 37528893,
    "sha": "e0bc00fbfb6a3a86c57fcc0cbad0502b4a45d9969cce915bce0513c3347c088c",
    "d": "2026-11-18T18:07:22Z",
+   "v": "1.0",
    "alt": "https://github.com/muchlis7771-svg/aplikasi-kasir-pos-gratis-.apk/blob/jpos/apk-dist/J-POS-latest.apk"
   },
   "jdata": {
@@ -15,13 +16,16 @@
    "size": 31961505,
    "sha": "549e7ffd0d54aeb89cfcb817c59931bac24604f79793f7d1910b51f719a5ff2c",
    "d": "2026-12-23T14:10:22Z",
+   "v": "273",
    "alt": "https://github.com/muchlis7771-svg/aplikasi-kasir-pos-gratis-.apk/blob/main/jpos/apk-dist/JDATA-Report-latest.apk"
   },
   "jcoffe": {
    "n": "JCOFFE POS",
    "url": "https://warkop-rafli.muchlis7771.workers.dev/jcoffe-pos.apk",
    "size": 30549,
-   "sha": "bb3f44ead563ab95be5e50e69f25da73bfba80411d1bad9987ab797c379a3055"
+   "sha": "bb3f44ead563ab95be5e50e69f25da73bfba80411d1bad9987ab797c379a3055",
+   "v": "3.0",
+   "d": "2026-11-23T05:51:24Z"
   },
   "jagaP": {
    "n": "JParc Orang Tua",
