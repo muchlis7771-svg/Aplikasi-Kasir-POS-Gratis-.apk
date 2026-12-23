@@ -337,11 +337,13 @@ export default {
         if (!p || !rows.length) return J({ error: "profile & rows wajib" }, 400);
         const now = Date.now(), del = [], ins = [];
         const seen = new Set(), days = new Set();
+        // cont = tanggal yang bagian awalnya sudah dikirim pada permintaan sebelumnya: jangan dihapus lagi
+        const cont = new Set((Array.isArray(b.cont) ? b.cont : []).map(s));
         for (const r of rows) {
           if (r.faktur) {
             const k = r.faktur + "|" + s(r.skuCode) + "|" + s(r.skuName);
             if (!seen.has(k)) { seen.add(k); del.push(db.prepare("DELETE FROM sales WHERE profile=? AND faktur=? AND sku_code=? AND sku_name=?").bind(p, s(r.faktur), s(r.skuCode), s(r.skuName))); }
-          } else days.add(s(r.tanggal));
+          } else if (!cont.has(s(r.tanggal))) days.add(s(r.tanggal));
         }
         for (const d of days) del.push(db.prepare("DELETE FROM sales WHERE profile=? AND tanggal=? AND faktur=''").bind(p, d));
         for (const r of rows) ins.push(db.prepare("INSERT INTO sales(profile,tanggal,outlet_key,outlet_id,outlet_name,salesman,sku_code,sku_name,omset,qty_karton,ordered,visited,faktur,channel,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
