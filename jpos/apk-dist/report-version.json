@@ -1,7 +1,7 @@
 {
- "versionCode": 270,
+ "versionCode": 271,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Baru: beranda navy-emas dengan kartu KPI, 3 grafik yang bisa diketuk, dan popup Ringkasan & Potensi Bisnis (Building Block: Baseline, Cross-Selling, Trade Promo). Tombol Export Excel: dashboard .xlsx dengan grafik asli dan rumus hidup."
+ "notes": "Baru: peringatan salesman tanpa target, pencapaian lapangan (tanpa OFFICE) dan total yang konsisten, YTD omset/target/AO unik, outlet pasif, rata-rata & kebutuhan karton per hari, channel, Top SKU, daftar follow-up. Export Excel: sheet Tren_YTD, Prioritas_SPV, dan Analisa_SKU."
 }
