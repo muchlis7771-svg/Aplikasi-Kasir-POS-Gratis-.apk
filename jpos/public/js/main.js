@@ -22,7 +22,7 @@ async function ownerCheck(id, name, pin) {
 }
 async function srvUnlock() { try { await ownerCheck($('#ovi').value, $('#ovn').value, $('#ovp').value); SRVOK = true; toast('Kunci dibuka — silakan ubah alamat server'); R(); } catch (e) { toast(e.message || 'Gagal memverifikasi pemilik', 4000); } }
 function srvReset() { LS.set('jpos:api', ''); LS.set('jpos:apiAuto', ''); initApi(); checkSrv.t = 0; toast('Kembali ke server bawaan ✓'); R(); }
-function go(v) { SRVOK = false; if (v != V && typeof PQ != 'undefined') PQ = null; if (v != V && typeof SHD != 'undefined') SHD = null; const m = $('.md.menu'); if (m) m.close(); V = v; R(); window.scrollTo(0, 0); hb(v); }
+function go(v) { SRVOK = false; if (v != V && typeof PQ != 'undefined') PQ = null; if (v != V && typeof SHD != 'undefined') SHD = null; const m = $('.md.menu'); if (m) m.close(); const ch = v != V; V = v; if (!ch || !skelGo(v)) R(); window.scrollTo(0, 0); hb(v); }
 // laporan kehadiran ke server (dipantau Head Admin): halaman aktif tiap pengguna
 function hb(page) {
   try {
@@ -96,12 +96,12 @@ function R() {
   try { body = VW[V](); } catch (e) { console.error(e); body = `<div class="cd"><h3>Terjadi kesalahan</h3><p class="rd">${esc(e.message)}</p></div>`; }
   const banner = S.locked ? `<div class="cd warn"><b>⛔ ${esc(S.locked)}</b><br><small>Hubungi pemilik aplikasi. Data di perangkat ini tetap aman.</small></div>` : S.reauth ? `<div class="cd info"><b>Sesi sinkron berakhir.</b> <button class="gh a" onclick="reauth()">Masuk ulang</button></div>` : '';
   const tabs = TABS[U.r].filter((k) => can(k)).slice(0, 4); // retail: Pesanan Meja tersembunyi → tab Outlet
-  app.innerHTML = `<header><button class="av" onclick="acctMenu()">${S.logo ? `<img src="${esc(S.logo)}" alt="">` : esc((S.name || '?')[0].toUpperCase())}</button><div class="hn"><b>${esc(S.name)}</b><small>${esc(U.n)} · ${esc(ROLE[U.r])}</small></div><span class="sp"></span>${typeof notifBellH == 'function' ? notifBellH() : ''}<span id="sy" class="bd" onclick="sync().then(R)"></span></header>
+  app.innerHTML = `<header><button class="av" onclick="acctMenu()">${S.logo ? `<img src="${esc(S.logo)}" alt="">` : esc((S.name || '?')[0].toUpperCase())}</button><div class="hn"><b>${esc(S.name)}</b><small>${esc(U.n)} · ${esc(ROLE[U.r])}</small></div><span class="sp"></span>${typeof notifBellH == 'function' ? notifBellH() : ''}<span id="sy" class="bd" onclick="syTap()" role="button" title="Status sinkron"></span></header>
 <aside class="sb"><div class="sbh"><b>J-POS</b><small>${esc(S.name)}</small></div>${sbGroups().map(([g, ks]) => (g ? `<div class="sbg">${esc(g)}</div>` : '') + ks.map((k) => `<button class="${V == k ? 'a' : ''}" onclick="go('${k}')" title="${esc(pgName(k))}"><i>${pIco(k)}</i><span>${esc(pgName(k))}</span>${k == 'chat' ? '<em id="nb-chat2"></em>' : ''}</button>`).join('')).join('')}<span class="sp"></span><button onclick="logout()"><i>${ico('out')}</i><span>Keluar</span></button></aside>
 <main><div class="pt"><span style="--c:${pCol(V)}">${pIco(V)}</span><h2>${esc(pgName(V))}</h2></div>${banner}${expBanner()}${body}</main>
 <nav class="bn">${tabs.map((k) => `<button class="${V == k ? 'a' : ''}" onclick="go('${k}')"><i style="--c:${pCol(k)}">${pIco(k)}</i><span>${esc(pgName(k))}</span>${k == 'chat' ? '<em id="nb-chat"></em>' : k == 'onl' ? '<em id="nb-onl"></em>' : ''}</button>`).join('')}<button class="${tabs.includes(V) ? '' : 'a'}" onclick="menuSheet()"><i>${ico('menu')}</i><span>Menu</span><em id="nb-menu"></em></button></nav>`;
   updBadge(); if (typeof almSync == 'function') almSync(); if (typeof notifCheck == 'function') notifCheck();
-  const f = VW[V].after; if (f) try { f(); } catch (e) { console.error(e); }
+  document.body.dataset.v = V; const f = VW[V].after; if (f) try { f(); } catch (e) { console.error(e); }
   if (S.srv && can('onl')) onlBadge();
   if (typeof CH != 'undefined' && CH.unread && V != 'chat') { const nb = $('#nb-chat') || $('#nb-menu'); if (nb) { nb.textContent = CH.unread; nb.style.display = 'grid'; } }
 }
@@ -121,7 +121,7 @@ function sbGroups() {
   return [['', top], ...G, ...(rest.length ? [['Lainnya', rest]] : [])].filter((g) => g[1].length);
 }
 function menuSheet() {
-  const seen = new Set(), ava = pages();
+  const seen = new Set(TABS[U.r].filter((k) => can(k)).slice(0, 4).includes('dash') ? ['dash'] : []), ava = pages(); // Beranda sudah ada di navigasi bawah
   const grp = MENUGRP.map(([nm, ks]) => [nm, ks.filter((k) => { if (ava.includes(k) && !seen.has(k)) { seen.add(k); return true; } return false; })]).filter((g) => g[1].length);
   const rest = ava.filter((k) => !seen.has(k)); if (rest.length) grp.push(['Lainnya', rest]);
   const btn = (k) => `<button class="${V == k ? 'a' : ''}" onclick="go('${k}')"><i style="--c:${pCol(k)}">${pIco(k)}</i><b>${esc(pgName(k))}</b>${k == 'chat' && CH.unread ? `<em>${CH.unread}</em>` : ''}</button>`;

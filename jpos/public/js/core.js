@@ -137,8 +137,11 @@ function jr(e, d, l) {
 const cfac = (s) => String(s || '').split('+').reduce((a, x) => { const v = parseFloat(x.replace(',', '.')); return a * (isNaN(v) || v <= 0 ? 1 : 1 - Math.min(v, 100) / 100); }, 1);
 const tierOf = (p, q) => (p.tiers || []).filter((t) => q >= t.min).sort((a, b) => b.min - a.min)[0];
 const sOut = (s) => (s.pay == 'Piutang' ? Math.max(0, s.tot - (s.rtot || 0) - (s.pa || 0)) : 0);
-const outOf = (cid) => S.sales.filter((s) => s.cu == cid).reduce((a, s) => a + sOut(s), 0);
-const overdue = (cid) => S.sales.filter((s) => s.cu == cid && sOut(s) > 0 && s.due < Date.now()).reduce((a, s) => a + sOut(s), 0);
+let ARC = null; // rekap piutang per outlet, hanya hidup selama satu kali menggambar daftar outlet (lihat arScope)
+function arScope(fn) { const now = Date.now(), M = {}; for (const s of S.sales) { if (!s.cu) continue; const o = sOut(s), a = M[s.cu] || (M[s.cu] = { o: 0, d: 0, no: 0, nl: 0, last: 0, vis: 0 }); if (s.t > a.last) a.last = s.t; if (!(o > 0)) continue; a.o += o; if (s.due < now) a.d += o; if (!s.cod) { a.no += o; if (s.due && s.due < now) a.nl += o; } } for (const v of S.att) if (v.k == 'visit' && v.cid) { const a = M[v.cid] || (M[v.cid] = { o: 0, d: 0, no: 0, nl: 0, last: 0, vis: 0 }); if (v.t > a.vis) a.vis = v.t; } ARC = M; try { return fn(); } finally { ARC = null; } }
+const AR0 = { o: 0, d: 0, no: 0, nl: 0, last: 0, vis: 0 };
+const outOf = (cid) => ARC ? (ARC[cid] || AR0).o : S.sales.filter((s) => s.cu == cid).reduce((a, s) => a + sOut(s), 0);
+const overdue = (cid) => ARC ? (ARC[cid] || AR0).d : S.sales.filter((s) => s.cu == cid && sOut(s) > 0 && s.due < Date.now()).reduce((a, s) => a + sOut(s), 0);
 const apOut = (a) => Math.max(0, a.amt - (a.pa || 0));
 
 const Ap = {

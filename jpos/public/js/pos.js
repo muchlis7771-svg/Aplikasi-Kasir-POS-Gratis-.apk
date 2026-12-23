@@ -49,12 +49,25 @@ const bySku = (v) => { const k = String(v).trim().toLowerCase(), n = skuNorm(v);
 // kode belum terdaftar: tawarkan tambah produk baru (bagi yang berhak), lalu lanjutkan aksinya
 function skuUnknown(v, then) { if (can('prodEdit') && confirm('Kode ' + v + ' belum terdaftar.\nTambahkan sebagai produk baru?')) prodForm(null, v, then); else toast('Kode belum terdaftar: ' + v, 3500); }
 const tierTxt = (p) => (p.tiers || []).slice().sort((a, b) => a.min - b.min).map((t) => '≥' + t.min + ': ' + t.d + '%').join(' · ');
-function gridH() {
-  const t = pQ.toLowerCase(), promoSet = typeof promoSkuSet == 'function' ? promoSkuSet() : new Set(), focus = focusSet();
-  const L = actProds().filter((p) => (!pCat || p.c == pCat) && (!pSup || (p.sup || '') == pSup) && (!pPromo || promoSet.has(p.id)) && (!pFocus || focus.has(p.id)) && (!t || p.n.toLowerCase().includes(t) || String(p.sku || '').toLowerCase().includes(t) || String(p.kd || '').toLowerCase().includes(t)));
-  return L.map((p) => `<button class="pc" ${(U.r == 'kanvas' ? vanQ(U.n, p.id) : pStock(p)) < 1 ? 'disabled' : ''} onclick="padd('${p.id}')">${promoSet.has(p.id) || focus.has(p.id) ? `<i style="position:absolute;top:4px;right:4px;font-style:normal">${focus.has(p.id) ? '⭐' : ''}${promoSet.has(p.id) ? '🎁' : ''}</i>` : ''}<em style="background:${COL[p.c.length % COL.length]}">${p.img ? `<img src="${esc(p.img)}" alt="">` : esc(p.n[0] || '?')}</em><b>${esc(p.n)}</b><small>${p.kd ? esc(p.kd) + ' · ' : ''}${U.r == 'kanvas' ? '🚚 mobil ' + vanQ(U.n, p.id) : 'stok ' + pStock(p)}</small>${p.tiers && p.tiers.length ? `<small class="or">${esc(tierTxt(p))}</small>` : ''}<span>${rp(p.pr)}</span></button>`).join('') || '<p class="mu">Produk tidak ditemukan dengan filter ini</p>';
+// kategori semu "Terlaris": 24 produk dengan jumlah terjual terbanyak 30 hari terakhir (dihitung ulang tiap 5 menit)
+const PTOP = '\u0001top'; let topC = null;
+function topSet() {
+  if (topC && topC.sid == SID && topC.n == S.sales.length && Date.now() - topC.t < 3e5) return topC.m;
+  const f = Date.now() - 30 * 864e5, q = {}; for (const s of S.sales) if (s.t >= f) for (const l of s.L || []) if (!l.free) q[l.id] = (q[l.id] || 0) + (l.q || 0);
+  const m = new Map(Object.entries(q).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 24).map((x, i) => [x[0], i])); topC = { sid: SID, n: S.sales.length, t: Date.now(), m }; return m;
 }
-const catsH = () => { const cs = [...new Set(actProds().map((p) => p.c))].sort(); return cs.length > 1 ? `<div class="seg"><button class="${pCat ? '' : 'a'}" onclick="pcat('')">Semua</button>${cs.map((c) => `<button class="${pCat == c ? 'a' : ''}" onclick="pcat(this.dataset.c)" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''; };
+const tierH = (p) => { const L = (p.tiers || []).slice().sort((a, b) => a.min - b.min); return L.length ? `<span class="pct" title="Harga grosir ${esc(tierTxt(p))}">${L.slice(0, 2).map((t) => `<i>${t.min}+ <u>−${esc(String(t.d))}%</u></i>`).join('')}${L.length > 2 ? `<i>+${L.length - 2}</i>` : ''}</span>` : ''; };
+function gridH() {
+  const t = pQ.toLowerCase(), promoSet = typeof promoSkuSet == 'function' ? promoSkuSet() : new Set(), focus = focusSet(), top = pCat == PTOP ? topSet() : null;
+  let L = actProds().filter((p) => (top ? top.has(p.id) : !pCat || p.c == pCat) && (!pSup || (p.sup || '') == pSup) && (!pPromo || promoSet.has(p.id)) && (!pFocus || focus.has(p.id)) && (!t || p.n.toLowerCase().includes(t) || String(p.sku || '').toLowerCase().includes(t) || String(p.kd || '').toLowerCase().includes(t)));
+  if (top) L = L.sort((a, b) => top.get(a.id) - top.get(b.id));
+  return L.map((p) => {
+    const kv = U.r == 'kanvas', st = kv ? vanQ(U.n, p.id) : pStock(p), fc = focus.has(p.id), pr = promoSet.has(p.id);
+    return `<button class="pc" ${st < 1 ? 'disabled' : ''} onclick="padd('${p.id}')"><span class="pch"><em style="--c:${COL[p.c.length % COL.length]}">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : esc(p.n[0] || '?')}</em><span class="pcs ${st < 1 ? 'out0' : st <= (p.min ?? 10) ? 'low1' : ''}">${st < 1 ? 'Habis' : (kv ? 'Mobil ' : 'Stok ') + st.toLocaleString('id-ID')}</span></span><b>${esc(p.n)}</b>${p.kd || fc || pr ? `<small class="mu">${fc ? '⭐ ' : ''}${pr ? '🎁 ' : ''}${p.kd ? esc(p.kd) : fc ? 'Fokus' : 'Promo'}</small>` : ''}<span class="pcp">${rp(p.pr)}</span>${tierH(p)}</button>`;
+  }).join('') || '<p class="mu">Produk tidak ditemukan dengan filter ini</p>';
+}
+// bar kategori: satu baris, digeser ke samping
+const catsH = () => { const cs = [...new Set(actProds().map((p) => p.c).filter(Boolean))].sort(); if (!cs.length) return ''; const b = (v, n) => `<button class="${pCat == v ? 'a' : ''}" aria-pressed="${pCat == v}" onclick="pcat(this.dataset.c)" data-c="${esc(v)}">${n}</button>`; return `<div class="catbar" role="group" aria-label="Kategori produk">${b('', 'Semua')}${topSet().size ? b(PTOP, 'Terlaris') : ''}${cs.map((c) => b(c, esc(c))).join('')}</div>`; };
 // filter cepat untuk mempermudah sales/kanvas order: per supplier, produk sedang promo, dan item fokus (target bulan ini)
 function pfiltH() {
   const sups = [...new Set(actProds().map((p) => p.sup).filter(Boolean))].sort(), fN = focusSet().size, promoN = (typeof promoSkuSet == 'function' ? promoSkuSet() : new Set()).size;
@@ -80,17 +93,17 @@ function cartH() {
   }).join('') : '<p class="mu">Belum ada item. Ketuk produk atau scan barcode.</p>';
   if (r.bdlApplied && r.bdlApplied.length) h += `<div class="cd" style="padding:8px;margin-top:6px"><small class="gr">🎁 Promo otomatis aktif: ${r.bdlApplied.map((a) => esc(a.n) + (a.mult > 1 ? ' ×' + a.mult : '') + ' (−' + rp(a.d) + ')').join(', ')}</small></div>`;
   h += `<div class="wrap" style="margin-top:8px"><button class="gh opick" style="flex:1" onclick="outPick()">${cCu && cust(cCu) ? '📍 <b>' + esc(cust(cCu).n) + '</b>' + (cust(cCu).kd ? ' <small class="kd">' + esc(cust(cCu).kd) + '</small>' : '') : '🔎 ' + ((U.r == 'sales' || U.r == 'kanvas') ? 'Pilih / cari outlet…' : 'Pelanggan umum — cari outlet…')}</button><button class="gh" onclick="outletForm(null,function(id){pcu(id);R()})">+ Outlet</button></div>${creditInfo()}`;
-  if (U.r == 'owner' && typeof tgtUsers == 'function') { const SK = tgtUsers().filter((u) => ['sales', 'kanvas'].includes(u.r)); if (SK.length) h += `<label><small class="mu">🎯 Omzet order ini untuk (mis. membetulkan kesalahan order karyawan)</small><select onchange="cAs=this.value">${['<option value="">— atas nama sendiri (pemilik) —</option>', ...SK.map((u) => `<option value="${esc(u.n)}" ${cAs == u.n ? 'selected' : ''}>${esc(u.n)} (${esc(ROLE[u.r] || u.r)})</option>`)].join('')}</select></label>`; }
+  if (U.r == 'owner' && typeof tgtUsers == 'function') { const SK = tgtUsers().filter((u) => ['sales', 'kanvas'].includes(u.r)); if (SK.length) h += `<details class="casw" ${cAs ? 'open' : ''}><summary>${ico('info')}<span>Omzet dicatat atas nama <b>${cAs ? esc(cAs) : 'Anda'}</b></span><u>Ubah</u></summary><small class="mu">Pilih karyawan bila order ini milik mereka, misalnya saat membetulkan nota.</small><select onchange="cAs=this.value;cartUp()">${['<option value="">— atas nama sendiri (pemilik) —</option>', ...SK.map((u) => `<option value="${esc(u.n)}" ${cAs == u.n ? 'selected' : ''}>${esc(u.n)} (${esc(ROLE[u.r] || u.r)})</option>`)].join('')}</select></details>`; }
   if ((needCI || !credOk) && cPay == 'Piutang') cPay = 'Tunai';
   h += `<div class="seg">${['Tunai', 'QRIS', 'Transfer', 'Piutang'].map((m) => `<button class="${cPay == m ? 'a' : ''}" ${m == 'Piutang' && (needCI || !credOk) ? `disabled title="${needCI ? 'Check-in di outlet ini dulu untuk order kredit' : !cCu ? 'Pilih outlet pelanggan dulu' : 'Outlet ini tunai saja — kredit dinonaktifkan pemilik'}"` : ''} onclick="ppay('${m}')">${m == 'Piutang' ? 'Kredit' : m}</button>`).join('')}</div>`;
   if ((cPay == 'QRIS' || cPay == 'Transfer') && typeof payBtn == 'function') { const b = payBtn(cPay, r.tot); if (b) h += `<div class="wrap" style="margin:6px 0">${b}</div>`; }
   if (pkgHas('kirim') && S.srv && cCu && U.r != 'kanvas') h += `<label class="row" style="margin:6px 0"><span>🚚 Diantar tim dropping${krOn() && cPay != 'Piutang' ? '<br><small class="or">Dibayar ' + cPay + ' saat barang tiba (ditagih dropping)</small>' : ''}</span><input type="checkbox" style="width:auto" ${krOn() ? 'checked' : ''} onchange="cKr=this.checked;cartUp()"></label>`;
-  if (ciNeeded() && cCu) { const cur = openCI(U.n); h += cur && cur.cid == cCu ? `<small class="gr">📍 Check-in aktif di outlet ini</small>` : `<div class="row" style="margin:6px 0"><small class="rd">🔒 Belum check-in di outlet ini — transaksi terkunci</small><button class="gh a" onclick="checkIn('${cCu}').then(cartUp)">Check-in</button></div>`; }
+  if (ciNeeded() && cCu) { const cur = openCI(U.n); h += cur && cur.cid == cCu ? `<small class="gr">📍 Check-in aktif di outlet ini</small>` : `<div class="cinfo">${ico('info')}<span>Check-in dulu di outlet ini untuk menyimpan order</span><button class="gh a" onclick="checkIn('${cCu}').then(cartUp)">Check-in</button></div>`; }
   if (cPay == 'Piutang') h += `<div class="fm2"><input type="number" placeholder="DP dibayar (opsional)" value="${cDp || ''}" onchange="cDp=num(this.value);cartUp()"><select onchange="cDpm=this.value"><option ${cDpm == 'Tunai' ? 'selected' : ''}>Tunai</option><option ${cDpm == 'Transfer' ? 'selected' : ''}>Transfer</option><option ${cDpm == 'QRIS' ? 'selected' : ''}>QRIS</option></select></div>`;
   h += `<input placeholder="Catatan" value="${esc(cNote)}" onchange="cNote=this.value" style="margin-top:6px">`;
   h += `<div class="tt" style="margin-top:8px">${row('Subtotal', rp(r.sub))}${row('Diskon item', rp(-r.ldt))}${r.cdPct ? row('Diskon total %', rp(-r.cdPct)) : ''}${r.cdFlat ? row('Diskon total Rp', rp(-r.cdFlat)) : ''}${row('PPN ' + (S.set.ppn || 0) + '%', rp(r.tax))}<h2>${rp(r.tot)}</h2></div>`;
   if (cPay == 'Piutang' && r.tot) h += `<small>Piutang baru: <b>${rp(r.tot - Math.min(cDp, r.tot))}</b></small>`;
-  h += `<div class="seg"><button onclick="ptahan()">Tahan</button><button onclick="planjut()">Lanjut (${S.hold.length})</button></div><button class="pr" ${items.length && !needCI ? '' : 'disabled'} onclick="pbayar()">${needCI ? '🔒 Check-in dulu untuk order' : (U.r == 'sales' || U.r == 'kanvas' || U.r == 'dropping') || krOn() || cPay == 'Piutang' ? '📝 Simpan order' : 'Bayar'}</button>`;
+  h += `<div class="seg"><button onclick="ptahan()">Tahan</button><button onclick="planjut()">Lanjut (${S.hold.length})</button></div><button class="pr" ${items.length && !needCI ? '' : 'disabled'} onclick="pbayar()">${needCI ? 'Check-in dulu untuk order' : (U.r == 'sales' || U.r == 'kanvas' || U.r == 'dropping') || krOn() || cPay == 'Piutang' ? '📝 Simpan order' : 'Bayar'}</button>`;
   return h;
 }
 const cbarH = () => { const n = cart.reduce((a, i) => a + i.q, 0), t = cart.filter((i) => prod(i.id)).length ? calc(cartItems(), cCd, cCdRp).tot : 0; return `<span>🛒 ${n} item${S.hold.length ? ' · ' + S.hold.length + ' ditahan' : ''}</span><span>${rp(t)} ›</span>`; };
@@ -114,7 +127,7 @@ function cartUp() { applyAutoPromos(); const el = $('#ct'); if (!el) return; el.
 const cartOpen = (o) => { const el = $('#ct'); if (el) el.classList.toggle('open', o); };
 VW.pos = () => {
   if ((U.r == 'sales' || U.r == 'kanvas') && !S.c.length && !cCu) { /* sales boleh tambah outlet langsung dari keranjang */ }
-  return (typeof shBar == 'function' ? shBar() : '') + `<div class="pos"><section><div class="srch"><input id="pq" placeholder="Cari nama / SKU — Enter menambah" value="${esc(pQ)}" oninput="pQ=this.value;$('#pg').innerHTML=gridH()" onkeydown="pkey(event)"><button class="gh" onclick="scanAdd()" title="Scan barcode / kamera">${ico('scan')}</button></div><div id="pfilt">${pfiltH()}</div><div id="pcats">${catsH()}</div><div class="grid" id="pg">${gridH()}</div></section><aside class="cd" id="ct">${cartH()}</aside></div><div class="cartbar" id="cb" onclick="cartOpen(true)">${cbarH()}</div>`;
+  return (typeof shBar == 'function' ? shBar() : '') + `<div class="pos"><section><div class="srch"><input id="pq" placeholder="Cari nama / SKU — Enter menambah" value="${esc(pQ)}" oninput="pQ=this.value;$('#pg').innerHTML=gridH()" onkeydown="pkey(event)"><button class="gh" onclick="scanAdd()" title="Scan barcode / kamera">${ico('scan')}</button></div><div id="pcats">${catsH()}</div><div id="pfilt">${pfiltH()}</div><div class="grid" id="pg">${gridH()}</div></section><aside class="cd" id="ct">${cartH()}</aside></div><div class="cartbar" id="cb" onclick="cartOpen(true)">${cbarH()}</div>`;
 };
 VW.pos.after = () => { if (applyAutoPromos()) cartUp(); };
 function pkey(e) {
@@ -122,7 +135,7 @@ function pkey(e) {
   const p = bySku(v) || (actProds().filter((x) => x.n.toLowerCase().includes(v.toLowerCase())).length == 1 ? actProds().find((x) => x.n.toLowerCase().includes(v.toLowerCase())) : null);
   if (p) { padd(p.id); pQ = ''; e.target.value = ''; $('#pg').innerHTML = gridH(); } else toast('Produk tidak ditemukan: ' + v);
 }
-const pcat = (c) => { pCat = c; $('#pcats').innerHTML = catsH(); $('#pg').innerHTML = gridH(); };
+const pcat = (c) => { pCat = c; const o = $('.catbar'), x = o ? o.scrollLeft : 0; $('#pcats').innerHTML = catsH(); $('#pg').innerHTML = gridH(); const n = $('.catbar'), a = n && $('.a', n); if (n) { n.scrollLeft = x; if (a) n.scrollTo({ left: a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' }); } };
 // bonus barang gratis hanya boleh otomatis dari sistem promo (admin ajukan → owner setujui, atau owner buat langsung) — tidak ada lagi tombol bonus manual di kasir, untuk mencegah fraud
 function padd(id, n = 1) {
   const p = prod(id); if (!p) return null;

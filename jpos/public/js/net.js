@@ -70,11 +70,11 @@ function updBadge() {
   let t = 'Lokal', c = 'wa';
   if (S.srv) {
     if (S.reauth) { t = 'Masuk ulang'; c = 'off'; }
-    else if (!navigator.onLine || SY.state == 'off') { t = 'Offline' + (q ? ' · ' + q + ' antrian' : ''); c = 'off'; }
-    else if (SY.state == 'sync') { t = 'Menyinkron…'; c = 'wa'; }
+    else if (!navigator.onLine || SY.state == 'off') { t = 'Offline' + (q ? ' · ' + q + ' tertunda' : ''); c = 'off'; }
+    else if (SY.state == 'sync') { t = q ? 'Mengirim ' + q + '…' : 'Menyinkron…'; c = 'wa'; }
     else if (isExp() || SY.state == 'exp') { t = 'Masa aktif habis'; c = 'off'; }
-    else if (SY.state == 'err') { t = 'Gagal sinkron'; c = 'wa'; }
-    else { t = q ? q + ' antrian' : 'Online'; c = q ? 'wa' : 'on'; }
+    else if (SY.state == 'err') { t = q ? q + ' tertunda' : 'Gagal sinkron'; c = 'wa'; }
+    else { t = q ? q + ' tertunda' : 'Online'; c = q ? 'wa' : 'on'; }
   }
   b.className = 'bd ' + c; b.textContent = t;
 }

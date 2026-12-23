@@ -39,7 +39,7 @@ const hp = (pin, sid, name) => pbkdf2(String(pin), sid + ':' + name.toLowerCase(
 const PIN = /^\d{4,8}$/, SID = /^[a-z0-9]{6,20}$/, NO = /^[A-Za-z0-9_-]{3,40}$/, NAME = /^[\p{L}\p{N} ._-]{2,40}$/u;
 const ROLES = ['owner', 'admin', 'akuntan', 'kasir', 'spg', 'sales', 'kanvas', 'dropping', 'barista', 'pelayan'];
 // kunci tema aplikasi yang valid (harus sama dengan THEMES di public/js/dash.js) — dipakai Head Admin utk tema layar login/registrasi semua pengguna
-const UI_THEMES = ['modern', 'klasik', 'robot', 'minimalis', 'mewah', 'ceria', 'alam', 'cafe', 'cahaya'];
+const UI_THEMES = ['terang', 'gelap', 'modern', 'klasik', 'robot', 'minimalis', 'mewah', 'ceria', 'alam', 'cafe', 'cahaya'];
 const KINDS = new Set(['sale', 'pay', 'retur', 'stk', 'apay', 'opn', 'exp', 'cap', 'jm', 'pu', 'cu', 'set', 'in', 'out', 'visit', 'loc', 'vout', 'sup', 'po', 'rcv', 'dlv', 'kas', 'sec', 'face', 'bst', 'tgt', 'shf', 'shs', 'tsk', 'kvl', 'kvb', 'kvr', 'gji', 'preq', 'bdl', 'rst', 'rstSel']);
 // ---- Hak akses: tiap kejadian butuh salah satu FITUR; fitur ditentukan paket toko (Head Admin) & matrix peran (Owner) ----
 const ALWAYS = 'dash set';

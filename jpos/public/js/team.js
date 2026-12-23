@@ -138,7 +138,7 @@ async function chatSend() {
 function chatBubble() {
   if ($('#chatbub')) return;
   const b = document.createElement('button'); b.id = 'chatbub'; b.className = 'chatbub'; b.setAttribute('aria-label', 'Chat');
-  b.innerHTML = '💬<em id="cbub-n"></em>'; b.onclick = chatBubbleOpen; document.body.appendChild(b);
+  b.innerHTML = ico('chat') + '<em id="cbub-n"></em>'; b.onclick = chatBubbleOpen; document.body.appendChild(b);
 }
 // dipanggil tiap R() — sembunyikan kalau belum login/toko lokal/sedang di halaman Chat sendiri/sedang di mode lain (pembeli/Head Admin)
 function chatBubbleSync() {
@@ -238,7 +238,9 @@ async function referralOpen() {
   } catch (e) { $('#refbody', m).innerHTML = `<h3>🤝 Referral</h3><p class="rd">${esc(e.message)}</p>`; }
 }
 function setTheme(t) { LS.set('jpos:theme', t); applyTheme(); R(); }
-function applyTheme() { const t = LS.get('jpos:theme', 'auto'); if (t == 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
+// tema Terang / Gelap menentukan mode warnanya sendiri; tema Aksen Brand mengikuti pilihan Terang/Gelap di HP ini
+function applyTheme() { const th = document.documentElement.dataset.th, t = th == 'gelap' ? 'dark' : th == 'terang' ? 'light' : LS.get('jpos:theme', 'auto'), auto = t == 'auto' && matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : t; if (auto == 'dark') document.documentElement.setAttribute('data-theme', 'dark'); else if (t == 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
+try { matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => applyTheme()); } catch (e) { }
 function saveSet() {
   const set = { addr: $('#sa').value.trim(), tel: $('#st').value.trim(), ppn: Math.max(0, Math.min(100, parseFloat($('#sp').value) || 0)), tempo: num($('#sd').value) || 30, jin: $('#sj').value || '08:00', od: $('#so').checked };
   emit('set', { set, name: $('#sn').value.trim() || S.name }); toast('Pengaturan disimpan'); R();
