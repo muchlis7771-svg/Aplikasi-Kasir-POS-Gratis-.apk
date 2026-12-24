@@ -1,7 +1,7 @@
 {
- "versionCode": 276,
+ "versionCode": 277,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Mengisi laporan Excel jauh lebih cepat, termasuk kolom GAP dan gambar laporan. Lama proses kini ditampilkan setelah selesai."
+ "notes": "Isi laporan Excel lebih cepat lagi: sheet yang tidak terpengaruh tidak dihitung ulang. Perbaikan: angka sheet HOW TO ACV tidak lagi berubah menjadi 0."
 }
