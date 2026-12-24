@@ -1,7 +1,7 @@
 {
- "versionCode": 277,
+ "versionCode": 278,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Isi laporan Excel lebih cepat lagi: sheet yang tidak terpengaruh tidak dihitung ulang. Perbaikan: angka sheet HOW TO ACV tidak lagi berubah menjadi 0."
+ "notes": "Baru: format Rencana Kunjungan Sales (RKS). Bulan yang kosong diisi dari data penjualan, target dari rata-rata 6 bulan + persen pilihanmu, dan outlet yang 6 bulan tidak transaksi diganti outlet yang aktif."
 }
