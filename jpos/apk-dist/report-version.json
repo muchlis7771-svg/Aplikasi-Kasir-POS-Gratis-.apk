@@ -1,7 +1,7 @@
 {
- "versionCode": 273,
+ "versionCode": 274,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Export Excel: tabel Tren_YTD sekarang mendatar, bulan Jan sampai Des ke samping. Kolom nama dan YTD tetap terlihat saat digeser, dan bulan yang datanya kosong diberi warna kuning."
+ "notes": "Lebih cepat: membuka Program Promo, rincian program, dan Celah Outlet. Layar tidak lagi menunggu upload atau sinkron selesai menyimpan, dan layar tunggu menjelaskan apa yang sedang dikerjakan."
 }
