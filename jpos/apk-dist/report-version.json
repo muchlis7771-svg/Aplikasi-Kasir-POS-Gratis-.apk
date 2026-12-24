@@ -1,7 +1,7 @@
 {
- "versionCode": 274,
+ "versionCode": 275,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Lebih cepat: membuka Program Promo, rincian program, dan Celah Outlet. Layar tidak lagi menunggu upload atau sinkron selesai menyimpan, dan layar tunggu menjelaskan apa yang sedang dikerjakan."
+ "notes": "Membuka dan mengisi laporan Excel jauh lebih cepat. Laporan yang pernah dibuka tidak dianalisa ulang selama file dan data penjualannya tidak berubah."
 }
