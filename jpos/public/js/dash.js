@@ -11,17 +11,19 @@ const quick = (L) => `<div class="qk">${L.map((q) => `<button onclick="go('${q[0
 const THEMES = [['terang', '☀️', 'Terang', 'Putih bersih, aksen biru', ['#2456d6', '#e6eaf2', '#ffffff']], ['gelap', '🌙', 'Gelap', 'Nyaman di malam hari, hemat baterai', ['#7d9bff', '#1a2338', '#0c111d']], ['modern', '💎', 'Aksen Brand', 'Biru safir & emas khas J-POS', ['#22366e', '#c9a24a', '#f6f4ef']]];
 // tema lama (sebelum v224) dipetakan ke 3 tema sekarang, jadi pilihan toko yang sudah tersimpan tetap berlaku
 const THOLD = { klasik: 'terang', minimalis: 'terang', ceria: 'terang', alam: 'terang', cafe: 'terang', cahaya: 'terang', robot: 'gelap', mewah: 'gelap' };
-const thNorm = (t) => (THEMES.some((x) => x[0] == t) ? t : THOLD[t] || 'modern');
+const thNorm = (t) => (THEMES.some((x) => x[0] == t) ? t : THOLD[t] || 'terang');
 const themePicks = () => THEMES;
 const DLAY = [['auto', '✨', 'Otomatis', 'Menyesuaikan peran & ukuran layar'], ['lengkap', '📊', 'Lengkap', 'Semua kartu, angka, grafik & analisis'], ['ringkas', '⚡', 'Ringkas', 'Kartu utama + tombol cepat + yang perlu perhatian'], ['angka', '🔢', 'Fokus angka', 'Kartu angka besar, tanpa grafik di atas'], ['grafik', '📈', 'Fokus grafik', 'Grafik & analisis langsung terbuka di atas'], ['lapangan', '🧭', 'Lapangan', 'Kunjungan outlet & check-in di paling atas']];
 const dlKey = () => 'jpos:dlay:' + SID + ':' + (U ? U.n : ''), thKey = () => 'jpos:thm:' + SID + ':' + (U ? U.n : '');
 const ownOk = () => U && (U.r == 'owner' || S.set.uiOwn !== false); // karyawan boleh mengganti sendiri?
-function themeNow() { const p = ownOk() ? LS.get(thKey(), '') : ''; return thNorm(p || (S && S.set.uiTheme) || 'modern'); }
+function themeNow() { const p = ownOk() ? LS.get(thKey(), '') : ''; return thNorm(p || (S && S.set.uiTheme) || 'terang'); } // toko baru / belum pernah memilih = Terang
 function dlayNow() {
   const p = ownOk() ? LS.get(dlKey(), '') : '', v = p && p != 'org' ? p : ((S.set.uiModel || {})[U.r] || 'auto');
   if (v != 'auto') return v; if ((typeof vwE == "function" ? vwE() : innerWidth) >= 1000) return 'lengkap'; return ['owner', 'admin', 'akuntan'].includes(U.r) ? 'lengkap' : ['sales', 'kanvas', 'dropping'].includes(U.r) ? 'lapangan' : 'ringkas';
 }
-function applyUiTheme() { try { document.body.dataset.th = document.documentElement.dataset.th = U && S ? themeNow() : thNorm(LS.get('jpos:info', {}).th || 'modern'); if (typeof applyTheme == 'function') applyTheme(); document.body.dataset.fn = document.documentElement.dataset.fn = U && S ? (S.set.uiFont || '') : ''; } catch (e) { } }
+// tema Terang ikut tombol Otomatis / Terang / Gelap di Pengaturan: saat gelap, palet Gelap yang dipakai
+const thShown = () => { const t = themeNow(); return t == 'terang' && wantDark() ? 'gelap' : t; };
+function applyUiTheme() { try { document.body.dataset.th = document.documentElement.dataset.th = U && S ? thShown() : thNorm(LS.get('jpos:info', {}).th || 'modern'); if (typeof applyTheme == 'function') applyTheme(); document.body.dataset.fn = document.documentElement.dataset.fn = U && S ? (S.set.uiFont || '') : ''; } catch (e) { } }
 // ---- gaya huruf modern (dipakai lewat Pengaturan → Gaya huruf, berlaku untuk semua karyawan seperti Tema) ----
 const FONTS = [['', 'Aa', 'Ikuti tema', 'Huruf bawaan tema yang dipilih'], ['inter', 'Aa', 'Modern Bersih', 'Inter — tegas, mudah dibaca di layar kecil'], ['poppins', 'Aa', 'Bulat Ramah', 'Poppins — lembut & hangat, pas untuk coffee/retail'], ['manrope', 'Aa', 'Elegan Rapi', 'Manrope — modern & profesional'], ['spacegrotesk', 'Aa', 'Tegas Digital', 'Space Grotesk — khas teknologi, berkarakter']];
 const FFAM = { inter: "Inter,sans-serif", poppins: "Poppins,sans-serif", manrope: "Manrope,sans-serif", spacegrotesk: "'Space Grotesk',sans-serif" };
@@ -37,7 +39,7 @@ function dlayPick() {
   const m = modal(`<h3>🎨 Tampilan saya</h3><small class="mu">Hanya untuk akun Anda di perangkat ini.${U.r == 'owner' ? ' Untuk mengatur semua karyawan: Pengaturan → Tampilan semua karyawan.' : ''}</small>
 <b style="font-size:13px">Tema</b><div class="mg pmg"><button data-t="" class="${!curT ? 'a' : ''}"><i>🏢</i><b>Ikuti toko</b><small>${esc((THEMES.find((x) => x[0] == thNorm(S.set.uiTheme)) || THEMES[0])[2])}</small></button>${themePicks().map((x) => `<button data-t="${x[0]}" class="${curT == x[0] ? 'a' : ''}"><i>${x[1]}</i><b>${x[2]}</b>${thSw(x)}</button>`).join('')}</div>
 <b style="font-size:13px">Model beranda</b><div class="mg pmg"><button data-l="" class="${!curL ? 'a' : ''}"><i>🏢</i><b>Ikuti toko</b><small>${esc((DLAY.find((x) => x[0] == ((S.set.uiModel || {})[U.r] || 'auto')) || DLAY[0])[2])}</small></button>${DLAY.map((x) => `<button data-l="${x[0]}" class="${curL == x[0] ? 'a' : ''}"><i>${x[1]}</i><b>${x[2]}</b><small>${x[3]}</small></button>`).join('')}</div>`, 'w');
-  $$('[data-t]', m).forEach((b) => (b.onclick = () => { LS.set(thKey(), b.dataset.t); m.close(); R(); }));
+  $$('[data-t]', m).forEach((b) => (b.onclick = () => { LS.set(thKey(), b.dataset.t); if (themeNow() == 'terang') LS.set('jpos:theme', 'light'); m.close(); R(); }));
   $$('[data-l]', m).forEach((b) => (b.onclick = () => { LS.set(dlKey(), b.dataset.l); m.close(); R(); }));
 }
 // pengaturan pemilik: tema & model untuk SEMUA karyawan
@@ -50,28 +52,12 @@ function uiOrgCard() {
 <button class="gh a" onclick="uiOrgSave()">Simpan untuk semua karyawan</button></div>`;
 }
 let UTH = null;
-function uiOrgSave() { const md = {}; $$('[data-um]').forEach((s) => (md[s.dataset.um] = s.value)); emit('set', { set: { uiTheme: UTH || thNorm(S.set.uiTheme), uiModel: md, uiOwn: $('#uown').checked } }); toast('Tampilan semua karyawan disimpan — berlaku setelah sinkron'); LS.set(thKey(), ''); R(); }
+function uiOrgSave() { const md = {}; $$('[data-um]').forEach((s) => (md[s.dataset.um] = s.value)); emit('set', { set: { uiTheme: UTH || thNorm(S.set.uiTheme), uiModel: md, uiOwn: $('#uown').checked } }); toast('Tampilan semua karyawan disimpan — berlaku setelah sinkron'); LS.set(thKey(), ''); if (themeNow() == 'terang') LS.set('jpos:theme', 'light'); R(); }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ut]'); if (!b) return; UTH = b.dataset.ut; $$('[data-ut]').forEach((x) => x.classList.toggle('a', x == b)); document.body.dataset.th = document.documentElement.dataset.th = UTH; applyTheme(); });
 /* ---- pemberitahuan penting untuk semua karyawan & pemilik — lonceng pojok kanan atas, muncul otomatis tiap ada perubahan (promo, harga, stok, pembelian dll) ---- */
 const NOTIF_ICO = { promo: '🎁', harga: '💲', stok: '📦', beli: '📥', produk: '🆕', kredit: '💳', mitra: '🤝', reset: '🔄' };
 const notifSeenKey = () => 'jpos:notifSeen:' + (U ? U.n.toLowerCase() : '');
-const notifUnseen = () => { const L = S.notif || []; if (!L.length) return 0; const seen = LS.get(notifSeenKey(), 0); return L.filter((x) => x.t > seen).length; };
-function notifBellH() { const n = S && U ? notifUnseen() : 0; return `<button class="bellbtn" id="notifbell" onclick="notifPanel()" aria-label="Pemberitahuan">${ico('bell')}${n ? '<em class="hbdg">' + (n > 99 ? '99+' : n) + '</em>' : ''}</button>`; }
 function notifBellUpd() { const b = $('#notifbell'); if (b) b.outerHTML = notifBellH(); }
-let NOTIFOPEN = 0;
-function notifPanel() {
-  const L = S.notif || [];
-  const m = modal(`<div class="row" style="margin:0"><h3 style="margin:0">🔔 Pemberitahuan</h3><button class="gh" style="padding:4px 8px" onclick="notifSeenAll()">Tandai semua dibaca</button></div>
-<div id="notiflist" class="notiflist"></div>${L.length > 8 ? `<button class="gh" style="margin-top:8px" id="notifmore"></button>` : ''}`, 'w');
-  const seen = LS.get(notifSeenKey(), 0);
-  const draw = () => {
-    const show = L.slice(0, NOTIFOPEN ? L.length : 8);
-    $('#notiflist', m).innerHTML = show.map((x) => `<button class="notifrow ${x.t > seen ? 'new' : ''}" data-nno="${esc(x.no)}"><span class="ni">${NOTIF_ICO[x.kind] || '🔔'}</span><span class="nt"><b>${esc(x.msg)}</b><small>${esc(x.u || '')} · ${agoTxt(x.t)}</small></span></button>`).join('') || '<p class="mu">Belum ada pemberitahuan.</p>';
-    const more = $('#notifmore', m); if (more) { more.textContent = NOTIFOPEN ? 'Sembunyikan' : 'Lihat semua (' + L.length + ')'; more.onclick = () => { NOTIFOPEN = NOTIFOPEN ? 0 : 1; draw(); }; }
-    $$('.notifrow', m).forEach((b) => (b.onclick = () => { const x = L.find((y) => y.no == b.dataset.nno); m.close(); if (x) notifGo(x); }));
-  };
-  draw(); notifSeenAll(true);
-}
 // klik notifikasi → langsung ke halaman terkait; promo yang masih menunggu persetujuan langsung buka dialog persetujuan pemilik
 function notifGo(x) {
   if (x.kind == 'promo') { go('prod'); if (U.r == 'owner' && /menunggu persetujuan/.test(x.msg) && typeof bundleAtur == 'function') setTimeout(bundleAtur, 150); return; }
@@ -81,7 +67,6 @@ function notifGo(x) {
   if (x.kind == 'mitra') return go(/menyetujui jadi mitra/.test(x.msg) ? 'dnet' : 'set');
   if (x.kind == 'reset') return pkgHas('jur') && can('jur') ? go('jur') : go('lap');
 }
-function notifSeenAll(silent) { LS.set(notifSeenKey(), Date.now()); notifBellUpd(); if (!silent) R(); }
 // bunyi notifikasi singkat saat ada pemberitahuan baru masuk (bukan saat pertama kali buka app)
 let NOTIFLASTNO;
 function notifBeep() { try { const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.value = 0.18; o.connect(g); g.connect(ctx.destination); o.start(); o.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35); o.stop(ctx.currentTime + 0.36); setTimeout(() => ctx.close(), 500); } catch (e) { } }
@@ -135,10 +120,11 @@ function drawTeamMap() {
 }
 
 const greet = () => { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; };
-const todayLong = () => new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
-const spark = (vals) => { const mx = Math.max(1, ...vals), w = 100, h = 30, pts = vals.map((v, i) => [(i / Math.max(1, vals.length - 1)) * w, h - (v / mx) * (h - 4) - 2]); const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' '); return `<svg class="spk" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${d} L${w} ${h} L0 ${h}Z" fill="#ffffff26"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`; };
-const heroCard = (title, val, sub, chg, extra, vals, cafe) => `<div class="cd hero hero2${cafe ? ' hero-cafe' : ''}"><div class="row" style="margin:0;align-items:flex-start"><span><b class="hg">${cafe ? '☕ ' : ''}${greet()}, ${esc(U.n)} 👋</b><br><small>${todayLong()}</small></span><span class="hbadge">${esc({ owner: 'Pemilik', admin: 'Admin', akuntan: 'Akuntan', kasir: 'Kasir', sales: 'Sales', dropping: 'Dropping' }[U.r] || U.r)}</span></div>
-<div class="hmain"><span><small>${title}</small><h2>${val}</h2><small>${sub}${chg != null ? ` <b class="hchip">${chg >= 0 ? '▲' : '▼'} ${Math.abs(chg)}%</b>` : ''}</small></span>${vals ? spark(vals) : ''}</div>${extra ? `<div class="hsplit">${extra.map((x) => `<span><small>${x[0]}</small><b>${x[1]}</b></span>`).join('')}</div>` : ''}</div>`;
+const todayLong = () => new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+// grafik mini 7 hari: label tanggal di bawah, nilai muncul saat disentuh / diarahkan
+const spark = (D) => { const vals = D.map((d) => d.v), mx = Math.max(1, ...vals), n = vals.length, w = 100, h = 40, pts = vals.map((v, i) => [((i + 0.5) / n) * w, h - (v / mx) * (h - 7) - 3]); const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' '); return `<div class="spw"><small>${n} hari terakhir</small><div class="spb"><svg class="spk" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d} L${pts[n - 1][0]} ${h} L${pts[0][0]} ${h}Z" fill="currentColor" opacity=".13"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><div>${D.map((x) => `<button type="button" data-tip="${esc(x.l)} · ${rp(x.v)}" aria-label="${esc(x.l)}: ${rp(x.v)}"></button>`).join('')}</div></div><div class="spx">${D.map((x) => `<i>${esc(x.l)}</i>`).join('')}</div></div>`; };
+const heroCard = (title, val, sub, chg, extra, vals, cafe) => `<div class="cd hero hero2${cafe ? ' hero-cafe' : ''}"><div class="row" style="margin:0;align-items:flex-start"><span><b class="hg">${greet()}, ${esc(U.n)}</b><br><small>${todayLong()}</small></span><span class="hbadge">${esc({ owner: 'Pemilik', admin: 'Admin', akuntan: 'Akuntan', kasir: 'Kasir', sales: 'Sales', dropping: 'Dropping' }[U.r] || U.r)}</span></div>
+<div class="hmain"><span><small>${title}</small><h2>${val}</h2><small>${sub}${chg != null ? ` <b class="hchip ${chg < 0 ? 'dn' : ''}" title="Dibanding kemarin">${chg >= 0 ? '▲' : '▼'} ${Math.abs(chg)}%</b> <span class="hvs">dari kemarin</span>` : ''}</small></span>${vals ? spark(vals) : ''}</div>${extra ? `<div class="hsplit">${extra.map((x) => `<span><small>${x[0]}</small><b>${x[1]}</b></span>`).join('')}</div>` : ''}</div>`;
 const tiles2 = (L) => `<div class="qt2">${L.filter((q) => can(q[0])).map((q) => `<button onclick="${q[3] || `go('${q[0]}')`}"><i style="--c:${q[4] || '#22366e'}">${tIco(q)}</i><span>${q[2]}</span>${q[5] ? `<em>${q[5]}</em>` : ''}</button>`).join('')}</div>`;
 const lineItem = (ic, col, l, sub, v, cls, on) => `<button class="li2" ${on ? `onclick="${on}"` : ''}><i style="--c:${col}">${eIco(ic)}</i><span><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</span><b class="${cls || ''}">${v}</b>${on ? '<u>›</u>' : ''}</button>`;
 const pctCh = (a, b) => (b ? Math.round(((a - b) / b) * 100) : null);
@@ -158,13 +144,21 @@ function neracaTrend(n) {
   };
 }
 const neracaChartCard = () => { const NT = neracaTrend(14); return `<div class="cd"><div class="row" style="margin:0"><h3 style="margin:0">📐 Pergerakan Neraca</h3><small class="mu">14 hari terakhir</small></div><small class="mu">Kas &amp; Bank, Piutang, Persediaan (aset) vs Utang &amp; Modal (kewajiban+ekuitas) — saldo per hari dari jurnal.</small><div style="margin-top:8px">${multiLine(NT.labels, NT.series)}</div></div>`; };
+// saldo awal kas / bank = setoran modal pemilik (jurnal yang sama dengan Keuangan → Modal / prive)
+function saldoAwal() {
+  const k = bal('1101'), b = bal('1102');
+  const m = modal(`<h3>Isi saldo awal</h3><small class="mu">Isi uang yang benar-benar ada sekarang. Selisihnya dicatat sebagai setoran modal pemilik, jadi Kas, Bank, dan Neraca langsung cocok.</small>${row('Kas tunai tercatat', rp(k), k < 0 ? 'rd' : '')}${row('Bank & QRIS tercatat', rp(b), b < 0 ? 'rd' : '')}<div class="fm2"><input id="sak" type="number" placeholder="Kas tunai sebenarnya (Rp)"><input id="sab" type="number" placeholder="Saldo bank sebenarnya (Rp)"></div><small class="mu" id="sai"></small><button class="pr" id="ok">Simpan saldo awal</button>`);
+  const df = () => [[$('#sak', m).value, k, 'Tunai'], [$('#sab', m).value, b, 'Transfer']].filter((x) => String(x[0]).trim() !== '').map((x) => [num(x[0]) - x[1], x[2]]).filter((x) => x[0]);
+  m.addEventListener('input', () => { $('#sai', m).textContent = df().map((x) => (x[1] == 'Tunai' ? 'Kas ' : 'Bank ') + (x[0] > 0 ? '+' : '−') + rp(Math.abs(x[0]))).join(' · '); });
+  $('#ok', m).onclick = () => { const D = df(); if (!D.length) return toast('Isi saldo sebenarnya dulu'); if (D.some((x) => x[0] < 0) && !confirm('Saldo yang Anda isi lebih kecil dari catatan. Selisihnya dicatat sebagai pengambilan pemilik (prive). Lanjutkan?')) return; D.forEach((x) => emit('cap', { t2: x[0] > 0 ? 'modal' : 'prive', amt: Math.abs(x[0]), d: x[0] > 0 ? 'Saldo awal kas/bank' : 'Penyesuaian saldo kas/bank', m: x[1] })); m.close(); toast('Saldo awal disimpan'); R(); };
+}
 function dashAdmin() {
   const [t0, t1] = todayR(), [m0, m1] = monthR(), A = salesAgg(t0, t1), M = salesAgg(m0, m1), L = lr(m0, m1), Y = salesAgg(t0 - 864e5, t0 - 1);
-  const low = S.p.filter((p) => !p.x && p.st <= (p.min ?? 10)), od = S.c.filter((c) => !c.x && overdue(c.id) > 0).sort((a, b) => overdue(b.id) - overdue(a.id));
+  const low = actProds().filter((p) => pStock(p) > 0 && pStock(p) <= (p.min ?? 10)), out0 = actProds().filter((p) => pStock(p) <= 0), kb0 = bal('1101') + bal('1102'), dl = S.plan == 'lifetime' ? null : daysLeft(), od = S.c.filter((c) => !c.x && overdue(c.id) > 0).sort((a, b) => overdue(b.id) - overdue(a.id));
   const cats = Object.entries(M.byC).map(([k, v]) => ({ l: k, v: v.v })).sort((a, b) => b.v - a.v).slice(0, 6);
   const prods = Object.entries(M.byP).map(([k, v]) => ({ l: k, v: v.v })).sort((a, b) => b.v - a.v).slice(0, 6);
   const users = Object.entries(M.byU).map(([k, v]) => ({ l: k, v: v.v })).sort((a, b) => b.v - a.v);
-  const hadir = S.att.filter((a) => a.k == 'in' && dkey(a.t) == dkey(Date.now())).length, d7 = dayAgg(7).map((d) => d.v);
+  const hadir = S.att.filter((a) => a.k == 'in' && dkey(a.t) == dkey(Date.now())).length, d7 = dayAgg(7);
   const onl = typeof ONL != 'undefined' && S.srv ? ONL.orders.filter(needAct).length : 0, odSum = od.reduce((a, c) => a + overdue(c.id), 0);
   const dq = can('kirim') ? deliveries().filter((x) => dlSt(x) == 'baru').length : 0, dgo = can('kirim') ? deliveries().filter((x) => ['tugas', 'ambil', 'jalan', 'tiba'].includes(dlSt(x))).length : 0;
   const fl = can('aud') ? S.att.filter((a) => dkey(a.t) == dkey(Date.now()) && (fxTxt(a).length || (a.dist != null && a.dist > CIR()))).length + (S.sec || []).filter((x) => dkey(x.t) == dkey(Date.now())).length : 0;
@@ -176,15 +170,18 @@ function dashAdmin() {
     poW ? lineItem('📥', '#27407e', poW + ' PO menunggu barang', 'Terima barang saat tiba', 'Lihat', '', "bTab='po';go('beli')") : '',
     onl ? lineItem('🛎️', '#ff6b6b', onl + ' pesanan meja baru', 'Segera konfirmasi agar pembeli tidak menunggu', 'Proses', 'or', "ONL.tab='ord';go('onl')") : '',
     od.length ? lineItem('⏰', '#ff5d73', od.length + ' outlet lewat jatuh tempo', od.slice(0, 3).map((c) => esc(c.n)).join(', '), rp(odSum), 'rd', "oOpen('od')") : '',
-    low.length ? lineItem('📦', '#ff9f43', low.length + ' produk stok menipis', low.slice(0, 3).map((p) => esc(p.n) + ' (' + p.st + ')').join(', '), 'Lihat', 'or', can('ana') ? "ANA.tab='stok';go('ana')" : "go('prod')") : '',
+    out0.length ? lineItem('📦', '#dc2626', '<span class="chip r">Stok habis</span> ' + out0.length + ' produk', out0.slice(0, 3).map((p) => esc(p.n)).join(', '), 'Lihat', 'rd', "prF='out';go('prod')") : '',
+    low.length ? lineItem('📦', '#d97706', '<span class="chip o">Stok menipis</span> ' + low.length + ' produk', low.slice(0, 3).map((p) => esc(p.n) + ' (' + pStock(p) + ')').join(', '), 'Lihat', 'or', "prF='low';go('prod')") : '',
   ].filter(Boolean);
+  if (dl != null && dl <= 14) todo.unshift(lineItem('⏰', '#d97706', dl < 0 ? 'Masa aktif toko sudah habis' : dl == 0 ? 'Langganan berakhir hari ini' : 'Langganan berakhir ' + dl + ' hari lagi', 's/d ' + dstr(S.exp), U.r == 'owner' && S.srv ? 'Perpanjang' : '', 'or', U.r == 'owner' && S.srv ? 'renewOpen()' : ''));
+  if (kb0 < 0 && (can('kas') || can('keu'))) todo.unshift(lineItem('💵', '#dc2626', 'Saldo kas + bank minus', 'Pengeluaran yang dicatat lebih besar dari uang masuk. Biasanya saldo awal belum diisi.', rp(kb0), 'rd') + `<div class="li2x"><button class="gh" onclick="${can('kas') ? "kAcc='all';go('kas')" : "go('keu')"}">Lihat rincian</button>${U.r == 'owner' ? '<button class="gh a" onclick="saldoAwal()">Isi saldo awal</button>' : ''}</div>`);
   const Q = [['pos', '🛒', 'Kasir', 0, '#22366e'], ...(can('onl') && S.srv ? [['onl', '🛎️', 'Pesanan', 0, '#ff6b6b', onl || '']] : []), ['prod', '📦', 'Produk', 0, '#ff9f43'], ...(S.set.biz == 'cafe' ? [['meja', '🪑', 'Meja', 0, '#6c5ce7']] : [['outlet', '📍', 'Outlet', 0, '#00b894']]), ...(can('beli') ? [['beli', '📥', 'Beli', 0, '#27407e', poW || '']] : []), ...(can('kirim') ? [['kirim', '🚚', 'Antar', 0, '#e17055', dq || '']] : []), ['lap', '📊', 'Laporan', 0, '#54a0ff'], ['abs', '🕒', 'Absen', 0, '#20bf6b'], ...(can('kas') ? [['kas', '📘', 'Kas', 0, '#00a58e']] : []), ...(can('aud') ? [['aud', '🛡️', 'Audit', 0, '#e84393', fl || '']] : []), ['keu', '🧾', 'Keuangan', 0, '#fd9644'], ['chat', '💬', 'Chat', 0, '#4b7bec'], ['set', '⚙️', 'Pengaturan', 0, '#778ca3']].filter((x, i, a) => a.findIndex((y) => y[0] == x[0]) == i && can(x[0])).slice(0, 8);
   const rk = (v) => v < 0 ? '−' + rk(-v) : ((typeof vwE == "function" ? vwE() : innerWidth) >= 760 ? rp(v) : Math.abs(v) >= 1e9 ? 'Rp' + (v / 1e9).toFixed(1).replace('.', ',') + ' M' : Math.abs(v) >= 1e6 ? 'Rp' + (v / 1e6).toFixed(1).replace('.', ',') + ' jt' : rp(v));
   const kpi = (ic, c, l, v, sub, on) => `<button class="kpi" style="--c:${c}" ${on ? `onclick="${on}"` : ''}><i>${eIco(ic)}</i><span><small>${l}</small><b class="${/^[−-]/.test(v) ? 'rd' : ''}">${v}</b>${sub ? `<em>${sub}</em>` : ''}</span></button>`;
-  const kb = bal('1101') + bal('1102'), K = `<div class="kpis">${kpi('💵', '#10b981', 'Kas + Bank', rk(kb), kb < 0 ? 'minus · lihat rincian' : 'uang tersedia', can('kas') ? "kAcc='all';go('kas')" : can('keu') ? "go('keu')" : '')}${kpi('📈', '#33508f', 'Laba bulan ini', rk(L.laba), L.laba < 0 ? 'rugi' : 'setelah beban', can('lap') ? "go('lap')" : '')}${kpi('🧾', '#f59e0b', 'Piutang outlet', rk(arTotal()), od.length ? od.length + ' lewat tempo' : 'aman', od.length ? "oOpen('od')" : "oOpen('ar')")}${kpi('📦', '#3b82f6', 'Stok layak jual', rk(stockValue()), (low.length ? low.length + ' menipis' : S.p.filter((p) => !p.x).length + ' produk') + (badUnits() ? ' · bad ' + badUnits() : ''), "go('prod')")}</div>`;
-  return `<div class="dtop">` + heroCard('Omzet hari ini', rp(A.net), A.n + ' transaksi', pctCh(A.net, Y.net), [['Laba kotor', rp(A.profit)], ['Bulan ini', rp(M.net)], ['Hadir', hadir + ' orang']], d7) + K + `</div>`
+  const kb = bal('1101') + bal('1102'), K = `<div class="kpis">${kpi('💵', '#10b981', 'Kas + Bank', rk(kb), kb < 0 ? 'minus · lihat rincian' : 'uang tersedia', can('kas') ? "kAcc='all';go('kas')" : can('keu') ? "go('keu')" : '')}${kpi('📈', '#33508f', 'Laba bulan ini', rk(L.laba), L.net > 0 ? 'margin bersih ' + mgnTx((L.laba / L.net) * 100) : 'belum ada penjualan', can('lap') ? "go('lap')" : '')}${kpi('🧾', '#d97706', 'Piutang outlet', rk(arTotal()), arTotal() ? '<span class="' + (odSum ? 'rd' : '') + '">Jatuh tempo ' + rk(odSum) + '</span><span>Belum ' + rk(arTotal() - odSum) + '</span>' : 'tidak ada piutang', od.length ? "oOpen('od')" : "oOpen('ar')")}${kpi('📦', '#3b82f6', 'Stok layak jual', rk(stockValue()), (low.length + out0.length ? [out0.length ? out0.length + ' habis' : '', low.length ? low.length + ' menipis' : ''].filter(Boolean).join(' · ') : S.p.filter((p) => !p.x).length + ' produk') + (badUnits() ? ' · bad ' + badUnits() : ''), "go('prod')")}</div>`;
+  return `<div class="dtop">` + heroCard('Omzet hari ini', rp(A.net), A.n ? A.n + ' transaksi' : 'Belum ada transaksi', A.n ? pctCh(A.net, Y.net) : null, [['Laba kotor', rp(A.profit)], ['Bulan ini', rp(M.net)], ['Hadir', hadir + ' orang']], d7) + K + `</div>`
     + tiles2(Q)
-    + `<div class="cd todo"><div class="row" style="margin:0 0 6px"><h3 style="margin:0">Perlu perhatian</h3><small class="mu">${todo.length || ''}</small></div>${todo.slice(0, 4).join('') || '<div class="okbox">✨ Semua aman hari ini</div>'}</div>`
+    + `<div class="cd todo"><div class="row" style="margin:0 0 6px"><h3 style="margin:0">Perlu perhatian</h3><small class="mu">${todo.length || ''}</small></div>${todo.slice(0, 7).join('') || '<div class="okbox">Semua aman hari ini</div>'}</div>`
     + visitCard(false)
     + `<details class="more" ${(typeof vwE == "function" ? vwE() : innerWidth) >= 760 ? 'open' : ''}><summary>Lihat analisis lengkap</summary>`
     + `<div class="cd"><h3>💼 Posisi keuangan</h3>${lineItem('💵', '#00b894', 'Kas + Bank', 'uang tersedia', rp(kb), kb < 0 ? 'rd' : 'gr', can('kas') ? "kAcc='all';go('kas')" : '')}${lineItem('📈', '#22366e', 'Laba bersih bulan ini', 'setelah semua beban', rp(L.laba), L.laba < 0 ? 'rd' : '')}${lineItem('🧾', '#ff9f43', 'Piutang outlet', od.length + ' jatuh tempo', rp(arTotal()), '', can('lap') ? "go('lap')" : '')}${lineItem('🏦', '#ff5d73', 'Utang usaha', 'ke supplier', rp(apTotal()))}${lineItem('📦', '#54a0ff', 'Stok layak jual', S.p.filter((p) => !p.x).length + ' produk', rp(stockValue()))}${badUnits() ? lineItem('🗑️', '#ef4444', 'Bad stock', badUnits() + ' unit menunggu pemusnahan / sortir', rp(badValue()), 'rd', "RTO.tab='bad';go('retur')") : ''}</div>`
@@ -202,7 +199,7 @@ function dashCafe() {
   const cats = Object.entries(M.byC).map(([k, v]) => ({ l: k, v: v.v })).sort((a, b) => b.v - a.v).slice(0, 6);
   const prods = Object.entries(M.byP).map(([k, v]) => ({ l: k, v: v.v })).sort((a, b) => b.v - a.v).slice(0, 6);
   const users = Object.entries(M.byU).map(([k, v]) => ({ l: k, v: v.v })).sort((a, b) => b.v - a.v);
-  const hadir = S.att.filter((a) => a.k == 'in' && dkey(a.t) == dkey(Date.now())).length, d7 = dayAgg(7).map((d) => d.v);
+  const hadir = S.att.filter((a) => a.k == 'in' && dkey(a.t) == dkey(Date.now())).length, d7 = dayAgg(7);
   const onl = typeof ONL != 'undefined' && S.srv ? ONL.orders.filter(needAct).length : 0, pst = (S.pst || []).length;
   const poW = can('beli') ? (S.po || []).filter((x) => x.st == 'dipesan' || x.st == 'sebagian').length : 0, apOd = (can('beli') || can('keu')) ? S.ap.filter((a) => apOut(a) > 0 && a.due < Date.now()) : [];
   const todo = [
@@ -216,7 +213,7 @@ function dashCafe() {
   const rk = (v) => v < 0 ? '−' + rk(-v) : ((typeof vwE == "function" ? vwE() : innerWidth) >= 760 ? rp(v) : Math.abs(v) >= 1e9 ? 'Rp' + (v / 1e9).toFixed(1).replace('.', ',') + ' M' : Math.abs(v) >= 1e6 ? 'Rp' + (v / 1e6).toFixed(1).replace('.', ',') + ' jt' : rp(v));
   const kpi = (ic, c, l, v, sub, on) => `<button class="kpi" style="--c:${c}" ${on ? `onclick="${on}"` : ''}><i>${eIco(ic)}</i><span><small>${l}</small><b class="${/^[−-]/.test(v) ? 'rd' : ''}">${v}</b>${sub ? `<em>${sub}</em>` : ''}</span></button>`;
   const kb = bal('1101') + bal('1102'), K = `<div class="kpis">${kpi('💵', '#10b981', 'Kas + Bank', rk(kb), kb < 0 ? 'minus · lihat rincian' : 'uang tersedia', can('kas') ? "kAcc='all';go('kas')" : can('keu') ? "go('keu')" : '')}${kpi('📈', '#33508f', 'Laba bulan ini', rk(L.laba), L.laba < 0 ? 'rugi' : 'setelah beban', can('lap') ? "go('lap')" : '')}${kpi('🪑', '#6c5ce7', 'Meja', nMeja, nMeja ? 'tersedia untuk QR pesan' : 'belum ada meja', "go('meja')")}${kpi('🧂', '#3b82f6', 'Bahan baku', rk(bahanValue), lowB.length ? lowB.length + ' menipis' : ingProds().length + ' jenis', "prTab='bhn';go('prod')")}</div>`;
-  return `<div class="dtop">` + heroCard('Omzet hari ini', rp(A.net), A.n + ' transaksi', pctCh(A.net, Y.net), [['Laba kotor', rp(A.profit)], ['Bulan ini', rp(M.net)], ['Hadir', hadir + ' orang']], d7, true) + K + `</div>`
+  return `<div class="dtop">` + heroCard('Omzet hari ini', rp(A.net), A.n ? A.n + ' transaksi' : 'Belum ada transaksi', A.n ? pctCh(A.net, Y.net) : null, [['Laba kotor', rp(A.profit)], ['Bulan ini', rp(M.net)], ['Hadir', hadir + ' orang']], d7, true) + K + `</div>`
     + tiles2(Q)
     + `<div class="cd todo"><div class="row" style="margin:0 0 6px"><h3 style="margin:0">Perlu perhatian</h3><small class="mu">${todo.length || ''}</small></div>${todo.slice(0, 4).join('') || '<div class="okbox">✨ Semua aman hari ini</div>'}</div>`
     + `<details class="more" ${(typeof vwE == "function" ? vwE() : innerWidth) >= 760 ? 'open' : ''}><summary>Lihat analisis lengkap</summary>`
@@ -252,7 +249,7 @@ function dashSales() {
   const perC = {}; mm.forEach((s) => { const k = s.cn || 'Umum'; perC[k] = (perC[k] || 0) + netSale(s); });
   const lastV = {}; vis.forEach((v) => (lastV[v.cid] = Math.max(lastV[v.cid] || 0, v.t)));
   const due = myc.filter((c) => !lastV[c.id] || Date.now() - lastV[c.id] > 14 * 864e5).slice(0, 5);
-  return ciBar() + heroCard('Omzet Anda bulan ini', rp(omz), mm.length + ' order', null, [['Order hari ini', mine(t0, t1).length], ['Kunjungan', vToday + ' hari ini'], ['Outlet saya', myc.length]], dayAgg(7, (s) => s.u == U.n).map((d) => d.v))
+  return ciBar() + heroCard('Omzet Anda bulan ini', rp(omz), mm.length + ' order', null, [['Order hari ini', mine(t0, t1).length], ['Kunjungan', vToday + ' hari ini'], ['Outlet saya', myc.length]], dayAgg(7, (s) => s.u == U.n))
     + visitCard(true)
     + tiles2([['outlet', '➕', 'Outlet baru', 'go(\'outlet\');setTimeout(()=>outletForm(),80)', '#00b894'], ['outlet', '📍', 'Outlet & peta', 0, '#22366e'], ['pos', '📝', 'Buat order', 0, '#ff9f43'], ['abs', '🕒', 'Absen', 0, '#20bf6b'], ['retur', '↩️', 'Ambil retur', 0, '#ef4444']])
     + `<div class="cd">${lineItem('🧾', '#ff9f43', 'Piutang outlet saya', 'tagih saat kunjungan', rp(ar), ar ? 'or' : '', "oSort='debt';go('outlet')")}${lineItem('🚶', '#22366e', 'Kunjungan bulan ini', 'check-in di outlet', vMonth)}</div>`

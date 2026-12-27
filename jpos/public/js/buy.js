@@ -5,7 +5,8 @@
 let bTab = 'po', bFil = '', POD = null, SPQ = '';
 const supOf = (id) => (S.sup || []).find((s) => s.id == id);
 const poNo = () => 'PO-' + String((S.po || []).length + 1).padStart(4, '0');
-const poTot = (po) => po.L.reduce((a, l) => a + l.q * l.c, 0);
+const poTot = (po) => poSum(po).tot; // termasuk diskon / ongkir / PPN bila diisi
+let bSup = '', bQ = '', bPay = ''; // filter daftar PO
 const poRecv = (po) => po.L.reduce((a, l) => a + l.rq * l.c, 0);
 const poLeft = (po) => po.L.reduce((a, l) => a + (l.q - l.rq), 0);
 const POST = { dipesan: ['Dipesan', 'o'], sebagian: ['Sebagian', ''], diterima: ['Diterima', 'g'], batal: ['Batal', 'r'] };
@@ -19,9 +20,12 @@ VW.beli0 = () => {
   const wait = act.reduce((t, p) => t + (poTot(p) - poRecv(p)), 0), ut = apl.reduce((t, a) => t + apOut(a), 0), od = apl.filter((a) => a.due < now).reduce((t, a) => t + apOut(a), 0);
   let body = '';
   if (bTab == 'po') {
-    const L = (S.po || []).filter((p) => !bFil || p.st == bFil).slice().reverse();
-    body = `<div class="cd"><div class="seg" style="margin-top:0">${[['', 'Semua'], ['dipesan', 'Dipesan'], ['sebagian', 'Sebagian'], ['diterima', 'Diterima'], ['batal', 'Batal']].map((x) => `<button class="${bFil == x[0] ? 'a' : ''}" onclick="bFil='${x[0]}';R()">${x[1]}</button>`).join('')}</div></div>`
-      + (L.map((p) => `<div class="cd" onclick="poDetail('${p.id}')" style="cursor:pointer"><div class="row" style="margin:0"><b>${esc(p.no)} · ${esc(p.sn || '-')}</b><span class="chip ${POST[p.st][1]}">${POST[p.st][0]}</span></div><small class="mu">${dstr(p.t)} · ${p.L.length} barang · oleh ${esc(p.u)}${p.eta ? ' · tiba ' + dstr(p.eta) : ''}</small><div class="row" style="margin:6px 0 0"><span>Total</span><b>${rp(poTot(p))}</b></div>${p.st == 'sebagian' ? `<small class="or">Terima ${rp(poRecv(p))} · sisa ${poLeft(p)} unit</small>` : ''}</div>`).join('') || '<div class="cd mu">Belum ada pesanan. Ketuk “+ Buat PO” untuk memesan stok ke supplier.</div>');
+    const DR = S.pod || [], q = bQ.trim().toLowerCase(), hit = (p) => (!bSup || p.sup == bSup) && (!q || ((p.no || '') + ' ' + (p.sn || '') + ' ' + p.L.map((l) => l.n).join(' ')).toLowerCase().includes(q));
+    const L = bFil == 'draft' ? [] : (S.po || []).filter((p) => (!bFil || p.st == bFil) && hit(p) && (!bPay || (poPaySt(p) || [])[2] == bPay)).slice().reverse(), D = !bFil || bFil == 'draft' ? DR.filter((d) => !bPay && hit(d)).slice().reverse() : [];
+    body = `<div class="cd"><div class="seg" style="margin-top:0">${[['', 'Semua'], ...(DR.length ? [['draft', 'Draft (' + DR.length + ')']] : []), ['dipesan', 'Dipesan'], ['sebagian', 'Sebagian'], ['diterima', 'Diterima'], ['batal', 'Batal']].map((x) => `<button class="${bFil == x[0] ? 'a' : ''}" onclick="bFil='${x[0]}';R()">${x[1]}</button>`).join('')}</div>
+<div class="frow" style="margin-bottom:0"><input placeholder="Cari nomor PO / barang" value="${esc(bQ)}" onchange="bQ=this.value;R()"><select aria-label="Supplier" onchange="bSup=this.value;R()"><option value="">Semua supplier</option>${supList().map((s) => `<option value="${esc(s.id)}" ${bSup == s.id ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}</select><select aria-label="Status bayar" onchange="bPay=this.value;R()">${[['', 'Semua status bayar'], ['ln', 'Lunas'], ['tp', 'Tempo'], ['jt', 'Jatuh tempo'], ['bt', 'Belum ditagih']].map((x) => `<option value="${x[0]}" ${bPay == x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></div></div>`
+      + D.map((d) => `<div class="cd"><div class="row" style="margin:0;cursor:pointer" onclick="podOpen('${d.id}')"><b>Draft · ${esc(d.sn || 'supplier belum dipilih')}</b><span class="chip o">Belum dipesan</span></div><small class="mu">${dstr(d.t)} · ${d.L.length} barang · oleh ${esc(d.u)}</small><div class="row" style="margin:6px 0 0"><b>${rp(poTot(d))}</b><span class="wrap"><button class="gh d" onclick="podDel('${d.id}')">Hapus</button><button class="gh a" onclick="podOpen('${d.id}')">Lanjutkan</button></span></div></div>`).join('')
+      + (L.map((p) => { const ps = poPaySt(p); return `<div class="cd" onclick="poDetail('${p.id}')" style="cursor:pointer"><div class="row" style="margin:0"><b>${esc(p.no)} · ${esc(p.sn || '-')}</b><span class="wrap" style="justify-content:flex-end"><span class="chip ${POST[p.st][1]}">${POST[p.st][0]}</span>${ps ? `<span class="chip ${ps[1]}">${ps[0]}</span>` : ''}</span></div><small class="mu">${dstr(p.t)} · ${p.L.length} barang · oleh ${esc(p.u)}${p.eta ? ' · tiba ' + dstr(p.eta) : ''}</small><div class="row" style="margin:6px 0 0"><span>Total</span><b>${rp(poTot(p))}</b></div>${p.st == 'sebagian' ? `<small class="or">Terima ${rp(poRecv(p))} · sisa ${poLeft(p)} unit</small>` : ''}</div>`; }).join('') || (D.length ? '' : `<div class="cd mu">${(S.po || []).length || DR.length ? 'Tidak ada PO yang cocok dengan filter ini.' : 'Belum ada pesanan. Ketuk “+ Buat PO” untuk memesan stok ke supplier.'}</div>`));
   } else if (bTab == 'sup') {
     const q = SPQ.toLowerCase(), L = supList().filter((s) => !q || s.n.toLowerCase().includes(q));
     body = `<div class="cd"><input placeholder="Cari supplier" value="${esc(SPQ)}" onchange="SPQ=this.value;R()"></div>` + (L.map((s) => { const st = supStat(s); return `<div class="cd"><div class="row" style="margin:0"><b>${esc(s.n)}</b><span>${s.ph ? `<a class="gh" style="text-decoration:none;color:inherit" href="https://wa.me/${esc(waNum(s.ph))}" target="_blank" rel="noopener">WA</a>` : ''}</span></div><small class="mu">${esc(s.ad || 'Alamat belum diisi')}${s.ph ? ' · ' + esc(s.ph) : ''} · tempo ${s.tempo || 30} hr</small><div class="row" style="margin:6px 0 0"><small>${st.n} PO · beli ${rp(st.tot)}</small>${st.ut ? `<b class="or">Utang ${rp(st.ut)}</b>` : '<small class="gr">Tidak ada utang</small>'}</div><div class="wrap" style="margin-top:8px"><button class="gh a" onclick="poForm(null,'${s.id}')">Buat PO</button><button class="gh" onclick="supForm('${s.id}')">Edit</button></div></div>`; }).join('') || '<div class="cd mu">Belum ada supplier. Tambahkan pabrik / distributor / grosir langganan.</div>');
@@ -30,8 +34,8 @@ VW.beli0 = () => {
   } else {
     body = `<div class="cd"><h3>Utang ke supplier</h3>${apl.map((a) => `<div class="row"><span><b>${esc(a.sup)}</b><br><small>${esc(a.d)} · tempo ${dstr(a.due)}${a.due < now ? ' <b class="rd">lewat ' + Math.floor((now - a.due) / 864e5) + ' hr</b>' : ''}</small></span><span><b>${rp(apOut(a))}</b> <button class="gh" onclick="apayModal('${esc(a.id)}')">Bayar</button></span></div>`).join('') || '<small class="mu">Tidak ada utang 🎉</small>'}</div>`;
   }
-  return `${kpi([['PO aktif', act.length, 'menunggu barang', "bTab='po';bFil='dipesan';R()", bTab == 'po' && bFil == 'dipesan'], ['Nilai menunggu', rp(wait), 'lihat PO aktif', "bTab='po';bFil='dipesan';R()"], ['Utang supplier', rp(ut), od ? 'lewat tempo ' + rp(od) : 'lihat rincian', "bTab='ut';R()", bTab == 'ut'], ['Stok menipis', lowStock().length, 'perlu restok', "bTab='low';R()", bTab == 'low']])}
-<div class="cd"><div class="wrap"><button class="pr" style="flex:1" onclick="poForm()">+ Buat PO</button><button class="gh" onclick="supForm()">+ Supplier</button>${pkgHas('xls') && can('xls') ? '<button class="gh" onclick="expPO()">⬇ Excel</button>' : ''}</div><div class="seg">${[['po', 'Pesanan'], ['sup', 'Supplier'], ['low', '🧠 Analisa order'], ['ut', 'Utang']].map((x) => `<button class="${bTab == x[0] ? 'a' : ''}" onclick="bTab='${x[0]}';R()">${x[1]}</button>`).join('')}</div></div>${body}`;
+  return `${kpi([['PO aktif', act.length, 'menunggu barang', "bTab='po';bFil='dipesan';R()", bTab == 'po' && bFil == 'dipesan'], ['Nilai menunggu', rp(wait), 'lihat PO aktif', "bTab='po';bFil='dipesan';R()"], ['Utang supplier', rp(ut), od ? 'lewat tempo ' + rp(od) : 'lihat rincian', "bTab='ut';R()", bTab == 'ut'], ['Perlu restok', lowStock().length, (() => { const o = lowStock().filter((p) => p.st <= 0).length; return o ? o + ' habis · ' + (lowStock().length - o) + ' menipis' : 'stok menipis'; })(), "bTab='low';R()", bTab == 'low']])}
+<div class="cd"><div class="pbar2"><button class="gh pri" onclick="poForm()">+ Buat PO</button><button class="gh" onclick="supForm()">+ Supplier</button>${pkgHas('xls') && can('xls') ? '<button class="gh" onclick="expPO()">⬇ Excel</button>' : ''}</div><div class="seg">${[['po', 'Pesanan'], ['sup', 'Supplier'], ['low', 'Analisa order'], ['ut', 'Utang']].map((x) => `<button class="${bTab == x[0] ? 'a' : ''}" onclick="bTab='${x[0]}';R()">${x[1]}</button>`).join('')}</div></div>${body}`;
 };
 const waNum = (p) => { let n = String(p || '').replace(/\D/g, ''); if (n.startsWith('0')) n = '62' + n.slice(1); return n; };
 
@@ -47,30 +51,47 @@ function supForm(id) {
 function poForm(id, supId, fromLow) {
   const old = id ? (S.po || []).find((p) => p.id == id) : null;
   if (!supList().length && !old) { toast('Tambahkan supplier dulu'); return supForm(); }
-  POD = old ? { id: old.id, no: old.no, sup: old.sup, L: old.L.map((l) => ({ ...l })), note: old.note, tempo: old.tempo, eta: old.eta } : { id: 'po-' + S.dv + '-' + uid(), no: poNo(), sup: supId || '', L: [], note: '', tempo: 0, eta: 0 };
+  POD = old ? { id: old.id, no: old.no, sup: old.sup, L: old.L.map((l) => ({ ...l })), note: old.note, tempo: old.tempo, eta: old.eta, disc: old.disc || 0, ship: old.ship || 0, ppn: old.ppn || 0 } : { id: 'po-' + S.dv + '-' + uid(), no: poNo(), sup: supId || '', L: [], note: '', tempo: 0, eta: 0 };
   if (!old && fromLow == 'ana') POD.L = ordPOLines();
   else if (!old && fromLow) POD.L = lowStock().map((p) => ({ p: p.id, n: p.n, q: Math.max(1, (p.min ?? 10) * 2 - p.st), c: p.co, rq: 0 }));
   const m = modal('<div id="pob"></div>', 'w'); poPaint(m); return m;
 }
+const poSum = (d) => { const sub = d.L.reduce((a, l) => a + l.q * l.c, 0), disc = Math.min(sub, Math.max(0, +d.disc || 0)), tax = Math.round((sub - disc) * Math.max(0, +d.ppn || 0) / 100), ship = Math.max(0, +d.ship || 0); return { sub, disc, tax, ship, tot: sub - disc + tax + ship }; };
 function poPaint(m) {
-  const d = POD, ss = supList(), sp = supOf(d.sup), tot = d.L.reduce((a, l) => a + l.q * l.c, 0);
-  const q = ($('#ppq', m) || {}).value || '';
-  $('#pob', m).innerHTML = `<h3>${d.no}</h3>
-<label><small class="mu">Supplier / pabrik / distributor</small><select id="pos" onchange="POD.sup=this.value;POD.tempo=(supOf(this.value)||{}).tempo||0">${'<option value="">— pilih supplier —</option>' + ss.map((s) => `<option value="${s.id}" ${d.sup == s.id ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}</select></label>
+  const d = POD, ss = supList(), sp = supOf(d.sup), T = poSum(d), isOrd = (S.po || []).some((p) => p.id == d.id);
+  const q = ($('#ppq', m) || {}).value || '', sc = $('.dg', m) ? $('.dg', m).scrollTop : 0, op = $('#poex', m) ? $('#poex', m).open : !!(d.disc || d.ship || d.ppn);
+  $('#pob', m).innerHTML = `<div class="row" style="margin:0"><h3 style="margin:0">${isOrd ? 'Ubah ' : ''}${d.no}</h3>${d.dr ? '<span class="chip o">Draft</span>' : ''}</div>
+<label><small class="mu">Supplier / pabrik / distributor</small><select id="pos" onchange="POD.sup=this.value;POD.tempo=(supOf(this.value)||{}).tempo||0;poPaint(this.closest('.md'))">${'<option value="">— pilih supplier —</option>' + ss.map((s) => `<option value="${s.id}" ${d.sup == s.id ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}</select></label>
 <div class="fm2"><label><small class="mu">Tempo bayar (hari)</small><input id="pot" type="number" value="${d.tempo || (sp && sp.tempo) || 30}" onchange="POD.tempo=num(this.value)"></label><label><small class="mu">Estimasi tiba</small><input id="poe" type="date" value="${d.eta ? dkey(d.eta) : ''}" onchange="POD.eta=this.value?new Date(this.value+'T12:00:00').getTime():0"></label></div>
-<b>Barang</b>
-${d.L.map((l, i) => `<div class="cd" style="padding:10px"><div class="row" style="margin:0"><b>${esc(l.n)}</b><button class="gh d" onclick="POD.L.splice(${i},1);poPaint($('.md'))">✕</button></div><div class="fm2"><label><small class="mu">Jumlah</small><input type="number" min="1" value="${l.q}" onchange="POD.L[${i}].q=Math.max(1,num(this.value));poPaint($('.md'))"></label><label><small class="mu">Harga beli /unit</small><input type="number" value="${l.c}" onchange="POD.L[${i}].c=Math.max(0,num(this.value));poPaint($('.md'))"></label></div><small class="mu">Stok sekarang ${prod(l.p) ? prod(l.p).st : '-'} · subtotal <b>${rp(l.q * l.c)}</b></small></div>`).join('') || '<small class="mu">Belum ada barang. Cari produk di bawah.</small>'}
-<input id="ppq" placeholder="🔍 Cari produk / scan SKU untuk ditambahkan" value="${esc(q)}" oninput="poSearch(this.value)"><div id="pol" style="display:grid;gap:4px"></div>
-<div class="wrap"><button class="gh" onclick="poScan()">▣ Scan</button><button class="gh" onclick="poAddLow()">+ Semua stok menipis</button></div>
-<input id="pon" placeholder="Catatan untuk supplier" value="${esc(d.note || '')}" onchange="POD.note=this.value">
-<div class="row"><span>Total pesanan</span><b style="font-size:18px">${rp(tot)}</b></div>
-<button class="pr" id="pok">${(S.po || []).some((p) => p.id == d.id) ? 'Simpan perubahan' : 'Simpan & pesan'}</button><button class="gh" onclick="this.closest('.md').close()">Tutup</button>`;
+<div class="pohd"><b>Barang</b><small>${d.L.length ? d.L.length + ' SKU · ' + d.L.reduce((a, l) => a + l.q, 0).toLocaleString('id-ID') + ' unit' : 'Belum ada barang. Cari produk di bawah.'}</small></div>
+${d.L.map((l, i) => { const p = prod(l.p); return `<div class="poi"><div class="row" style="margin:0"><span><b>${esc(l.n)}</b><br><small class="mu">Stok sekarang ${p ? p.st.toLocaleString('id-ID') : '-'}${p && p.u ? ' ' + esc(p.u) : ''}</small></span><button class="gh d" aria-label="Hapus ${esc(l.n)}" onclick="POD.L.splice(${i},1);poPaint(this.closest('.md'))">✕</button></div><div class="r3"><label><small class="mu">Jumlah</small><input type="number" min="1" value="${l.q}" onchange="POD.L[${i}].q=Math.max(1,num(this.value));poPaint(this.closest('.md'))"></label><label><small class="mu">Harga beli /unit</small><input type="number" value="${l.c}" onchange="POD.L[${i}].c=Math.max(0,num(this.value));poPaint(this.closest('.md'))"></label><span><small>Subtotal</small><b>${rp(l.q * l.c)}</b></span></div>${p && p.pr > 0 && l.c > p.pr ? mgnH([{ lv: 'b', t: 'Harga beli lebih tinggi dari harga jual ' + rp(p.pr) }]) : ''}</div>`; }).join('')}
+<input id="ppq" placeholder="Cari produk atau SKU untuk ditambahkan" value="${esc(q)}" oninput="poSearch(this.value)"><div id="pol" style="display:grid;gap:4px"></div>
+<div class="wrap" style="margin-top:8px"><button class="gh" onclick="poScan()">▣ Scan</button><button class="gh" onclick="poAddLow()">+ Semua stok menipis${sp ? ' dari ' + esc(sp.n) : ''}</button></div>
+<details id="poex" class="casw" style="padding:0 12px" ${op ? 'open' : ''}><summary><span>Diskon, ongkir, PPN (opsional)</span><u>Isi</u></summary><div class="fm3x"><label><small class="mu">Diskon (Rp)</small><input type="number" min="0" value="${d.disc || ''}" onchange="POD.disc=Math.max(0,num(this.value));poPaint(this.closest('.md'))"></label><label><small class="mu">Ongkir (Rp)</small><input type="number" min="0" value="${d.ship || ''}" onchange="POD.ship=Math.max(0,num(this.value));poPaint(this.closest('.md'))"></label><label><small class="mu">PPN (%)</small><input type="number" min="0" max="100" step="0.5" value="${d.ppn || ''}" onchange="POD.ppn=Math.max(0,Math.min(100,parseFloat(this.value)||0));poPaint(this.closest('.md'))"></label></div><small class="mu" style="display:block;margin-top:6px">Terisi otomatis saat barang diterima. PPN dan ongkir ikut dihitung ke HPP.</small></details>
+<input id="pon" placeholder="Catatan untuk supplier" value="${esc(d.note || '')}" onchange="POD.note=this.value" style="margin-top:8px">
+${T.disc || T.ship || T.tax ? row('Subtotal', rp(T.sub)) + (T.disc ? row('Diskon', '−' + rp(T.disc)) : '') + (T.tax ? row('PPN ' + String(d.ppn).replace('.', ',') + '%', rp(T.tax)) : '') + (T.ship ? row('Ongkir', rp(T.ship)) : '') : ''}<div class="row"><span>Total pesanan</span><b style="font-size:18px">${rp(T.tot)}</b></div>
+<div class="pofoot"><button class="gh" onclick="this.closest('.md').close()">Batal</button>${isOrd ? '<span></span>' : '<button class="gh" id="pdr">Simpan draft</button>'}<button class="pr" id="pok">${isOrd ? 'Simpan perubahan' : 'Simpan & pesan'}</button></div>`;
+  if ($('.dg', m)) $('.dg', m).scrollTop = sc;
   $('#pok', m).onclick = () => {
     if (!d.sup) return toast('Pilih supplier'); if (!d.L.length) return toast('Tambahkan minimal 1 barang');
-    const s = supOf(d.sup); emit('po', { po: { id: d.id, no: d.no, sup: d.sup, sn: s ? s.n : '', L: d.L.map((l) => ({ p: l.p, n: l.n, q: l.q, c: l.c })), note: d.note, tempo: d.tempo || (s && s.tempo) || 30, eta: d.eta } });
+    const s = supOf(d.sup), ex = d.disc || d.ship || d.ppn || (isOrd && ['disc', 'ship', 'ppn'].some((f) => f in (S.po.find((p) => p.id == d.id) || {}))) ? { disc: d.disc || 0, ship: d.ship || 0, ppn: d.ppn || 0 } : {};
+    if (!isOrd) d.no = poNo(); // nomor diambil saat benar-benar dipesan, jadi draft tidak memakan nomor
+    emit('po', { po: { id: d.id, no: d.no, sup: d.sup, sn: s ? s.n : '', L: d.L.map((l) => ({ p: l.p, n: l.n, q: l.q, c: l.c })), note: d.note, tempo: d.tempo || (s && s.tempo) || 30, eta: d.eta, ...ex } });
+    if (d.dr) emit('po', { po: { id: '' }, dr: { id: d.dr, x: 1 } });
     m.close(); toast(d.no + ' tersimpan'); bTab = 'po'; R(); const po = (S.po || []).find((p) => p.id == d.id); if (po) poDetail(po.id);
   };
+  const dr = $('#pdr', m); if (dr) dr.onclick = () => { if (!d.L.length) return toast('Tambahkan minimal 1 barang'); podSave(d); m.close(); toast('Draft PO disimpan'); bTab = 'po'; bFil = 'draft'; R(); };
   if (q) poSearch(q);
+}
+// draft PO ikut tersinkron ke semua perangkat toko (lihat Ap.po di core.js)
+function podSave(d) { const s = supOf(d.sup); emit('po', { po: { id: '' }, dr: { id: d.dr || 'dr-' + S.dv + '-' + uid(), sup: d.sup || '', sn: s ? s.n : d.sn || '', L: d.L.map((l) => ({ p: l.p, n: l.n, q: l.q, c: l.c })), note: d.note || '', tempo: d.tempo || 0, eta: d.eta || 0, disc: d.disc || 0, ship: d.ship || 0, ppn: d.ppn || 0 } }); }
+function podOpen(id) { const d = (S.pod || []).find((x) => x.id == id); if (!d) return; const m = poForm(null, d.sup); if (!POD || !m || !$('#pob', m)) return; Object.assign(POD, { dr: d.id, sup: supOf(d.sup) ? d.sup : '', L: d.L.map((l) => ({ ...l, rq: 0 })), note: d.note, tempo: d.tempo, eta: d.eta, disc: d.disc, ship: d.ship, ppn: d.ppn }); poPaint(m); }
+function podDel(id) { if (confirm('Hapus draft ini?')) { emit('po', { po: { id: '' }, dr: { id, x: 1 } }); R(); } }
+// status bayar PO: lunas · tempo · jatuh tempo · belum ada tagihan
+function poPaySt(p) {
+  if (p.st == 'batal') return null; const rc = p.rc || [], aps = S.ap.filter((a) => a.po == p.id || rc.some((r) => r.no == a.id)).filter((a) => apOut(a) > 0);
+  if (aps.length) return aps.some((a) => a.due < Date.now()) ? ['Jatuh tempo', 'r', 'jt'] : ['Tempo ' + dstr(Math.min(...aps.map((a) => a.due))), 'o', 'tp'];
+  return rc.length ? ['Lunas', 'g', 'ln'] : p.dpBal > 0 ? ['Uang muka ' + rp(p.dpBal), '', 'dp'] : ['Belum ditagih', '', 'bt'];
 }
 function poSearch(v) {
   const t = String(v || '').toLowerCase(), el = $('#pol'); if (!el) return;
@@ -92,18 +113,25 @@ function poScanHandle(v) {
   skuUnknown(v, (id) => poAdd(id)); return false;
 }
 function poScan() { scanCode(poScanHandle, { multi: true }); }
-function poAddLow() { lowStock().forEach((p) => { if (!POD.L.some((x) => x.p == p.id)) POD.L.push({ p: p.id, n: p.n, q: Math.max(1, (p.min ?? 10) * 2 - p.st), c: p.co, rq: 0 }); }); poPaint($('.md')); }
+// hanya produk milik supplier terpilih; bila supplier belum dipilih atau produknya belum diberi supplier, tanya dulu
+function poAddLow() {
+  const all = lowStock().filter((p) => !POD.L.some((x) => x.p == p.id)), sp = supOf(POD.sup); if (!all.length) return toast('Tidak ada lagi stok menipis di luar daftar ini');
+  let L = all; const same = (p) => sp && (p.sup || '').trim().toLowerCase() == sp.n.trim().toLowerCase();
+  if (sp) { L = all.filter(same); if (!L.length) { if (!confirm('Tidak ada produk menipis yang tercatat dari ' + sp.n + '.\n\nMasukkan semua ' + all.length + ' produk menipis dari supplier lain / tanpa supplier?')) return; L = all; } }
+  else if (!confirm('Supplier belum dipilih. Masukkan semua ' + all.length + ' produk menipis dari semua supplier?')) return;
+  L.forEach((p) => POD.L.push({ p: p.id, n: p.n, q: Math.max(1, (p.min ?? 10) * 2 - p.st), c: p.co, rq: 0 })); poPaint($('#pob').closest('.md')); toast(L.length + ' produk ditambahkan');
+}
 
 /* ---------- detail & aksi PO ---------- */
 function poText(p) {
   const s = supOf(p.sup);
-  return `*PURCHASE ORDER ${p.no}*\n${S.name || ''}${S.set.addr ? '\n' + S.set.addr : ''}${S.set.tel ? '\nTelp ' + S.set.tel : ''}\nTanggal: ${dstr(p.t)}\nKepada: ${p.sn || (s && s.n) || '-'}\n\n` + p.L.map((l, i) => `${i + 1}. ${l.n} — ${l.q} × ${rp(l.c)} = ${rp(l.q * l.c)}`).join('\n') + `\n\n*Total ${rp(poTot(p))}*\nTempo pembayaran: ${p.tempo || 30} hari${p.eta ? '\nEstimasi tiba: ' + dstr(p.eta) : ''}${p.note ? '\nCatatan: ' + p.note : ''}\n\nMohon konfirmasi ketersediaan & jadwal kirim. Terima kasih 🙏`;
+  return `*PURCHASE ORDER ${p.no}*\n${S.name || ''}${S.set.addr ? '\n' + S.set.addr : ''}${S.set.tel ? '\nTelp ' + S.set.tel : ''}\nTanggal: ${dstr(p.t)}\nKepada: ${p.sn || (s && s.n) || '-'}\n\n` + p.L.map((l, i) => `${i + 1}. ${l.n} — ${l.q} × ${rp(l.c)} = ${rp(l.q * l.c)}`).join('\n') + ((T) => (T.disc || T.tax || T.ship ? '\n\nSubtotal ' + rp(T.sub) + (T.disc ? '\nDiskon −' + rp(T.disc) : '') + (T.tax ? '\nPPN ' + rp(T.tax) : '') + (T.ship ? '\nOngkir ' + rp(T.ship) : '') : ''))(poSum(p)) + `\n\n*Total ${rp(poTot(p))}*\nTempo pembayaran: ${p.tempo || 30} hari${p.eta ? '\nEstimasi tiba: ' + dstr(p.eta) : ''}${p.note ? '\nCatatan: ' + p.note : ''}\n\nMohon konfirmasi ketersediaan & jadwal kirim. Terima kasih 🙏`;
 }
 function poDetail(id) {
   const p = (S.po || []).find((x) => x.id == id); if (!p) return; const s = supOf(p.sup), can2 = p.st == 'dipesan' || p.st == 'sebagian';
   const m = modal(`<div class="row" style="margin:0"><h3 style="margin:0">${esc(p.no)}</h3><span class="chip ${POST[p.st][1]}">${POST[p.st][0]}</span></div><small class="mu">${esc(p.sn || '-')} · ${tstr(p.t)} · ${esc(p.u)}${p.eta ? ' · tiba ' + dstr(p.eta) : ''}</small>
 <div class="ov"><table><tr><th>Barang<th class="n">Pesan<th class="n">Terima<th class="n">Harga</tr>${p.L.map((l) => `<tr><td>${esc(l.n)}<td class="n">${l.q}<td class="n ${l.rq >= l.q ? 'gr' : l.rq ? 'or' : ''}">${l.rq}<td class="n">${rp(l.c)}</tr>`).join('')}</table></div>
-${row('Total pesanan', rp(poTot(p)), 'bo')}${p.rc && p.rc.length ? '<b>Riwayat penerimaan</b>' + p.rc.map((r) => `<div class="row"><small>${tstr(r.t)} · ${esc(r.u)}${r.inv ? ' · faktur ' + esc(r.inv) : ''} · ${esc(r.pay)}${r.ship ? ' · ongkir ' + rp(r.ship) : ''}${r.disc ? ' · diskon supplier ' + rp(r.disc) : ''}${r.bonus ? ' · ' + r.bonus + ' bonus barang' : ''}</small><b>${rp(r.tot)}</b></div>`).join('') : ''}${poPayH(p)}${p.note ? `<small>Catatan: ${esc(p.note)}</small>` : ''}
+${((T) => (T.disc || T.tax || T.ship ? row('Subtotal', rp(T.sub)) + (T.disc ? row('Diskon', '−' + rp(T.disc)) : '') + (T.tax ? row('PPN', rp(T.tax)) : '') + (T.ship ? row('Ongkir', rp(T.ship)) : '') : ''))(poSum(p))}${row('Total pesanan', rp(poTot(p)), 'bo')}${p.rc && p.rc.length ? '<b>Riwayat penerimaan</b>' + p.rc.map((r) => `<div class="row"><small>${tstr(r.t)} · ${esc(r.u)}${r.inv ? ' · faktur ' + esc(r.inv) : ''} · ${esc(r.pay)}${r.ship ? ' · ongkir ' + rp(r.ship) : ''}${r.disc ? ' · diskon supplier ' + rp(r.disc) : ''}${r.bonus ? ' · ' + r.bonus + ' bonus barang' : ''}</small><b>${rp(r.tot)}</b></div>`).join('') : ''}${poPayH(p)}${p.note ? `<small>Catatan: ${esc(p.note)}</small>` : ''}
 <div class="wrap">${can2 ? '<button class="pr" id="b1" style="flex:1">📥 Terima barang</button>' : ''}<button class="gh a" id="b2">Bagikan PO</button>${s && s.ph ? `<a class="gh" style="text-decoration:none;color:inherit" href="https://wa.me/${esc(waNum(s.ph))}?text=${encodeURIComponent(poText(p))}" target="_blank" rel="noopener">Kirim WA</a>` : ''}${p.st == 'dipesan' ? '<button class="gh" id="b3">Edit</button><button class="gh d" id="b4">Batalkan</button>' : ''}<button class="gh" id="bx">Tutup</button></div>`, 'w');
   const g = (i) => $('#' + i, m);
   if (g('b1')) g('b1').onclick = () => { m.close(); rcvForm(id); };
@@ -137,14 +165,14 @@ function poDpForm(id, back) {
 /* ---------- terima barang (bisa sebagian) ---------- */
 let RCB = []; // barang bonus dari supplier (gratis, boleh di luar daftar PO) untuk sesi terima barang berjalan
 function rcvForm(id) {
-  const p = (S.po || []).find((x) => x.id == id); if (!p) return; const s = supOf(p.sup), open = p.L.filter((l) => l.rq < l.q);
+  const p = (S.po || []).find((x) => x.id == id); if (!p) return; const s = supOf(p.sup), open = p.L.filter((l) => l.rq < l.q), pre = (p.rc || []).length ? { disc: 0, ship: 0, tax: 0 } : poSum(p); // diskon / ongkir / PPN dari PO hanya diisi pada penerimaan pertama
   RCB = [];
   const m = modal(`<h3>Terima barang · ${esc(p.no)}</h3><small class="mu">Isi jumlah yang benar-benar datang. Harga bisa disesuaikan dengan faktur supplier.</small>
 ${open.map((l, i) => `<div class="cd" style="padding:10px"><b>${esc(l.n)}</b> <small class="mu">sisa ${l.q - l.rq} dari ${l.q} · HPP sekarang ${rp((prod(l.p) || {}).co || 0)}</small><div class="fm2"><label><small class="mu">Datang</small><input type="number" min="0" max="${l.q - l.rq}" id="rq${i}" value="${l.q - l.rq}"></label><label><small class="mu">Harga /unit</small><input type="number" id="rc${i}" value="${l.c}"></label></div></div>`).join('')}
 <div id="ravgwrap" style="display:none"></div>
-<div class="cd" style="padding:10px"><b>🎁 Diskon dari supplier (opsional)</b><div class="fm2" style="margin-top:6px"><input id="rdpct" type="number" min="0" max="100" placeholder="Diskon % dari subtotal"><input id="rdrp" type="number" min="0" placeholder="Diskon Rp tambahan"></div><small class="mu">Dibagi ke semua barang proporsional, menurunkan HPP.</small></div>
+<div class="cd" style="padding:10px"><b>🎁 Diskon dari supplier (opsional)</b><div class="fm2" style="margin-top:6px"><input id="rdpct" type="number" min="0" max="100" placeholder="Diskon % dari subtotal"><input id="rdrp" type="number" min="0" placeholder="Diskon Rp tambahan" value="${pre.disc || ''}"></div><small class="mu">Dibagi ke semua barang proporsional, menurunkan HPP.</small></div>
 <div class="cd" style="padding:10px"><b>🎁 Bonus barang dari supplier (opsional)</b><div id="rbonlist"></div><button class="gh" id="rbadd" style="margin-top:6px">+ Barang bonus</button></div>
-<div class="fm2"><input id="rinv" placeholder="No. faktur supplier"><input id="rship" type="number" placeholder="Ongkir / biaya lain"></div>
+<div class="fm2"><input id="rinv" placeholder="No. faktur supplier"><input id="rship" type="number" placeholder="Ongkir / biaya lain" value="${pre.ship + pre.tax || ''}"></div>${pre.disc || pre.ship || pre.tax ? `<small class="mu">Diisi dari PO: ${[pre.disc ? 'diskon ' + rp(pre.disc) : '', pre.ship ? 'ongkir ' + rp(pre.ship) : '', pre.tax ? 'PPN ' + rp(pre.tax) : ''].filter(Boolean).join(', ')}. Sesuaikan bila barang datang sebagian.</small>` : ''}
 <small class="mu">Ongkir/biaya lain otomatis masuk ke HPP produk — dibagi ke semua barang yang diterima, porsi lebih besar ke barang yang margin-nya (selisih harga jual − harga beli) lebih besar, supaya barang bermargin tipis tidak ikut terbebani berat.</small>
 <select id="rpay"><option value="Tunai">Bayar tunai (kas)</option><option value="Transfer">Bayar transfer (bank)</option><option value="Kredit">Kredit — masuk utang usaha</option></select>
 <div id="rkr" style="display:none" class="fm2"><input id="rdp" type="number" placeholder="DP dibayar (opsional)"><select id="rdm"><option>Tunai</option><option>Transfer</option></select><input id="rtp" type="number" placeholder="Tempo (hari)" value="${p.tempo || (s && s.tempo) || 30}" style="grid-column:1/3"></div>

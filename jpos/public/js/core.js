@@ -320,7 +320,7 @@ const Ap = {
   // Produk (nama/harga), pelanggan/outlet, pengguna/karyawan, pemasok, target, dan pengaturan toko TIDAK dihapus — supaya tidak perlu setup ulang dari awal.
   // Hanya pemilik (sudah diverifikasi PIN di sisi UI sebelum kejadian ini dikirim) yang boleh melakukan ini.
   rstAll(e) {
-    S.sales = []; S.rtr = []; S.j = []; S.ap = []; S.kn = []; S.po = []; S.bst = []; S.kv = []; S.kvq = []; S.notif = []; S.pend = {}; S.van = {};
+    S.sales = []; S.rtr = []; S.j = []; S.ap = []; S.kn = []; S.po = []; S.pod = []; S.bst = []; S.kv = []; S.kvq = []; S.notif = []; S.pend = {}; S.van = {};
     for (const p of S.p) { p.st = 0; p.bad = 0; p.bv = 0; }
     S.lastRst = e.t; S.lastRstAll = e.t;
     notif(e, 'reset', '🧹 RESET TOTAL DATA oleh ' + e.u + ' — stok, penjualan, retur, piutang/utang, jurnal, kas & mutasi kanvas semua dimulai dari nol. Produk, pelanggan & pengguna tetap ada.');
@@ -333,7 +333,7 @@ const Ap = {
     if (P.has('penjualan')) { S.sales = []; S.rtr = []; }
     else if (P.has('piutang')) for (const s of S.sales) { const out = sOut(s); if (out > 0) { s.pa = (s.pa || 0) + out; (s.pays = s.pays || []).push({ t: e.t, amt: out, m: 'Reset piutang', u: e.u }); } }
     if (P.has('utang')) S.ap = [];
-    if (P.has('po')) S.po = [];
+    if (P.has('po')) { S.po = []; S.pod = []; }
     if (P.has('kanvas')) { S.kv = []; S.kvq = []; S.van = {}; }
     if (P.has('stok')) { for (const p of S.p) { p.st = 0; p.bad = 0; p.bv = 0; } S.bst = []; }
     if (P.has('akun')) {
@@ -488,6 +488,11 @@ const Ap = {
     for (const f of ['n', 'ph', 'ad', 'note', 'x', 'tempo']) if (f in q) x[f] = q[f];
   },
   po(e) {
+    // draft PO: disimpan terpisah dari pesanan. Kejadian ini memakai po.id kosong supaya aplikasi versi lama mengabaikannya, bukan menganggapnya pesanan
+    if (e.dr) {
+      const d = e.dr; if (!/^[\w-]{1,40}$/.test(String(d.id))) return; S.pod = (S.pod || []).filter((y) => y.id != d.id); if (d.x) return;
+      S.pod.push({ id: d.id, t: e.t, u: e.u, sup: d.sup || '', sn: String(d.sn || '').slice(0, 80), L: (d.L || []).slice(0, 500).map((l) => ({ p: l.p, n: String(l.n || '').slice(0, 80), q: Math.max(0, Math.round(+l.q) || 0), c: Math.max(0, Math.round(+l.c) || 0) })).filter((l) => l.q > 0), note: String(d.note || '').slice(0, 300), tempo: +d.tempo || 0, eta: +d.eta || 0, disc: Math.max(0, +d.disc || 0), ship: Math.max(0, +d.ship || 0), ppn: Math.max(0, Math.min(100, +d.ppn || 0)) }); return;
+    }
     const q = e.po || {}; if (!/^[\w-]{1,40}$/.test(String(q.id))) return; S.po = S.po || []; let x = S.po.find((y) => y.id == q.id);
     // uang muka / bayar di depan ke supplier (sebelum barang datang): Dr Uang Muka Pembelian / Cr Kas-Bank.
     // Saat barang diterima, uang muka dipotong otomatis dari tagihan. Pengembalian uang muka (PO batal / sisa lebih): Dr Kas-Bank / Cr Uang Muka.
@@ -498,9 +503,9 @@ const Ap = {
       return;
     }
     const mk = (L) => (L || []).map((l) => ({ p: l.p, n: String(l.n || '').slice(0, 80), q: Math.max(0, Math.round(+l.q) || 0), c: Math.max(0, Math.round(+l.c) || 0), rq: 0 })).filter((l) => l.q > 0);
-    if (!x) { S.po.push({ id: q.id, no: q.no || q.id, t: e.t, u: e.u, sup: q.sup || '', sn: String(q.sn || '').slice(0, 80), L: mk(q.L), st: 'dipesan', note: q.note || '', tempo: +q.tempo || 30, eta: q.eta || 0 }); return; }
+    if (!x) { S.po.push({ id: q.id, no: q.no || q.id, t: e.t, u: e.u, sup: q.sup || '', sn: String(q.sn || '').slice(0, 80), L: mk(q.L), st: 'dipesan', note: q.note || '', tempo: +q.tempo || 30, eta: q.eta || 0, ...(q.disc || q.ship || q.ppn ? { disc: Math.max(0, +q.disc || 0), ship: Math.max(0, +q.ship || 0), ppn: Math.max(0, Math.min(100, +q.ppn || 0)) } : {}) }); return; }
     if (q.st == 'batal') { if (x.st == 'dipesan') x.st = 'batal'; return; }
-    if (x.st == 'dipesan') { if (q.L) x.L = mk(q.L); for (const f of ['sup', 'sn', 'note', 'tempo', 'eta']) if (f in q) x[f] = q[f]; }
+    if (x.st == 'dipesan') { if (q.L) x.L = mk(q.L); for (const f of ['sup', 'sn', 'note', 'tempo', 'eta', 'disc', 'ship', 'ppn']) if (f in q) x[f] = q[f]; }
   },
   rcv(e) {
     const po = (S.po || []).find((x) => x.id == e.po); if (!po || po.st == 'batal') return;
@@ -524,7 +529,7 @@ const Ap = {
     let nBonus = 0; for (const b of e.bonus || []) { const p = prod(b.p), q = Math.max(0, Math.round(+b.q) || 0); if (!p || q <= 0) continue; const base = Math.max(p.st, 0); p.co = Math.round((base * p.co) / (base + q)); p.st += q; nBonus++; }
     const use = Math.min(Math.max(0, po.dpBal || 0), tot), rest = tot - use; if (use) po.dpBal -= use; // uang muka yang sudah dibayar dipotong dulu
     const kredit = e.pay == 'Kredit', paid = kredit ? Math.min(Math.max(0, Math.round(+e.dp) || 0), rest) : rest, ar = rest - paid;
-    (po.rc = po.rc || []).push({ no: e.no, t: e.t, u: e.u, tot, inv: e.inv || '', pay: e.pay || 'Tunai', ship, disc, bonus: nBonus, dpUse: use, paid });
+    (po.rc = po.rc || []).push({ no: e.no, t: e.t, u: e.u, tot, inv: e.inv || '', pay: e.pay || 'Tunai', ship, disc, bonus: nBonus, dpUse: use, paid, L: got.map((g) => ({ p: g.p, q: g.q })) }); // L: rincian per barang untuk kartu stok
     po.st = po.L.every((l) => l.rq >= l.q) ? 'diterima' : 'sebagian';
     if (ar > 0) S.ap.push({ id: e.no, t: e.t, sup: po.sn || '-', d: 'PO ' + po.no + (e.inv ? ' · faktur ' + e.inv : ''), amt: ar, pa: 0, due: e.t + (+e.tempo || po.tempo || 30) * 864e5, po: po.id, inv: e.inv || '' });
     jr(e, 'Terima barang PO ' + po.no + ' · ' + (po.sn || '') + (disc ? ' (diskon supplier ' + disc.toLocaleString('id-ID') + ')' : ''), [['1201', tot, 0], ['1104', 0, use], [payAcc(e.m || 'Tunai'), 0, paid], ['2102', 0, ar]]);

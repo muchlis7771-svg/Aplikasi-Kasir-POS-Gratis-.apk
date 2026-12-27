@@ -2,12 +2,13 @@
 let oKr = '';
 /* ============ OUTLET / TOKO LANGGANAN (peta, kredit/tunai, kunjungan) ============ */
 let oQ = '', oMap = false, oSort = 'name', MYPOS = null, omap = null;
-let oCi = false, oScope = LS.get('jpos:oscope', 'near'), oRad = +LS.get('jpos:orad', 15000) || 15000, posAsk = 0, oLocBusy = false;
+let oCi = false, oScope = LS.get('jpos:oscope', 'near'), oRad = +LS.get('jpos:orad', 15000) || 15000, posAsk = 0, oLocBusy = false, oLocOn = false; // oLocOn: pengguna sudah menekan tombol lokasi — sebelum itu halaman Outlet tidak meminta izin GPS
+let oAg = ''; // filter umur piutang
 const dTo = (c) => (MYPOS && c.lat != null ? haversine(MYPOS.lat, MYPOS.lng, c.lat, c.lng) : null);
 // ambil lokasi saat ini (sekali tiap 2 menit) lalu gambar ulang — untuk daftar outlet terdekat
 function needPos(cb) { if (MYPOS && Date.now() - (MYPOS.t || 0) < 12e4) return; if (Date.now() - posAsk < 15000) return; posAsk = Date.now(); getPos().then((p) => { if (p) { p.t = Date.now(); MYPOS = p; } (cb || R)(); }); }
 // tombol "Perbarui lokasi saya" di peta outlet: paksa ambil titik GPS baru (fresh), tidak menunggu cache 2 menit
-async function updMyLoc() { if (oLocBusy) return; oLocBusy = true; R(); const p = await getPos(true); oLocBusy = false; if (p) { p.t = Date.now(); MYPOS = p; } else toast('Lokasi tidak terbaca. Aktifkan GPS & izin lokasi.'); R(); }
+async function updMyLoc() { if (oLocBusy) return; oLocOn = true; oLocBusy = true; R(); const p = await getPos(true); oLocBusy = false; if (p) { p.t = Date.now(); MYPOS = p; } else toast('Lokasi tidak terbaca. Aktifkan GPS & izin lokasi.'); R(); }
 const DEF_POS = [-5.1477, 119.4327];
 const mapsUrl = (c) => 'https://www.google.com/maps/dir/?api=1&destination=' + c.lat + ',' + c.lng;
 const salesNames = () => { const a = new Set(); (S.staff || []).forEach((u) => u.role == 'sales' && a.add(u.name)); (S.users || []).forEach((u) => u.r == 'sales' && a.add(u.n)); S.c.forEach((c) => c.sl && a.add(c.sl)); return [...a].sort(); };
@@ -20,20 +21,24 @@ function outlets() {
   if ((U.r == 'sales' || U.r == 'kanvas') && !t) L = L.slice().sort((a, b) => (b.sl == U.n) - (a.sl == U.n));
   const d = (c) => (MYPOS && c.lat != null ? haversine(MYPOS.lat, MYPOS.lng, c.lat, c.lng) : 1e12);
   const OPEN = openCIAll(); if (oCi) L = L.filter((c) => OPEN[c.id]);
+  if (oAg) { const A = aging()[AGE.findIndex((x) => x[0] == oAg)].c; L = L.filter((c) => A.has(c.id)); }
+  if (oKr == 'nv') L = L.filter((c) => { const t = lastAct(c.id); return !t || Date.now() - t > 14 * 864e5; }); else if (oKr == 'na') L = L.filter((c) => !String(c.ad || '').trim()); else if (oKr == 'tn') L = L.filter((c) => c.term != 'kredit'); else if (oKr == 'ng') L = L.filter((c) => c.lat == null);
   if (oKr == 'kr') L = L.filter((c) => c.term == 'kredit' || outOf(c.id) > 0); else if (oKr == 'ar') L = L.filter((c) => outOf(c.id) > 0); else if (oKr == 'od') L = L.filter((c) => overdue(c.id) > 0);
-  if (oScope == 'near' && MYPOS && !t && !oCi && !oKr) L = L.filter((c) => c.lat != null && haversine(MYPOS.lat, MYPOS.lng, c.lat, c.lng) <= oRad);
+  if (oScope == 'near' && MYPOS && !t && !oCi && !oKr && !oAg) L = L.filter((c) => c.lat != null && haversine(MYPOS.lat, MYPOS.lng, c.lat, c.lng) <= oRad);
   if (oSort == 'near' || (oScope == 'near' && MYPOS && oSort == 'name')) L = L.slice().sort((a, b) => d(a) - d(b)); else if (oSort == 'debt') L = L.slice().sort((a, b) => outOf(b.id) - outOf(a.id)); else L = L.slice().sort((a, b) => a.n.localeCompare(b.n));
   const me = openCI(U.n); if (me || Object.keys(OPEN).length) L = L.slice().sort((a, b) => (b.id == (me && me.cid)) - (a.id == (me && me.cid)) || !!OPEN[b.id] - !!OPEN[a.id]); // outlet yang sedang check-in di paling atas
   return L;
 }
 let oLim = 40, oKey = '';
 // buka daftar outlet langsung tersaring (dari kartu Beranda): 'od' lewat jatuh tempo · 'ar' punya piutang · 'kr' kredit
-function oOpen(k) { oKr = k; oSort = 'debt'; oCi = false; oQ = ''; go('outlet'); }
-const OKR = { kr: 'Outlet kredit', ar: 'Punya piutang', od: 'Lewat jatuh tempo' };
+function oOpen(k) { oAg = ''; oKr = k; oSort = 'debt'; oCi = false; oQ = ''; go('outlet'); }
+const OKR = { kr: 'Outlet kredit', ar: 'Punya piutang', od: 'Lewat jatuh tempo', nv: 'Belum dikunjungi > 14 hari', na: 'Alamat kosong', tn: 'Outlet tunai', ng: 'Belum ada titik GPS' };
+// chip filter cepat di atas daftar
+function oChip(k) { oAg = ''; oCi = false; oKr = k; oSort = ['ar', 'od', 'kr'].includes(k) ? 'debt' : 'name'; R(); }
 const oFiltN = () => (oKr ? 1 : 0) + (oCi ? 1 : 0) + (oSort == 'debt' && !oKr ? 1 : 0) + (oSort == 'near' ? 1 : 0);
 // semua filter & aksi outlet dalam satu sheet; filter baru berlaku setelah "Terapkan"
 function oSheet() {
-  let f = { sc: oScope, rad: oRad, so: oSort, kr: oKr, ci: oCi };
+  let f = { sc0: oScope, sc: oScope, rad: oRad, so: oSort, kr: oKr, ci: oCi };
   const nCi = Object.keys(openCIAll()).length, nAll = S.c.filter((c) => !c.x).length;
   const m = modal(`<div class="row" style="margin:0"><h3 style="margin:0">Filter & aksi outlet</h3><button class="gh" id="ofx" aria-label="Tutup">✕</button></div><div id="ofb"></div>
 <div class="ofoot"><button class="gh" id="ofr">Reset</button><button class="pr" id="ofok">Terapkan</button></div>
@@ -52,7 +57,7 @@ function oSheet() {
   draw();
   $('#ofx', m).onclick = () => m.close();
   $('#ofr', m).onclick = () => { f = { sc: 'near', rad: 15000, so: 'name', kr: '', ci: false }; draw(); };
-  $('#ofok', m).onclick = () => { oScope = f.sc; oRad = f.rad; oSort = f.so; oKr = f.kr; oCi = f.ci; LS.set('jpos:oscope', oScope); LS.set('jpos:orad', oRad); m.close(); if (oScope == 'near' || oSort == 'near') needPos(); R(); };
+  $('#ofok', m).onclick = () => { oScope = f.sc; oRad = f.rad; oSort = f.so; oKr = f.kr; oCi = f.ci; LS.set('jpos:oscope', oScope); LS.set('jpos:orad', oRad); m.close(); if (oSort == 'near' || (f.sc == 'near' && f.sc0 != 'near')) { oLocOn = true; needPos(); } R(); };
   $('#ofa', m).addEventListener('click', (e) => { if (e.target.closest('[data-as]')) m.remove(); }, true);
 }
 // isi keranjang dengan barang order terakhir outlet ini (harga & diskon mengikuti yang berlaku sekarang)
@@ -67,29 +72,35 @@ function reOrder(id) {
   orderFor(id); setTimeout(() => cartOpen(true), 100);
   toast(skip.length ? 'Stok kurang: ' + skip.join(', ') : 'Order ' + dstr(s.t) + ' disalin — periksa jumlahnya dulu', 4500);
 }
+const oIni = (n) => String(n || '?').replace(/^(toko|warung|kios|ud|cv|pt)\s+/i, '').split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
 function oCard(c, OPEN) {
   const out = outOf(c.id), od = overdue(c.id), d = dTo(c), st = outStat(c), ci = OPEN[c.id], sisa = c.lim - out, mine = pkgHas('cek') && can('cek') && (openCI(U.n) || {}).cid == c.id;
   const meta = [d != null ? distStr(d) : '', c.ad || 'Alamat belum diisi', c.sl ? 'Sales ' + c.sl : ''].filter(Boolean).map(esc).join(' · ');
   return `<div class="cd ocard ${ci ? 'cihl' : ''}">${ci ? `<div class="cibadge">SEDANG CHECK-IN · ${ci.map((x) => esc(x.u == U.n ? 'Anda' : x.u) + ' sejak ' + hm(x.t)).join(', ')}</div>` : ''}${oSel ? `<label class="row" style="margin:0 0 4px;gap:8px;justify-content:flex-start"><input type="checkbox" style="width:22px;height:22px" ${oSel.has(c.id) ? 'checked' : ''} onchange="oSel.has('${c.id}')?oSel.delete('${c.id}'):oSel.add('${c.id}');R()"> Pilih outlet ini</label>` : ''}
-<div class="och" onclick="outletDetail('${c.id}')">${c.img ? `<img src="${c.img}" class="oimg" alt="" loading="lazy">` : ''}<div class="ocm"><div class="oct"><b><i class="odot" title="${esc(st.vis)}" style="background:${st.fill};box-shadow:0 0 0 ${st.ring == '#ffffff' ? 1 : 3}px ${st.ring == '#ffffff' ? '#0002' : st.ring}"></i>${esc(c.n)}</b><span class="ocb">${od ? '<span class="chip r">Lewat tempo</span>' : ''}${c.term == 'kredit' ? '<span class="chip g">Kredit</span>' : '<span class="chip">Tunai</span>'}</span></div><small class="mu oel">${meta}</small>
-<div class="ocs"><small class="mu">${st.days == null ? 'Belum dikunjungi' : st.days ? st.days + ' hari lalu' : 'Dikunjungi hari ini'}</small>${out || c.term == 'kredit' ? `<small>Piutang <b class="${od ? 'rd' : ''}">${rp(out)}</b></small>` : ''}${c.term == 'kredit' ? `<small title="Sisa limit kredit">Sisa <b class="${sisa < 0 ? 'rd' : 'gr'}">${rp(sisa)}</b></small>` : ''}</div></div></div>
-<div class="oca"><button class="gh a" onclick="orderFor('${c.id}')">Order</button><button class="gh" onclick="visitOutlet('${c.id}')">${mine ? 'Check-out' : 'Check-in'}</button>${lastAct2(c.id) ? `<button class="gh oi" title="Ulangi order terakhir" aria-label="Ulangi order terakhir ${esc(c.n)}" onclick="reOrder('${c.id}')">${ico('redo')}</button>` : ''}${c.lat != null ? `<a class="gh oi" title="Navigasi" aria-label="Navigasi ke ${esc(c.n)}" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener">${ico('nav')}</a>` : ''}<button class="gh" onclick="outletDetail('${c.id}')">Detail</button></div></div>`;
+<div class="och" onclick="outletDetail('${c.id}')">${c.img ? `<img src="${c.img}" class="oimg" alt="" loading="lazy">` : `<div class="oimg ini" aria-hidden="true">${esc(oIni(c.n))}</div>`}<div class="ocm"><div class="oct"><b><i class="odot" title="${esc(st.vis)}" style="background:${st.fill};box-shadow:0 0 0 ${st.ring == '#ffffff' ? 1 : 3}px ${st.ring == '#ffffff' ? '#0002' : st.ring}"></i>${esc(c.n)}</b><span class="ocb">${od ? '<span class="chip r">Lewat tempo</span>' : ''}${c.term == 'kredit' ? '<span class="chip g">Kredit</span>' : '<span class="chip">Tunai</span>'}</span></div><small class="mu oel">${meta}</small>
+<div class="ocs"><small class="mu">${st.days == null ? 'Belum dikunjungi' : st.days ? st.days + ' hari lalu' : 'Dikunjungi hari ini'}</small>${out || c.term == 'kredit' ? `<small>Piutang <b class="${od ? 'rd' : ''}">${rp(out)}</b></small>` : ''}${out > 0 ? `<button class="otg" aria-label="Tagih ${esc(c.n)} lewat WhatsApp" onclick="event.stopPropagation();tagihWA('${c.id}')">${ico('wa')} Tagih WA</button>` : ''}</div></div></div>${c.term == 'kredit' && c.lim > 0 ? `<div class="olim"><i><u class="${out > c.lim ? 'x' : out / c.lim >= .8 ? 'w' : ''}" style="width:${Math.min(100, Math.max(out ? 2 : 0, (out / c.lim) * 100))}%"></u></i><small><span>Limit ${rp(c.lim)} · ${Math.round((out / c.lim) * 100)}%</span><span>${sisa < 0 ? '<b class="rd">lebih ' + rp(-sisa) + '</b>' : 'sisa <b class="gr">' + rp(sisa) + '</b>'}</span></small></div>` : ''}
+<div class="oca"><button class="gh a" onclick="orderFor('${c.id}')">Order</button><button class="gh" onclick="visitOutlet('${c.id}')">${mine ? 'Check-out' : 'Check-in'}</button>${lastAct2(c.id) ? `<button class="gh oi" title="Ulangi order terakhir: isi keranjang dengan barang yang sama" aria-label="Ulangi order terakhir ${esc(c.n)}" onclick="reOrder('${c.id}')">${ico('redo')}Ulangi</button>` : ''}${c.lat != null ? `<a class="gh oi" title="Buka petunjuk arah di Google Maps" aria-label="Navigasi ke ${esc(c.n)}" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener">${ico('nav')}Arah</a>` : ''}<button class="gh" onclick="outletDetail('${c.id}')">Detail</button></div></div>`;
 }
 const lastAct2 = (cid) => (ARC ? (ARC[cid] || AR0).last : S.sales.some((s) => s.cu == cid)); // pernah order?
 VW.outlet = () => arScope(() => {
   const L = outlets(), all = S.c.filter((c) => !c.x), tot = all.reduce((a, c) => a + outOf(c.id), 0), OPEN = openCIAll(), nCi = Object.keys(OPEN).length;
   const nKr = all.filter((c) => c.term == 'kredit' || outOf(c.id) > 0).length, nAr = all.filter((c) => outOf(c.id) > 0).length, fN = oFiltN();
-  const key = [oQ, oScope, oRad, oSort, oKr, oCi, SID].join('|'); if (key != oKey) { oKey = key; oLim = 40; }
-  const tags = [oKr ? [OKR[oKr], "oKr='';oSort='name'"] : '', oCi ? ['Sedang check-in', 'oCi=false'] : '', !oKr && oSort == 'debt' ? ['Piutang terbesar', "oSort='name'"] : '', oSort == 'near' ? ['Urut jarak', "oSort='name'"] : ''].filter(Boolean);
-  const info = oKr ? `<b>${L.length} outlet</b> · piutang ${rp(L.reduce((a, c) => a + outOf(c.id), 0))}` : oQ || oCi || oScope == 'all' ? `<b>${L.length} outlet</b>` : MYPOS ? `<b>${L.length} outlet</b> dalam ${oRad / 1000} km` : 'Mengambil lokasi Anda…';
+  const key = [oQ, oScope, oRad, oSort, oKr, oAg, oCi, SID].join('|'); if (key != oKey) { oKey = key; oLim = 40; }
+  const tags = [oAg ? ['Umur piutang ' + AGE.find((x) => x[0] == oAg)[1], "oAg=''"] : '', oKr ? [OKR[oKr], "oKr='';oSort='name'"] : '', oCi ? ['Sedang check-in', 'oCi=false'] : '', !oKr && oSort == 'debt' ? ['Piutang terbesar', "oSort='name'"] : '', oSort == 'near' ? ['Urut jarak', "oSort='name'"] : ''].filter(Boolean);
+  const info = oKr ? `<b>${L.length} outlet</b> · piutang ${rp(L.reduce((a, c) => a + outOf(c.id), 0))}` : oQ || oCi || oScope == 'all' ? `<b>${L.length} outlet</b>` : MYPOS ? `<b>${L.length} outlet</b> dalam ${oRad / 1000} km` : `<b>${L.length} outlet</b>`;
+  const nOf = { ar: nAr, od: all.filter((c) => overdue(c.id) > 0).length, nv: all.filter((c) => { const t = lastAct(c.id); return !t || Date.now() - t > 14 * 864e5; }).length, na: all.filter((c) => !String(c.ad || '').trim()).length, kr: nKr, tn: all.filter((c) => c.term != 'kredit').length, ng: all.filter((c) => c.lat == null).length };
+  const chips = [['', 'Semua', all.length], ['ar', 'Ada piutang', nOf.ar], ['od', 'Lewat tempo', nOf.od, 'r'], ['nv', 'Belum dikunjungi > 14 hr', nOf.nv, 'o'], ['na', 'Alamat kosong', nOf.na], ['kr', 'Kredit', nOf.kr], ['tn', 'Tunai', nOf.tn], ...(nOf.ng || oKr == 'ng' ? [['ng', 'Belum ada titik GPS', nOf.ng]] : [])];
   return `<div class="kpx">${kpi([['Outlet', all.length, oKr ? 'ketuk untuk semua' : '', "oKr='';R()", !oKr], ['Kredit aktif', nKr, '', "oKr=oKr=='kr'?'':'kr';oSort='debt';R()", oKr == 'kr'], ['Total piutang', rp(tot), nAr + ' outlet', "oKr=oKr=='ar'?'':'ar';oSort='debt';R()", oKr == 'ar'], ['Kunjungan hari ini', S.att.filter((a) => a.k == 'visit' && dkey(a.t) == dkey(Date.now())).length]])}</div>
+${tot > 0 ? `<div class="cd"><div class="row" style="margin:0"><b style="white-space:nowrap">Umur piutang</b><small class="mu" style="text-align:right">sejak tanggal nota, ketuk untuk menyaring</small></div>${ageH(aging(), oAg, (k) => `oKr='';oSort='debt';oAg=oAg=='${k}'?'':'${k}';R()`)}</div>` : ''}
 <div class="cd"><div class="pbar2"><button class="gh pri" onclick="outletForm()">+ Outlet</button><button class="gh ${fN ? 'on2' : ''}" onclick="oSheet()">${ico('filter')} Filter & aksi${fN ? ` <em class="hbdg">${fN}</em>` : ''}</button></div>
 ${oSel ? `<div class="cd fbar" style="margin-bottom:10px"><b>Mode hapus outlet · ${oSel.size} dipilih</b><div class="wrap" style="margin-top:6px"><button class="gh" onclick="oSelAll()">${oSel.size && oSel.size >= L.length ? 'Batalkan pilih semua' : 'Pilih semua (' + L.length + ')'}</button><button class="gh d" onclick="oDelSel()">Hapus terpilih</button><button class="gh d" onclick="oDelAll()">Hapus SEMUA outlet</button><button class="gh" onclick="oSelToggle()">Batal</button></div></div>` : ''}
 <input placeholder="Cari nama, kode, alamat, atau sales" value="${esc(oQ)}" oninput="oQ=this.value;clearTimeout(window.oqT);window.oqT=setTimeout(()=>{R();const i=document.querySelector('#oqi');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)" id="oqi">
-<div class="otags"><small class="mu">${info}</small>${tags.map(([n, a]) => `<button onclick="${a};R()">${n} <span aria-hidden="true">✕</span></button>`).join('')}${nCi && !oCi ? `<button class="ci" onclick="oCi=true;R()">${nCi} sedang check-in</button>` : ''}</div>${oMap ? `<div class="row" style="margin:10px 0 0"><small class="mu">${MYPOS ? '📍 Lokasi saya ' + (MYPOS.acc ? '± ' + Math.round(MYPOS.acc) + ' m' : '') + (MYPOS.t ? ' · ' + agoTxt(MYPOS.t) : '') : '📡 Mencari lokasi…'}</small><button class="gh" id="obtnloc" ${oLocBusy ? 'disabled' : ''} onclick="updMyLoc()">${oLocBusy ? '📡 Mencari…' : '🧭 Perbarui lokasi saya'}</button></div><div class="map" id="omap" style="margin-top:6px;height:400px"></div>` + mapLegend() : ''}</div>
+<div class="fchips" style="margin-top:10px" role="group" aria-label="Filter outlet">${chips.map((x) => `<button class="${oKr == x[0] && !oAg ? 'a' : ''} ${x[2] ? x[3] || '' : ''}" aria-pressed="${oKr == x[0] && !oAg}" onclick="oChip('${x[0]}')">${x[1]} <b>${x[2]}</b></button>`).join('')}</div>
+<div class="otags"><small class="mu">${info}</small>${tags.map(([n, a]) => `<button onclick="${a};R()">${n} <span aria-hidden="true">✕</span></button>`).join('')}${nCi && !oCi ? `<button class="ci" onclick="oCi=true;R()">${nCi} sedang check-in</button>` : ''}</div>${MYPOS ? '' : `<div class="locbar"><span>${oLocBusy ? 'Mencari lokasi…' : 'Aktifkan lokasi untuk melihat jarak dan mengurutkan outlet terdekat.'}</span><button class="gh a" ${oLocBusy ? 'disabled' : ''} onclick="updMyLoc()">Aktifkan lokasi</button></div>`}
+<details class="legd"><summary>${OSTAT.map((x) => `<i style="background:${x[1]}"></i>`).join('')} Arti warna titik outlet</summary>${mapLegend()}</details>${oMap ? `<div class="row" style="margin:10px 0 0"><small class="mu">${MYPOS ? '📍 Lokasi saya ' + (MYPOS.acc ? '± ' + Math.round(MYPOS.acc) + ' m' : '') + (MYPOS.t ? ' · ' + agoTxt(MYPOS.t) : '') : oLocBusy ? 'Mencari lokasi…' : 'Lokasi saya belum diaktifkan'}</small><button class="gh" id="obtnloc" ${oLocBusy ? 'disabled' : ''} onclick="updMyLoc()">${oLocBusy ? '📡 Mencari…' : '🧭 Perbarui lokasi saya'}</button></div><div class="map" id="omap" style="margin-top:6px;height:400px"></div>` : ''}</div>
 ${L.length ? `<div class="olist">${L.slice(0, oLim).map((c) => oCard(c, OPEN)).join('')}</div>` : `<div class="cd mu">${all.length ? 'Tidak ada outlet yang cocok. Ubah filter atau pilih wilayah "Semua".' : 'Belum ada outlet. Tambahkan toko langganan pertama Anda.'}</div>`}${L.length > oLim ? `<button class="gh" style="width:100%" onclick="oLim+=40;R()">Tampilkan ${Math.min(40, L.length - oLim)} outlet lagi (${L.length - oLim} tersisa)</button>` : ''}`;
 });
-VW.outlet.after = () => { if (oMap) drawMap(); needPos(); }; // langsung (bukan setTimeout) agar tidak ada jeda yang bisa balapan dengan render berikutnya (penyebab peta kadang blank) — lokasi saya selalu disegarkan agar tampil di peta & jarak ke outlet akurat
+VW.outlet.after = () => { if (oMap) drawMap(); if (oLocOn) needPos(); }; // lokasi hanya disegarkan bila pengguna sudah menekan tombol lokasi; langsung (bukan setTimeout) agar tidak ada jeda yang bisa balapan dengan render berikutnya (penyebab peta kadang blank) — lokasi saya selalu disegarkan agar tampil di peta & jarak ke outlet akurat
 function orderFor(id) { cCu = id; const c = cust(id); cPay = c && c.term == 'kredit' ? 'Piutang' : 'Tunai'; V = 'pos'; R(); }
 // hapus outlet massal/terpilih (soft-delete, sama seperti hapus satuan — owner saja, outlet dengan piutang berjalan dilewati)
 function oSelToggle() { oSel = oSel ? null : new Set(); R(); }
@@ -109,20 +120,30 @@ const mapPin = () => L.divIcon({ className: '', html: '<div style="width:22px;he
 // v1.86), lalu diganti ke CARTO (basemaps.cartocdn.com) — tapi CARTO sekarang mewajibkan API key untuk
 // tile basemap mereka juga (muncul watermark "API KEY REQUIRED" di peta, v1.87). Pakai Esri World Street Map
 // sebagai gantinya — gratis, tanpa API key, dan jadi standar fallback umum untuk aplikasi yang kena blokir OSM.
-function tiles(m) { if (!navigator.onLine && !tiles.w) { tiles.w = 1; toast('Offline: gambar peta dasar butuh internet. Titik outlet, jarak & check-in tetap berfungsi.', 4500); } try { window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri — Source: Esri, HERE, Garmin, FAO, NOAA, USGS, © OpenStreetMap contributors, GIS User Community' }).addTo(m); } catch (e) { } mapFix(m); }
+// v226: bila ubin Esri gagal / tidak datang dalam 6 detik, peta pindah sendiri ke OpenStreetMap (lalu sebaliknya), jadi tidak pernah tinggal kosong.
+const TILESRC = [['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', 'Tiles © Esri — Source: Esri, HERE, Garmin, FAO, NOAA, USGS, © OpenStreetMap contributors, GIS User Community'], ['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap contributors']];
+function tiles(m) {
+  if (!navigator.onLine && !tiles.w) { tiles.w = 1; toast('Offline: gambar peta dasar butuh internet. Titik outlet, jarak & check-in tetap berfungsi.', 4500); }
+  let n = 0; const use = (i) => { try {
+    let ok = 0, bad = 0, gone = 0; const y = window.L.tileLayer(TILESRC[i][0], { maxZoom: 19, attribution: TILESRC[i][1] });
+    const next = () => { if (gone || ok || n > 1 || !m._container || !document.body.contains(m._container)) return; gone = 1; n++; try { m.removeLayer(y); } catch (e) { } if (n < 2) use(1 - i); };
+    y.on('tileload', () => { ok++; tiles.i = i; }); y.on('tileerror', () => { if (++bad >= 3) next(); }); y.addTo(m); if (navigator.onLine) setTimeout(next, 6000);
+  } catch (e) { } };
+  use(tiles.i || 0); mapFix(m);
+}
 // Peta Leaflet kadang tampil kosong/putih kalau ukuran kontainernya belum pasti saat peta dibuat (baru disisipkan ke layar),
 // atau ubin lambat termuat di sinyal lemah. Dipanggil sesudah SETIAP peta dibuat di seluruh aplikasi, mencoba beberapa kali.
-function mapFix(map) { if (!map) return; [150, 450, 1200].forEach((ms) => setTimeout(() => { try { if (map && document.body.contains(map._container)) map.invalidateSize(); } catch (e) { } }, ms)); }
+function mapFix(map) { if (!map) return; try { if (window.ResizeObserver && map._container) { const ro = new ResizeObserver(() => { if (document.body.contains(map._container)) map.invalidateSize(); else ro.disconnect(); }); ro.observe(map._container); } } catch (e) { } [150, 450, 1200].forEach((ms) => setTimeout(() => { try { if (map && document.body.contains(map._container)) map.invalidateSize(); } catch (e) { } }, ms)); }
 /* status titik outlet di peta: isi = lama tidak dikunjungi, cincin = status kredit */
 function lastAct(cid) { if (ARC) { const a = ARC[cid] || AR0; return Math.max(a.last, a.vis); } let t = 0; for (const a of S.att) if (a.k == 'visit' && a.cid == cid && a.t > t) t = a.t; for (const s of S.sales) if (s.cu == cid && s.t > t) t = s.t; return t; }
 const OSTAT = [['ok', '#10b981', 'Dikunjungi ≤ 7 hari'], ['d7', '#facc15', 'Tidak dikunjungi > 7 hari'], ['d14', '#f97316', 'Tidak dikunjungi > 14 hari'], ['d30', '#6b7280', 'Tidak dikunjungi > 30 hari / belum pernah']];
 function outStat(c) {
-  const t = lastAct(c.id), d = t ? (Date.now() - t) / 864e5 : 999, v = d <= 7 ? OSTAT[0] : d <= 14 ? OSTAT[1] : d <= 30 ? OSTAT[2] : OSTAT[3];
+  const t = lastAct(c.id), d = t ? Math.max(0, (Date.now() - t) / 864e5) : 999, v = d <= 7 ? OSTAT[0] : d <= 14 ? OSTAT[1] : d <= 30 ? OSTAT[2] : OSTAT[3];
   let open = 0, late = 0; if (ARC) { const a = ARC[c.id] || AR0; open = a.no; late = a.nl; } else for (const s of S.sales) { if (s.cu != c.id || s.cod) continue; const o = sOut(s); if (o > 0) { open += o; if (s.due && s.due < Date.now()) late += o; } } // nota kredit (bukan bayar-di-tempat)
   const od = late > 0, kr = !od && open > 0;
   return { fill: v[1], vis: v[2], days: t ? Math.floor(d) : null, ring: od ? '#dc2626' : kr ? '#2a4890' : '#ffffff', kr: od ? 'Kredit lewat jatuh tempo ' + rp(late) : kr ? 'Ada nota kredit belum lunas ' + rp(open) : '' };
 }
-const mapLegend = () => `<div class="mlg">${OSTAT.map((x) => `<span><i style="background:${x[1]}"></i>${x[2]}</span>`).join('')}<span><i style="background:#fff;box-shadow:0 0 0 3px #2a4890"></i>Cincin ungu: ada nota kredit</span><span><i style="background:#fff;box-shadow:0 0 0 3px #dc2626"></i>Cincin merah: kredit overdue</span></div>`;
+const mapLegend = () => `<div class="mlg">${OSTAT.map((x) => `<span><i style="background:${x[1]}"></i>${x[2]}</span>`).join('')}<span><i style="background:#fff;box-shadow:0 0 0 3px #2a4890"></i>Cincin biru: ada nota kredit</span><span><i style="background:#fff;box-shadow:0 0 0 3px #dc2626"></i>Cincin merah: kredit overdue</span></div>`;
 function drawMap() {
   const el = $('#omap'); if (!el) return;
   if (!leafletOk()) { el.innerHTML = '<p class="mu" style="padding:14px">Peta tidak tersedia.</p>'; return; }
@@ -233,21 +254,18 @@ function outletDetail(id) {
   const pq = (S.preq || []).filter((x) => x.cid == id).slice(-8).reverse();
   const pendCr = (S.creq || []).find((x) => x.cid == id && x.st == 'pending');
   const m = modal(`${c.img ? `<img src="${c.img}" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px" alt="">` : ''}<h3>${esc(c.n)}</h3>${c.kd ? '<small class="kd">Kode outlet: ' + esc(c.kd) + '</small>' : ''}<small>${esc(c.ad || '')}${c.ph ? ' · ' + esc(c.ph) : ''}${c.sl ? ' · Sales: ' + esc(c.sl) : ''}</small>${c.ch ? `<small>Channel: <span class="chip">${esc(c.ch)}</span></small>` : ''}${c.note ? `<small>Catatan: ${esc(c.note)}</small>` : ''}${c.xp ? `<small>Riwayat pembelian distributor lain: ${rp(c.xp)}</small>` : ''}
-${c.term == 'kredit' ? row('Limit kredit', rp(c.lim)) + row('Piutang berjalan', rp(out)) + row('Sisa limit', rp(c.lim - out), c.lim - out < 0 ? 'rd bo' : 'gr bo') + row('Tempo', (c.tempo || 30) + ' hari') : '<small>Outlet tunai (tanpa kredit)</small>'}
+${c.term == 'kredit' ? row('Limit kredit', rp(c.lim)) + row('Piutang berjalan', rp(out)) + row('Sisa limit', rp(c.lim - out), c.lim - out < 0 ? 'rd bo' : 'gr bo') + row('Tempo', (c.tempo || 30) + ' hari') : '<small>Outlet tunai (tanpa kredit)</small>'}${out > 0 ? '<b style="display:block;margin-top:8px">Umur piutang</b>' + ageH(aging(id)) : ''}
 ${pendCr ? `<div class="cd" style="margin:8px 0;border-color:#c9a24a88"><b>💳 Pengajuan kredit menunggu persetujuan</b><br><small>Diajukan ${esc(pendCr.by)} · usulan limit ${rp(pendCr.sugg)}${pendCr.note ? ' · ' + esc(pendCr.note) : ''}</small>${U.r == 'owner' ? `<div class="wrap" style="margin-top:8px"><button class="gh a" onclick="creditDecide('${pendCr.id}',1)">✅ Setujui</button><button class="gh" onclick="creditDecide('${pendCr.id}',0)">❌ Tolak</button></div>` : ''}</div>` : (U.r == 'sales' || U.r == 'kanvas') && c.term != 'kredit' ? `<button class="gh" style="width:100%;margin:8px 0" onclick="creditReqForm('${id}')">💳 Ajukan kredit outlet ini</button>` : ''}
 <b>Faktur belum lunas</b>${inv.map((s) => `<div class="row" style="align-items:flex-start;cursor:pointer" onclick="this.closest('.md').close();receipt(S.sales.find((x)=>x.no=='${esc(s.no)}'))"><span style="min-width:0"><b>${esc(s.no)}</b> · ${dstr(s.t)}<br><small class="mu">${esc(odSkuTxt(s))}</small><br><small class="${s.due < Date.now() ? 'rd bo' : ''}">${s.due < Date.now() ? '⚠️ ' : ''}${odDueTxt(s.due)} (tempo ${dstr(s.due)})</small></span><span style="text-align:right"><b>${rp(sOut(s))}</b><br><button class="gh" onclick="event.stopPropagation();this.closest('.md').close();payModal('${esc(s.no)}')">Terima</button>${U.r == 'owner' && !(s.rtot > 0) && !(s.pays && s.pays.length) ? ` <button class="gh" onclick="event.stopPropagation();this.closest('.md').close();editModal('${esc(s.no)}')">✏️</button>` : ''}</span></div>`).join('') || '<small class="mu">Tidak ada</small>'}
 <b>Transaksi terakhir</b> <small class="mu">(ketuk utk detail per barang)</small>${ss.map((s) => `<div class="row" style="align-items:flex-start;cursor:pointer" onclick="this.closest('.md').close();receipt(S.sales.find((x)=>x.no=='${esc(s.no)}'))"><span style="min-width:0"><small>${dstr(s.t)} · ${esc(s.no)}</small><br><small class="mu">${esc(odSkuTxt(s))}</small></span><span style="text-align:right;white-space:nowrap">${rp(s.tot)}</span></div>`).join('') || '<small class="mu">Belum ada</small>'}
 ${vs.length ? `<b>Kunjungan terakhir</b><div class="row" style="margin:2px 0"><span class="gr">✅ Terakhir dikunjungi oleh <b>${esc(vs[0].u)}</b></span></div><div class="row" style="margin:0 0 6px"><small class="mu">${esc(new Date(vs[0].t).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · pukul ${hm(vs[0].t)}</small></div>` + vs.map((v) => `<div class="row"><small>${tstr(v.t)} · ${esc(v.u)}${v.note ? ' · ' + esc(v.note) : ''}</small></div>`).join('') : '<b>Kunjungan terakhir</b><small class="mu" style="display:block">⚠️ Outlet ini belum pernah dikunjungi / check-in.</small>'}
 <b>📝 Barang diminta outlet</b>${pq.length ? pq.map((r) => `<div class="row" style="align-items:flex-start"><span><small class="mu">${dstr(r.t)} · ${esc(r.u)}</small><br>${r.items.map((i) => esc(i.n) + (i.cat ? ' (' + esc(i.cat) + ')' : '') + (i.warna ? ' · ' + esc(i.warna) : '') + (i.ukuran ? ' · ' + esc(i.ukuran) : '')).join('<br>')}${r.note ? '<br><small class="mu">' + esc(r.note) + '</small>' : ''}</span>${MGR(U.r) ? `<button class="gh" style="padding:4px 8px" onclick="preqDone('${r.no}',${!r.done})">${r.done ? '✅ Sudah diadakan' : 'Tandai diadakan'}</button>` : r.done ? '<span class="chip g">✅ Diadakan</span>' : ''}</div>`).join('') : '<small class="mu" style="display:block">Belum ada permintaan barang dicatat.</small>'}
-<div class="wrap"><button class="gh a" id="e1">Order</button><button class="gh" id="e4">📝 Barang diminta</button>${can('retur') ? '<button class="gh" id="e9">↩️ Retur</button>' : ''}${MGR(U.r) || (U.r == 'sales' || U.r == 'kanvas') ? '<button class="gh" id="e2">Edit</button>' : ''}${out > 0 ? '<button class="gh" id="e3">Kirim tagihan</button>' : ''}</div>`);
+<div class="wrap"><button class="gh a" id="e1">Order</button><button class="gh" id="e4">📝 Barang diminta</button>${can('retur') ? '<button class="gh" id="e9">↩️ Retur</button>' : ''}${MGR(U.r) || (U.r == 'sales' || U.r == 'kanvas') ? '<button class="gh" id="e2">Edit</button>' : ''}${out > 0 ? '<button class="gh" id="e3">Tagih WA</button>' : ''}</div>`);
   { const e9 = $('#e9', m); if (e9) e9.onclick = () => { m.close(); RTO.cu = id; RTO.L = []; RTO.tab = 'baru'; go('retur'); }; }
   $('#e1', m).onclick = () => { m.close(); orderFor(id); };
   $('#e4', m).onclick = () => { m.close(); preqForm(id, c.n); };
   const e2 = $('#e2', m); if (e2) e2.onclick = () => { m.close(); outletForm(id); };
-  const e3 = $('#e3', m); if (e3) e3.onclick = () => {
-    const txt = 'Yth. ' + c.n + ',\nRincian tagihan ' + (S.name || '') + ':\n' + inv.map((s) => s.no + ' (' + dstr(s.t) + ') ' + rp(sOut(s)) + ' — tempo ' + dstr(s.due)).join('\n') + '\nTotal: ' + rp(out) + '\nMohon konfirmasi pembayaran. Terima kasih 🙏';
-    if (c.ph) window.open(waLink(c.ph, txt), '_blank'); else shareText('Tagihan ' + c.n, txt);
-  };
+  const e3 = $('#e3', m); if (e3) e3.onclick = () => { m.close(); tagihWA(id); };
 }
 
 /* ============ pengajuan fasilitas kredit outlet (sales/kanvas → owner) dengan analisa limit otomatis ============ */

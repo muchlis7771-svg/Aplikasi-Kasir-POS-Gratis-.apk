@@ -67,16 +67,16 @@ function afterPull() { if (U && typeof notifCheck == 'function') notifCheck(); i
 function updBadge() {
   const b = $('#sy'); if (!b || !S) return;
   const q = S.eq.length;
-  let t = 'Lokal', c = 'wa';
+  let t = 'Lokal', c = 'wa', i = 'srv', full = 'Data hanya di perangkat ini';
   if (S.srv) {
-    if (S.reauth) { t = 'Masuk ulang'; c = 'off'; }
-    else if (!navigator.onLine || SY.state == 'off') { t = 'Offline' + (q ? ' · ' + q + ' tertunda' : ''); c = 'off'; }
-    else if (SY.state == 'sync') { t = q ? 'Mengirim ' + q + '…' : 'Menyinkron…'; c = 'wa'; }
-    else if (isExp() || SY.state == 'exp') { t = 'Masa aktif habis'; c = 'off'; }
-    else if (SY.state == 'err') { t = q ? q + ' tertunda' : 'Gagal sinkron'; c = 'wa'; }
-    else { t = q ? q + ' tertunda' : 'Online'; c = q ? 'wa' : 'on'; }
+    if (S.reauth) { t = 'Masuk ulang'; c = 'off'; i = 'lock'; full = 'Sesi sinkron berakhir'; }
+    else if (!navigator.onLine || SY.state == 'off') { t = q ? 'Offline · ' + q : 'Offline'; c = 'off'; i = 'wifi0'; full = q ? q + ' data menunggu sinyal, tersimpan aman di perangkat' : 'Tidak ada internet, transaksi tetap tersimpan'; }
+    else if (SY.state == 'sync') { t = 'Sinkron…'; c = 'on'; i = 'sync'; full = q ? 'Mengirim ' + q + ' data' : 'Mengambil data terbaru'; }
+    else if (isExp() || SY.state == 'exp') { t = 'Masa aktif habis'; c = 'off'; i = 'warn'; full = 'Transaksi baru dikunci sampai diperpanjang'; }
+    else if (SY.state == 'err') { t = q ? q + ' antrian' : 'Gagal sinkron'; c = 'wa'; i = 'warn'; full = 'Sinkron gagal, dicoba lagi otomatis'; }
+    else { t = q ? q + ' antrian' : 'Online'; c = q ? 'wa' : 'on'; i = q ? 'wait' : 'wifi'; full = q ? q + ' data belum terkirim' : 'Semua data sudah tersinkron'; }
   }
-  b.className = 'bd ' + c; b.textContent = t;
+  b.className = 'bd ' + c + (i == 'sync' ? ' spin' : ''); b.innerHTML = ico(i) + `<span>${t}</span>`; b.title = full + ' — ketuk untuk detail';
 }
 setInterval(() => { if (U) sync(); if (ownerPinMem) autoConnect(ownerPinMem); }, 25000);
 addEventListener('online', () => { updBadge(); kick(); if (typeof R == 'function' && U) toast('Kembali online — menyinkron'); });
