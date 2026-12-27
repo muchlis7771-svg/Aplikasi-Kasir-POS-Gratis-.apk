@@ -345,7 +345,7 @@ export async function ibAdmin(x) {
   // mesin konten: bank materi siap-posting
   if (p == '/api/admin/ib/content' && M == 'POST') {
     await cfgSet(env, 'site_origin', origin);
-    if (b.act == 'gen') { const out = await ibGenContent(env, C, origin, Math.max(1, Math.min(6, +b.n || 3))); return J({ ok: 1, n: out.length }); }
+    if (b.act == 'gen') { const siap = (await env.DB.prepare('SELECT COUNT(*) n FROM ib_content WHERE used=0').first()).n; if (siap >= G.bank) return J({ e: `Stok penuh (${siap}/${G.bank}). Pakai atau hapus beberapa materi dulu.` }, 400); const out = await ibGenContent(env, C, origin, Math.max(1, Math.min(6, +b.n || 3))); return J({ ok: 1, n: out.length }); }
     if (b.act == 'use') { await env.DB.prepare('UPDATE ib_content SET used=1,used_t=? WHERE id=?').bind(now, Math.round(+b.id || 0)).run(); return J({ ok: 1 }); }
     if (b.act == 'del') { await env.DB.prepare('DELETE FROM ib_content WHERE id=?').bind(Math.round(+b.id || 0)).run(); return J({ ok: 1 }); }
     return J({ e: 'aksi?' }, 400);

@@ -2,6 +2,8 @@
 // Alur: kumpulkan sinyal (website HomeTech: pesanan/projek/unduhan/chat + pencarian publik + tempelan manual)
 //   → saring cepat pakai aturan → nilai niat beli & cocokkan produk pakai Workers AI (cadangan: aturan)
 //   → simpan sebagai lead + draf pesan. Pesan TIDAK dikirim otomatis: Head Admin yang membaca & mengirim sendiri.
+import { aiCount } from './usage.js';
+import { storeStat } from './stat.js';
 export const ASCHEMA = [
   "CREATE TABLE IF NOT EXISTS agent_leads(id INTEGER PRIMARY KEY AUTOINCREMENT,h TEXT UNIQUE,t INTEGER,src TEXT,url TEXT,author TEXT,phone TEXT,txt TEXT,prod TEXT,score INTEGER,intent TEXT,summary TEXT,draft TEXT,ai INTEGER DEFAULT 0,st TEXT DEFAULT 'baru',note TEXT,upd INTEGER)",
   'CREATE INDEX IF NOT EXISTS agent_leads_s ON agent_leads(st,score)',
@@ -26,9 +28,10 @@ function aiText(o) {
 export async function aiRun(env, models, input) {
   const list = [...new Set([...(models || []), ...AI_BACKUP])].filter((m) => !AI_DEAD.has(m)), errs = [];
   for (const m of list) {
-    try { const t = aiText(await env.AI.run(m, input)); if (t && t.trim()) return t; errs.push(m.split('/').pop() + ': kosong'); }
+    try { const t = aiText(await env.AI.run(m, input)); if (t && t.trim()) { await aiCount(env, 'workers', 'teks'); return t; } errs.push(m.split('/').pop() + ': kosong'); }
     catch (e) { const msg = String(e && e.message || e); if (/5028|deprecat|no such model|not found|5007/i.test(msg)) AI_DEAD.add(m); errs.push(m.split('/').pop() + ': ' + msg.slice(0, 90)); }
   }
+  await aiCount(env, 'workers', 'teks', 0);
   throw new Error(errs.length ? 'Semua model AI gagal — ' + errs.join(' | ') : 'AI gagal');
 }
 
@@ -171,7 +174,7 @@ const APPS = [
   { id: 'jpres', n: 'JPres (PC Admin + PC Anak)', e: '📸', d: 'Screenshot HP anak (dengan izin anak)', url: 'https://parent-child-screenshot.muchlis7771.workers.dev', ver: '/download/latest.json', admin: 'https://parent-child-screenshot.muchlis7771.workers.dev/' },
   { id: 'jtrading', n: 'JTRADING', e: '📊', d: 'Analisa saham & trading', url: 'https://trading-analisa.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://trading-analisa.muchlis7771.workers.dev/#/login' },
 ];
-function hubApps(C) { let o = {}; try { o = JSON.parse(C.hub_apps || '{}'); } catch (e) { } return APPS.map((a) => ({ ...a, ...(o[a.id] || {}) })); }
+export function hubApps(C) { let o = {}; try { o = JSON.parse(C.hub_apps || '{}'); } catch (e) { } return APPS.map((a) => ({ ...a, ...(o[a.id] || {}) })); }
 const okUrl = (s) => { s = String(s || '').trim(); return !s || /^https:\/\/[^\s"'<>]+$/.test(s) ? s.slice(0, 200) : null; };
 export async function agentAdmin(x) {
   const { env, p, M, b, J, C, cfgSet, origin } = x, now = Date.now();
@@ -191,7 +194,7 @@ export async function agentAdmin(x) {
     let jt = null; try { jt = await (await import('./jt.js')).jtStats(env); } catch (e) { }
     let kv = null; try { kv = await (await import('./kv.js')).kvStats(env); } catch (e) { }
     let jp = null; try { jp = await (await import('./jpdf.js')).jpStats(env); } catch (e) { }
-    return J({ vid, jt, kv, jp, tries, apps: hubApps(C), jpos: st, visit: { today: vv['v:' + day] || 0, d7: d7.reduce((a, k) => a + (vv[k] || 0), 0) }, dl: dl.results, agent: ag.results, web, top, prods: Object.fromEntries(Object.entries(PRODS).map(([k, v]) => [k, v.n])), ai: !!env.AI });
+    return J({ vid, jt, kv, jp, tries, apps: hubApps(C), jpos: { ...st, ...(({ total, paid, trial, soon, expired, off, baru7 }) => ({ total, active: paid + trial, paid, trial, soon, expired, off, baru7 }))(await storeStat(env, now)) }, visit: { today: vv['v:' + day] || 0, d7: d7.reduce((a, k) => a + (vv[k] || 0), 0) }, dl: dl.results, agent: ag.results, web, top, prods: Object.fromEntries(Object.entries(PRODS).map(([k, v]) => [k, v.n])), ai: !!env.AI });
   }
   if (p == '/api/admin/hub' && M == 'PUT') {
     const o = {}; for (const a of APPS) { const v = b.apps && b.apps[a.id]; if (!v) continue; const u = okUrl(v.url), ad = okUrl(v.admin); if (u === null || ad === null) return J({ e: 'URL harus diawali https://' }, 400); o[a.id] = { url: u.replace(/\/$/, ''), admin: ad }; if (typeof v.ver == 'string') o[a.id].ver = /^\/[\w/.-]{0,60}$/.test(v.ver) ? v.ver : ''; }

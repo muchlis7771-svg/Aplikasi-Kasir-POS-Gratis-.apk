@@ -1,6 +1,7 @@
 // Pusat kontrol pembayaran paket semua aplikasi HomeTech (J-POS, JCOFFE, J-DATA, JagaAnak, JKam, JVC, JTRADING, dll).
 // Pengunjung website memesan paket (status 'pending') -> Head Admin menyetujui (buat kode akses + kirim info ke WA) atau menolak.
 // Murni tambahan: tidak mengubah tabel/rute lama. Satu tabel terpusat: unified_orders.
+import { money } from './stat.js';
 const DAY = 864e5;
 const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
 const digits = (s) => String(s || '').replace(/[^0-9]/g, '');
@@ -27,28 +28,32 @@ const CAT0 = {
   jvc: { n: 'JVC', pkgs: [['token', 'Paket token', 0, 0]] },
   jtrading: { n: 'JTRADING', pkgs: [['bulanan', 'Langganan 1 bulan', 0, 30]] },
 };
-const APPNAME = { jpos: 'J-POS', jcoffe: 'JCOFFE POS', jdata: 'J-DATA Report', jaga: 'JagaAnak', jkam: 'JKam', jvc: 'JVC', jtrading: 'JTRADING', lain: 'Lainnya' };
+export const APPNAME = { jpos: 'J-POS', jcoffe: 'JCOFFE POS', jdata: 'J-DATA Report', jaga: 'JagaAnak', jkam: 'JKam', jvc: 'JVC', jtrading: 'JTRADING', lain: 'Lainnya', custom: 'Proyek', jpdf: 'JPDF' };
+// harga J-POS hanya punya SATU sumber: paket aplikasi (cfg pkg_feat). Katalog website mengikuti otomatis.
+const JKEY = { kios: 'biasa', medium: 'standar', high: 'high' };
 
 function slCat(C) {
   let cat = CAT0; try { const o = JSON.parse(C.sl_cat || 'null'); if (o && typeof o == 'object' && Object.keys(o).length) cat = o; } catch (e) { }
   return cat;
 }
-export function slCfg(C) {
+export function slCfg(C, pkgAll) {
+  const cat = { ...slCat(C) };
+  if (pkgAll) { const pk = pkgAll(); if (cat.jpos) cat.jpos = { ...cat.jpos, pkgs: cat.jpos.pkgs.map((r) => { const p = pk[JKEY[r[0]] || r[0]]; return p ? [r[0], r[1], p.pr || 0, r[3]] : r; }) }; }
   return {
     wa: digits(C.sl_wa || C.wa || '628134064173'),
     bank: clip(C.sl_bank || '', 600),
     qris: clip(C.sl_qris || '', 400),
-    cat: slCat(C),
+    cat,
   };
 }
-const genCode = (app) => (String(app || 'HT').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'HT') + '-' +
+export const genCode = (app) => (String(app || 'HT').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'HT') + '-' +
   [...crypto.getRandomValues(new Uint8Array(5))].map((x) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
 
 // ---------- publik (dari website promo) ----------
 export async function slPublic(x) {
   const { env, p, M, b, ip, J, limited, C } = x;
   if (p != '/api/hs/order') return null;
-  const cfg = slCfg(C);
+  const cfg = slCfg(C, x.pkgAll);
   if (M == 'GET') return J({ wa: cfg.wa, bank: cfg.bank, qris: cfg.qris, cat: cfg.cat });
   if (M != 'POST') return null;
   if (await limited(env, 'order:' + ip, 20, 36e5)) return J({ e: 'Terlalu banyak percobaan, coba lagi nanti.' }, 429);
@@ -74,7 +79,7 @@ export async function slAdmin(x) {
   if (p == '/api/admin/sales/summary' && M == 'GET') return J({ perApp: await perApp(env), n: await pendingN(env) });
 
   if (p == '/api/admin/sales' && M == 'GET') {
-    const cfg = slCfg(C);
+    const cfg = slCfg(C, x.pkgAll);
     const [pend, appr, per] = await Promise.all([
       env.DB.prepare("SELECT * FROM unified_orders WHERE status='pending' ORDER BY id DESC LIMIT 100").all(),
       env.DB.prepare("SELECT * FROM unified_orders WHERE status IN('approved','rejected') ORDER BY COALESCE(approved_at,created_at) DESC LIMIT 60").all(),
@@ -125,16 +130,10 @@ export async function slAdmin(x) {
 }
 
 async function pendingN(env) { try { return (await env.DB.prepare("SELECT COUNT(*) n FROM unified_orders WHERE status='pending'").first()).n || 0; } catch (e) { return 0; } }
-// per aplikasi: jumlah pesanan disetujui yang masih aktif (approved_at + durasi >= now) + omzet 30 hari + pending
+// per aplikasi: angka dari money() (ha.js) supaya sama persis dengan Ringkasan, Transaksi & J-POS Toko
 async function perApp(env) {
-  const now = Date.now(), m30 = now - 30 * DAY;
-  const r = await env.DB.prepare(
-    `SELECT app_code app,
-       SUM(CASE WHEN status='approved' AND (approved_at + duration_days*86400000) >= ? THEN 1 ELSE 0 END) paid,
-       SUM(CASE WHEN status='approved' AND COALESCE(approved_at,created_at) >= ? THEN amount ELSE 0 END) omzet30,
-       SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) pending
-     FROM unified_orders GROUP BY app_code`).bind(now, m30).all().catch(() => ({ results: [] }));
-  const out = {};
-  for (const x of r.results) out[x.app] = { paid: x.paid || 0, omzet30: x.omzet30 || 0, pending: x.pending || 0 };
+  const m = await money(env, 0), r = await env.DB.prepare("SELECT app_code app,COUNT(*) n FROM unified_orders WHERE status='pending' GROUP BY app_code").all().catch(() => ({ results: [] })), out = {};
+  for (const [a, x] of Object.entries(m.per)) out[a] = { paid: x.paid, omzet30: x.omzet30, pending: 0 };
+  for (const x of r.results) (out[x.app] = out[x.app] || { paid: 0, omzet30: 0, pending: 0 }).pending = x.n;
   return out;
 }

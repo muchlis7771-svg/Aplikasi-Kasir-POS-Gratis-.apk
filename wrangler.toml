@@ -8,6 +8,8 @@
 name = "aplikasi-kasir-pos-gratis--apk"
 main = "jpos/worker/worker.js"
 compatibility_date = "2025-01-01"
+# Supaya cek status aplikasi & sinkron pengetahuan AI bisa membuka worker HomeTech lain di akun yang sama (tanpa ini Cloudflare menolak: error 1042)
+compatibility_flags = ["global_fetch_strictly_public"]
 workers_dev = true
 
 [assets]

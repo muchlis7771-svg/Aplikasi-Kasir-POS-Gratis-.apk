@@ -9,11 +9,11 @@ const rpk = (v) => (v == null ? '<span class="mu">–</span>' : rp(Math.round(v)
 
 /* ---------- Head Admin: daftar toko dari KPI ---------- */
 const HAL = {
-  omzet: ['💰 Omzet per toko', (s) => +s.omzet || 0, (s) => s.omzet > 0, (s) => `<b>${rp(s.omzet)}</b><small>30 hari ${rp(s.om30 || 0)}</small>`],
-  tx: ['🧾 Transaksi per toko', (s) => +s.tx || 0, (s) => s.tx > 0, (s) => `<b>${(+s.tx).toLocaleString('id-ID')} nota</b><small>30 hari ${(+s.tx30 || 0).toLocaleString('id-ID')}</small>`],
-  users: ['👥 Pengguna per toko', (s) => +s.users || 0, () => 1, (s) => `<b>${s.users} orang</b><small>maks ${(HA.cfg && HA.cfg.pkg && HA.cfg.pkg[s.tier || 'high'] || {}).max || '-'}</small>`],
-  all: ['🏪 Semua toko terdaftar', (s) => s.created || 0, () => 1, (s) => `<b>${esc(TIERNM(s.tier))}</b><small>daftar ${dstr(s.created)}</small>`],
-  online: ['🛍️ Toko buka pasar online', (s) => s.created || 0, (s) => +s.shop_open == 1, (s) => `<b>Buka</b><small>${esc(TIERNM(s.tier))}</small>`],
+  omzet: ['Omzet per toko', (s) => +s.omzet || 0, (s) => s.omzet > 0, (s) => `<b>${rp(s.omzet)}</b><small>30 hari ${rp(s.om30 || 0)}</small>`],
+  tx: ['Transaksi per toko', (s) => +s.tx || 0, (s) => s.tx > 0, (s) => `<b>${(+s.tx).toLocaleString('id-ID')} nota</b><small>30 hari ${(+s.tx30 || 0).toLocaleString('id-ID')}</small>`],
+  users: ['Pengguna per toko', (s) => +s.users || 0, () => 1, (s) => `<b>${s.users} orang</b><small>maks ${(HA.cfg && HA.cfg.pkg && HA.cfg.pkg[s.tier || 'high'] || {}).max || '-'}</small>`],
+  all: ['Semua toko terdaftar', (s) => s.created || 0, () => 1, (s) => `<b>${esc(TIERNM(s.tier))}</b><small>daftar ${dstr(s.created)}</small>`],
+  online: ['Toko buka pasar online', (s) => s.created || 0, (s) => +s.shop_open == 1, (s) => `<b>Buka</b><small>${esc(TIERNM(s.tier))}</small>`],
 };
 function haListRender(k, m) {
   const H = HAL[k], L = (HA.stores || []).filter(H[2]).sort((a, b) => H[1](b) - H[1](a)), tot = L.reduce((a, s) => a + H[1](s), 0);
@@ -26,7 +26,7 @@ function haListRender(k, m) {
 // tidak "hilang"/tidak terdeteksi hanya karena data di layar masih dari saat pertama buka dashboard.
 async function haList(k) {
   const H = HAL[k];
-  const m = modal(`<div class="row" style="margin:0"><h3 style="margin:0">${H[0]}</h3><span class="wrap"><button class="gh" id="rf" title="Muat ulang">⟳</button><button class="gh" id="x">✕</button></span></div><div class="halwrap"><small class="mu">Memuat…</small></div>`, 'w');
+  const m = modal(`<div class="row" style="margin:0"><h3 style="margin:0">${H[0]}</h3><span class="wrap"><button class="gh" id="rf" title="Muat ulang"></button><button class="hx-ib" id="x" aria-label="Tutup">${hi('x')}</button></span></div><div class="halwrap"><small class="mu">Memuat…</small></div>`, 'w');
   $('#x', m).onclick = () => m.close();
   const refresh = async () => { try { await haLoad(); } catch (e) { } if (m.isConnected !== false) haListRender(k, m); };
   $('#rf', m).onclick = refresh;
@@ -36,7 +36,7 @@ async function haList(k) {
 async function haSum(id) {
   const s = (HA.stores || []).find((x) => x.id == id); if (!s) return;
   const old = s.snt && Date.now() - s.snt > 3 * 864e5;
-  const m = modal(`<div class="row" style="margin:0"><span><h3 style="margin:0">${esc(s.name)}</h3><small class="mu">${esc(s.owner || '')} · ${esc(s.phone || '')} · kode <b>${esc(s.id)}</b></small></span><button class="gh" id="x">✕</button></div>
+  const m = modal(`<div class="row" style="margin:0"><span><h3 style="margin:0">${esc(s.name)}</h3><small class="mu">${esc(s.owner || '')} · ${esc(s.phone || '')} · kode <b>${esc(s.id)}</b></small></span><button class="hx-ib" id="x" aria-label="Tutup">${hi('x')}</button></div>
 <div class="wrap" style="margin:6px 0"><span class="chip">${esc(TIERNM(s.tier))}</span><span class="chip ${sState(s) == 'ok' ? 'g' : 'o'}">${esc(planName(s.plan))} · s/d ${s.exp ? dstr(s.exp) : '-'}</span><span class="chip">aktif terakhir ${ago2(s.last)}</span></div>
 <div class="hsg">
 <div><small>Omzet total</small><b>${rp(s.omzet || 0)}</b><small>30 hari ${rp(s.om30 || 0)} · ${(+s.tx30 || 0).toLocaleString('id-ID')} nota</small></div>
@@ -50,7 +50,7 @@ async function haSum(id) {
 </div>
 <small class="${old ? 'or' : 'mu'}">${s.snt ? 'Ringkasan stok & keuangan dikirim HP toko ' + ago2(s.snt) + (old ? ' — toko belum membuka aplikasi beberapa hari' : '') : 'Toko belum mengirim ringkasan stok & keuangan (aplikasi toko belum diperbarui / belum dibuka).'}</small>
 <div id="hstf" class="hstf"></div>
-<div class="wrap" style="margin-top:8px"><button class="gh" id="mg">⚙️ Kelola toko</button>${s.phone ? `<a class="gh" target="_blank" rel="noopener" href="${esc(waLink(s.phone, 'Halo ' + (s.owner || '') + ', dari tim J-POS untuk toko ' + s.name + '.'))}">💬 WhatsApp</a>` : ''}</div>`, 'w');
+<div class="wrap" style="margin-top:8px"><button class="gh" id="mg">Kelola toko</button>${s.phone ? `<a class="gh" target="_blank" rel="noopener" href="${esc(waLink(s.phone, 'Halo ' + (s.owner || '') + ', dari tim J-POS untuk toko ' + s.name + '.'))}">WhatsApp</a>` : ''}</div>`, 'w');
   $('#x', m).onclick = () => m.close();
   $('#mg', m).onclick = () => { m.close(); haStore(id); };
   try {
@@ -62,90 +62,50 @@ async function haSum(id) {
 }
 
 /* ---------- Head Admin: pesanan pasar online lintas toko (lihat & telusuri — status diubah toko/pembeli sendiri) ---------- */
-const HAO = { list: null, st: '', q: '' };
-async function haOrders(st) {
-  HAO.st = st || ''; HAO.q = '';
-  const m = modal(`<div class="row" style="margin:0"><h3 style="margin:0">🛍️ Pesanan pasar online</h3><button class="gh" id="x">✕</button></div>
-<div class="seg" style="margin-top:6px">${[['', 'Semua'], ['baru', 'Baru'], ['diproses', 'Diproses'], ['dikirim', 'Dikirim'], ['selesai', 'Selesai'], ['batal', 'Batal'], ['ditolak', 'Ditolak']].map((x) => `<button class="${HAO.st == x[0] ? 'a' : ''}" data-st="${x[0]}">${x[1]}</button>`).join('')}</div>
-<input id="oq" placeholder="Cari nama toko / pembeli…" style="margin-top:6px">
-<div class="halwrap" style="margin-top:6px"><small class="mu">Memuat…</small></div>`, 'w');
-  $('#x', m).onclick = () => m.close();
-  $$('[data-st]', m).forEach((b) => (b.onclick = () => { HAO.st = b.dataset.st; haOrdersLoad(m); }));
-  $('#oq', m).onkeydown = (e) => { if (e.key == 'Enter') { HAO.q = e.target.value.trim(); haOrdersLoad(m); } };
-  haOrdersLoad(m);
-}
-async function haOrdersLoad(m) {
-  const body = m.querySelector('.halwrap'); body.innerHTML = '<small class="mu">Memuat…</small>';
-  $$('[data-st]', m).forEach((b) => b.classList.toggle('a', b.dataset.st == HAO.st));
-  try {
-    HAO.list = (await haApi('/api/admin/orders?st=' + encodeURIComponent(HAO.st) + '&q=' + encodeURIComponent(HAO.q))).list;
-    const tot = HAO.list.reduce((a, o) => a + (o.tot || 0), 0);
-    body.innerHTML = `<small class="mu">${HAO.list.length} pesanan${HAO.list.length ? ' · total ' + rp(tot) : ''}</small>
-<div class="hal">${HAO.list.map((o) => `<div class="halr" style="cursor:default"><em>#${o.id}</em><span><b>${esc(o.sname || o.store_id)}</b><small>dari ${esc(o.bn || 'pembeli #' + o.buyer_id)}${o.bp ? ' · ' + esc(o.bp) : ''} · ${dstr(o.t)} ${hm(o.t)}</small></span><span class="r"><b>${rp(o.tot)}</b><small><span class="chip ${(BST[o.status] || ['', ''])[1]}">${esc((BST[o.status] || [o.status])[0])}</span></small></span></div>`).join('') || '<p class="mu">Tidak ada pesanan.</p>'}</div>`;
-  } catch (e) { body.innerHTML = `<p class="rd">${esc(e.message)}</p>`; }
-}
 
 /* ---------- Head Admin: pembayaran langganan ---------- */
-let HAP = null;
-async function haPayLoad() { try { const [c, i] = await Promise.all([haApi('/api/admin/pay'), haApi('/api/admin/inv')]); HAP = { c, inv: i.list }; } catch (e) { HAP = { err: e.message }; } if (MODE == 'ha' && HA.tab == 'bayar') R(); }
-function haPayView() {
-  if (!HAP) { haPayLoad(); return '<div class="cd mu">Memuat…</div>'; } if (HAP.err) return `<div class="cd rd">${esc(HAP.err)}</div>`;
-  const c = HAP.c, wait = HAP.inv.filter((x) => x.status == 'tunggu'), paid = HAP.inv.filter((x) => x.status == 'lunas'), m30 = paid.filter((x) => x.paid_t > Date.now() - 30 * 864e5).reduce((a, x) => a + x.amount, 0);
-  const IST = { tunggu: ['Menunggu transfer', 'o'], lunas: ['Lunas', 'g'], batal: ['Batal', ''], kedaluwarsa: ['Kedaluwarsa', ''] };
-  return kpi([['Menunggu transfer', wait.length, rp(wait.reduce((a, x) => a + x.amount, 0))], ['Diterima 30 hari', rp(m30), paid.filter((x) => x.paid_t > Date.now() - 30 * 864e5).length + ' pembayaran'], ['Konfirmasi otomatis', c.moota || c.hook ? 'Aktif' : 'Belum', c.moota ? 'Moota' : c.hook ? 'webhook' : 'atur di bawah']])
-    + `<div class="cd"><h3>🏦 Rekening penerima</h3><small class="mu">Tampil ke pemilik toko saat perpanjang. Satu baris per rekening.</small><textarea id="pb" rows="3" placeholder="BCA 1234567890 a.n. Muchlis&#10;BRI 0123-01-000000-50-1 a.n. Muchlis">${esc(c.bank)}</textarea>
-<h3 style="margin-top:12px">⚡ Konfirmasi otomatis</h3><small class="mu">Tiap tagihan memakai <b>kode unik</b> (nominal + 1–999 rupiah). Hubungkan rekening Anda ke layanan cek mutasi bank seperti <b>Moota</b> (moota.co). Begitu transfer masuk dengan nominal yang sama persis, paket toko langsung diperpanjang otomatis.</small>
-<label><small class="mu">Secret webhook Moota ${c.moota ? '<b class="gr">· tersimpan</b>' : ''}</small><input id="pm" placeholder="${c.moota ? 'tersimpan — isi untuk mengganti, “-” untuk menghapus' : 'secret token dari pengaturan webhook Moota'}" autocomplete="off"></label>
-<small class="mu">URL webhook untuk Moota: <b class="sel">${esc(c.hookSig)}</b></small>
-<small class="mu" style="display:block;margin-top:6px">Layanan lain (Mutasibank, dsb.) pakai URL berkunci:${c.hook ? ` <b class="sel">${esc(c.hook)}</b>` : ' belum dibuat'}</small>
-<div class="wrap" style="margin-top:8px"><button class="pr" onclick="haPaySave()">Simpan</button><button class="gh" onclick="haPaySave(1)">${c.hook ? '↻ Ganti kunci URL' : '＋ Buat URL berkunci'}</button></div></div>
-<div class="cd"><h3>🧾 Tagihan perpanjangan</h3>${HAP.inv.map((v) => `<div class="row kvrow"><span><b>${esc(v.sname || v.store_id)}</b> <span class="chip ${IST[v.status][1]}">${IST[v.status][0]}</span><br><small class="mu">${esc(TIERNM(v.tier))} · ${v.months} bln · dibuat ${dstr(v.t)} ${hm(v.t)}${v.paid_t ? ' · lunas ' + dstr(v.paid_t) + ' (' + esc(v.via || '') + ')' : ''}</small></span><span class="r"><b>${rp(v.amount)}</b>${v.status == 'tunggu' ? `<br><span class="wrap" style="flex-wrap:nowrap;justify-content:flex-end">${v.sphone ? `<a class="gh" target="_blank" rel="noopener" href="${esc(waLink(v.sphone, 'Halo ' + (v.sname || v.store_id) + ', ini Head Admin J-POS. Mau follow-up tagihan perpanjangan Anda:\nKode toko: ' + v.store_id + '\nPaket: ' + TIERNM(v.tier) + ' ' + v.months + ' bulan\nNominal: ' + rp(v.amount) + '\nKalau sudah transfer, mohon kirimkan bukti TF (screenshot) di chat ini ya, biar bisa langsung saya proses.'))}">💬 FU bukti TF</a>` : '<small class="mu">no. WA toko kosong</small>'}<button class="gh d" onclick="haInv(${v.id},'batal')">Batal</button><button class="gh pri" onclick="haInv(${v.id},'lunas')">Tandai lunas</button></span>` : ''}</span></div>`).join('') || '<small class="mu">Belum ada tagihan.</small>'}</div>`;
-}
-async function haPaySave(nk) { try { await haApi('/api/admin/pay', { method: 'PUT', body: JSON.stringify({ bank: $('#pb').value, moota: $('#pm').value, newkey: nk ? 1 : 0 }) }); toast('Tersimpan'); HAP = null; R(); } catch (e) { toast(e.message); } }
-async function haInv(id, op) { if (op == 'lunas' && !confirm('Tandai tagihan ini lunas dan perpanjang paket toko?')) return; try { await haApi('/api/admin/inv/' + id, { method: 'POST', body: JSON.stringify({ op }) }); toast(op == 'lunas' ? 'Lunas — paket toko diperpanjang' : 'Dibatalkan'); HAP = null; R(); haLoad(); } catch (e) { toast(e.message); } }
 
 /* ---------- Head Admin: lisensi sekali beli (kode serial) ---------- */
 let HASL = null;
-async function haLicLoad() { try { HASL = await haApi('/api/admin/serial'); } catch (e) { HASL = { err: e.message, list: [] }; } if (MODE == 'ha' && HA.tab == 'lic') R(); }
+async function haLicLoad() { try { HASL = await haApi('/api/admin/serial'); } catch (e) { HASL = { err: e.message, list: [] }; } hxDraw(); }
 function haLicView() {
   if (!HASL) { haLicLoad(); return '<div class="cd mu">Memuat…</div>'; } if (HASL.err) return `<div class="cd rd">${esc(HASL.err)}</div>`;
   const L = HASL.list || [], aktif = L.filter((x) => x.active);
-  return kpi([['🔑 Kode aktif', aktif.length, L.length + ' total dibuat'], ['Aktivasi terpakai', L.reduce((a, x) => a + x.used, 0), 'dari ' + L.reduce((a, x) => a + x.acts, 0) + ' kuota'], ['Nilai kode aktif', rp(aktif.reduce((a, x) => a + x.price, 0)), 'belum termasuk yang nonaktif']])
-    + `<div class="cd"><h3>🔑 Buat kode lisensi sekali bayar</h3><small class="mu">Satu kode berlaku untuk <b>jumlah aktivasi</b> (toko/perangkat) yang Anda tentukan. Harga paket bebas Anda tentukan sendiri per kode — biasanya makin banyak aktivasi, makin tinggi harganya.</small>
+  return kpi([['Kode aktif', aktif.length, L.length + ' total dibuat'], ['Aktivasi terpakai', L.reduce((a, x) => a + x.used, 0), 'dari ' + L.reduce((a, x) => a + x.acts, 0) + ' kuota'], ['Nilai kode aktif', rp(aktif.reduce((a, x) => a + x.price, 0)), 'belum termasuk yang nonaktif']])
+    + `<div class="cd"><h3>Buat kode lisensi sekali bayar</h3><small class="mu">Satu kode berlaku untuk <b>jumlah aktivasi</b> (toko/perangkat) yang Anda tentukan. Harga paket bebas Anda tentukan sendiri per kode — biasanya makin banyak aktivasi, makin tinggi harganya.</small>
 <div class="fm2" style="margin-top:8px">
 <label><small class="mu">Paket</small><select id="lt"><option value="biasa">Standar · Kios</option><option value="standar">Medium · Grosir</option><option value="high" selected>High · Distributor</option></select></label>
 <label><small class="mu">Jumlah aktivasi</small><input id="la" type="number" min="1" value="1"></label>
 <label><small class="mu">Harga paket (Rp)</small><input id="lp" type="number" min="0" placeholder="mis. 1500000"></label>
 <label><small class="mu">Catatan (opsional)</small><input id="ln" placeholder="mis. nama pembeli/reseller" maxlength="200"></label>
 </div><button class="pr" style="margin-top:8px" onclick="haLicGen()">＋ Buat kode</button></div>
-<div class="cd"><h3>📋 Kode yang sudah dibuat</h3>${L.length ? L.map((v) => `<div class="row kvrow"><span><b class="sel">${esc(v.sn)}</b> <span class="chip ${v.active ? 'g' : ''}">${v.active ? 'Aktif' : 'Nonaktif'}</span><br><small class="mu">${esc(TIERNM(v.tier))} · ${v.used}/${v.acts} aktivasi · ${rp(v.price)}${v.note ? ' · ' + esc(v.note) : ''} · dibuat ${dstr(v.created)}</small></span><span class="r"><span class="wrap" style="flex-wrap:nowrap;justify-content:flex-end"><button class="gh" onclick="haLicShare('${esc(v.sn)}')">💬 Bagikan</button><button class="gh ${v.active ? 'd' : ''}" onclick="haLicTog('${esc(v.sn)}',${v.active ? 0 : 1})">${v.active ? 'Nonaktifkan' : 'Aktifkan'}</button></span></span></div>`).join('') : '<small class="mu">Belum ada kode dibuat.</small>'}</div>`;
+<div class="cd"><h3>Kode yang sudah dibuat</h3>${L.length ? L.map((v) => `<div class="row kvrow"><span><b class="sel">${esc(v.sn)}</b> <span class="chip ${v.active ? 'g' : ''}">${v.active ? 'Aktif' : 'Nonaktif'}</span><br><small class="mu">${esc(TIERNM(v.tier))} · ${v.used}/${v.acts} aktivasi · ${rp(v.price)}${v.note ? ' · ' + esc(v.note) : ''} · dibuat ${dstr(v.created)}</small></span><span class="r"><span class="wrap" style="flex-wrap:nowrap;justify-content:flex-end"><button class="gh" onclick="haLicShare('${esc(v.sn)}')">Bagikan</button><button class="gh ${v.active ? 'd' : ''}" onclick="haLicTog('${esc(v.sn)}',${v.active ? 0 : 1})">${v.active ? 'Nonaktifkan' : 'Aktifkan'}</button></span></span></div>`).join('') : '<small class="mu">Belum ada kode dibuat.</small>'}</div>`;
 }
 async function haLicGen() {
   try { const r = await haApi('/api/admin/serial', { method: 'POST', body: JSON.stringify({ tier: $('#lt').value, acts: $('#la').value, price: $('#lp').value, note: $('#ln').value }) }); toast('Kode dibuat: ' + r.sn); HASL = null; R(); } catch (e) { toast(e.message); }
 }
-async function haLicTog(sn, active) { try { await haApi('/api/admin/serial/' + sn, { method: 'PATCH', body: JSON.stringify({ active }) }); HASL = null; R(); } catch (e) { toast(e.message); } }
+async function haLicTog(sn, active) { if (!active && !(await hxAsk({ t: 'Nonaktifkan kode ini?', d: `<span class="hx-mo">${esc(sn)}</span><br>Kode tidak bisa dipakai untuk aktivasi baru. Toko yang sudah aktif tidak terpengaruh.`, ok: 'Nonaktifkan', danger: 1 }))) return; try { await haApi('/api/admin/serial/' + sn, { method: 'PATCH', body: JSON.stringify({ active }) }); HASL = null; R(); } catch (e) { toast(e.message); } }
 function haLicShare(sn) { const v = (HASL.list || []).find((x) => x.sn == sn); if (!v) return; shareText('Lisensi J-POS', `Kode lisensi sekali bayar J-POS\nPaket: ${TIERNM(v.tier)}\nKode: ${v.sn}\nBerlaku untuk ${v.acts} aktivasi\nHarga: ${rp(v.price)}\n\nMasukkan kode ini di aplikasi J-POS lewat menu Akun > Aktivasi Lisensi.`); }
 
 /* ---------- Head Admin: komplain ---------- */
 let HAK = null, HAKF = '';
-async function haTkLoad() { try { HAK = await haApi('/api/admin/tiket' + (HAKF ? '?st=' + HAKF : '')); } catch (e) { HAK = { err: e.message, list: [] }; } if (MODE == 'ha' && HA.tab == 'tiket') R(); haTkBadge(); }
-function haTkBadge() { const b = $('#hatkb'); if (b && HAK) { b.textContent = HAK.unread || ''; b.style.display = HAK.unread ? '' : 'none'; } }
+async function haTkLoad() { try { HAK = await haApi('/api/admin/tiket' + (HAKF ? '?st=' + HAKF : '')); } catch (e) { HAK = { err: e.message, list: [] }; } hxDraw(); }
 const TKST = { baru: ['Baru', 'o'], proses: ['Diproses', ''], selesai: ['Selesai', 'g'] };
 function haTkView() {
   if (!HAK) { haTkLoad(); return '<div class="cd mu">Memuat…</div>'; }
   return `<div class="cd"><div class="seg" style="margin:0">${[['', 'Semua'], ['baru', 'Baru'], ['proses', 'Diproses'], ['selesai', 'Selesai']].map((x) => `<button class="${HAKF == x[0] ? 'a' : ''}" onclick="HAKF='${x[0]}';HAK=null;R()">${x[1]}</button>`).join('')}</div><small class="mu">${HAK.open || 0} terbuka · ${HAK.unread || 0} belum dibalas</small></div>`
-    + (HAK.list.map((k) => `<div class="cd tkc ${k.uh ? 'nw' : ''}" onclick="haTk(${k.id})"><div class="row" style="margin:0"><b>${esc(k.sub)}</b><span class="chip ${TKST[k.st][1]}">${TKST[k.st][0]}</span></div><small class="mu">${esc(k.sname)} · ${esc(k.by)} (${esc(ROLE[k.role] || k.role)}) · ${esc((HAK.cats || {})[k.cat] || k.cat)} · ${ago2(k.upd)}${k.uh ? ' · <b class="or">menunggu balasan</b>' : ''}</small><small class="tkl">${esc((k.msgs[k.msgs.length - 1] || {}).tx || '')}</small></div>`).join('') || '<div class="cd mu c">Belum ada komplain 🎉</div>');
+    + (HAK.list.map((k) => `<div class="cd tkc ${k.uh ? 'nw' : ''}" onclick="haTk(${k.id})"><div class="row" style="margin:0"><b>${esc(k.sub)}</b><span class="chip ${TKST[k.st][1]}">${TKST[k.st][0]}</span></div><small class="mu">${esc(k.sname)} · ${esc(k.by)} (${esc(ROLE[k.role] || k.role)}) · ${esc((HAK.cats || {})[k.cat] || k.cat)} · ${ago2(k.upd)}${k.uh ? ' · <b class="or">menunggu balasan</b>' : ''}</small><small class="tkl">${esc((k.msgs[k.msgs.length - 1] || {}).tx || '')}</small></div>`).join('') || '<div class="cd mu c">Belum ada komplain </div>');
 }
-function tkThread(L) { return `<div class="tkth">${L.map((x) => `<div class="tkm ${x.f}"><small>${esc(x.n)} · ${dstr(x.t)} ${hm(x.t)}</small><div>${esc(x.tx || '').replace(/\n/g, '<br>')}</div>${x.img ? `<img src="${esc(x.img)}" alt="lampiran" onclick="window.open().document.write('<img src=&quot;'+this.src+'&quot; style=max-width:100%>')">` : ''}${x.dev ? `<small class="mu">📱 ${esc(x.dev)}</small>` : ''}</div>`).join('')}</div>`; }
+function tkThread(L) { return `<div class="tkth">${L.map((x) => `<div class="tkm ${x.f}"><small>${esc(x.n)} · ${dstr(x.t)} ${hm(x.t)}</small><div>${esc(x.tx || '').replace(/\n/g, '<br>')}</div>${x.img ? `<img src="${esc(x.img)}" alt="lampiran" onclick="window.open().document.write('<img src=&quot;'+this.src+'&quot; style=max-width:100%>')">` : ''}${x.dev ? `<small class="mu">${esc(x.dev)}</small>` : ''}</div>`).join('')}</div>`; }
 function haTk(id) {
   const k = HAK.list.find((x) => x.id == id); if (!k) return;
-  const m = modal(`<div class="row" style="margin:0"><span><h3 style="margin:0">${esc(k.sub)}</h3><small class="mu">${esc(k.sname)} (${esc(k.store_id)}) · ${esc(k.by)} · ${esc(TIERNM(k.tier))}${k.phone ? ' · ' + esc(k.phone) : ''}</small></span><button class="gh" id="x">✕</button></div>${tkThread(k.msgs)}
+  const m = modal(`<div class="row" style="margin:0"><span><h3 style="margin:0">${esc(k.sub)}</h3><small class="mu">${esc(k.sname)} (${esc(k.store_id)}) · ${esc(k.by)} · ${esc(TIERNM(k.tier))}${k.phone ? ' · ' + esc(k.phone) : ''}</small></span><button class="hx-ib" id="x" aria-label="Tutup">${hi('x')}</button></div>${tkThread(k.msgs)}
 <textarea id="tr" rows="3" placeholder="Tulis balasan untuk pemilik toko…"></textarea><div class="fm2"><select id="ts">${Object.entries(TKST).map(([v, t]) => `<option value="${v}" ${k.st == v || (k.st == 'baru' && v == 'proses') ? 'selected' : ''}>${t[0]}</option>`).join('')}</select><button class="pr" id="ok">Kirim balasan</button></div>`, 'w');
   $('#x', m).onclick = () => m.close();
-  $('#ok', m).onclick = async () => { try { await haApi('/api/admin/tiket/' + id, { method: 'POST', body: JSON.stringify({ tx: $('#tr', m).value, st: $('#ts', m).value }) }); m.close(); toast('Terkirim'); HAK = null; R(); } catch (e) { toast(e.message); } };
+  $('#ok', m).onclick = async () => { try { await haApi('/api/admin/tiket/' + id, { method: 'POST', body: JSON.stringify({ tx: $('#tr', m).value, st: $('#ts', m).value }) }); m.close(); toast('Terkirim'); HAK = null; hxSum(); R(); } catch (e) { toast(e.message); } };
   const th = $('.tkth', m); if (th) th.scrollTop = th.scrollHeight;
 }
-setInterval(() => { if (typeof HT != 'undefined' && HT && MODE == 'ha' && !$('.md')) { if (HA.tab == 'tiket') haTkLoad(); else haApi('/api/admin/tiket?st=baru').then((r) => { HAK = HAK && HA.tab == 'tiket' ? HAK : { ...(HAK || {}), unread: r.unread, open: r.open, list: (HAK && HAK.list) || null }; if (!HAK.list) HAK = null; const b = $('#hatkb'); if (b) { b.textContent = r.unread || ''; b.style.display = r.unread ? '' : 'none'; } }).catch(() => { }); haPulse(); } }, 45000);
+setInterval(() => { if (HT && MODE == 'ha' && hxTab() == 'tiket' && !$('.md') && !document.hidden) haTkLoad(); }, 45000);
 
 /* ---------- Pemilik toko: perpanjang paket ---------- */
 let RNW = { tier: '', mo: 1 };
@@ -228,32 +188,5 @@ async function tiketPoll() { try { if (!U || !S || !S.srv || !['owner', 'admin']
 setInterval(tiketPoll, 5 * 6e4); setTimeout(tiketPoll, 20000);
 
 /* ---------- Head Admin: pesanan dari website promo ---------- */
-let HAL2 = null, HALF = '';
-async function haLeadLoad() { try { HAL2 = await haApi('/api/admin/leads'); } catch (e) { HAL2 = { err: e.message, list: [] }; } if (MODE == 'ha' && HA.tab == 'lead') R(); }
-const LDST = { baru: ['Baru', 'o'], dihubungi: ['Dihubungi', ''], deal: ['Deal', 'g'], batal: ['Batal', ''] };
-function haLeadView() {
-  if (!HAL2) { haLeadLoad(); return '<div class="cd mu">Memuat…</div>'; } if (HAL2.err) return `<div class="cd rd">${esc(HAL2.err)}</div>`;
-  const L = HAL2.list.filter((x) => !HALF || x.st == HALF), pk = (HA.cfg && HA.cfg.pkg) || {};
-  return kpi([['Pesanan baru', HAL2.baru, 'belum dihubungi'], ['Sedang diproses', HAL2.proses], ['Deal', HAL2.deal]])
-    + `<div class="cd"><div class="seg" style="margin:0">${[['', 'Semua'], ['baru', 'Baru'], ['dihubungi', 'Dihubungi'], ['deal', 'Deal'], ['batal', 'Batal']].map((x) => `<button class="${HALF == x[0] ? 'a' : ''}" onclick="HALF='${x[0]}';R()">${x[1]}</button>`).join('')}</div><small class="mu">Pesanan masuk dari website promo J-POS. Hubungi lewat WhatsApp, lalu ubah statusnya.</small></div>`
-    + (L.map((x) => { const t = pk[x.tier] || {}, tot = (t.pr || 0) * x.months;
-      return `<div class="cd ${x.st == 'baru' ? 'tkc nw' : ''}"><div class="row" style="margin:0"><b>${esc(x.name)}${x.store ? ' · ' + esc(x.store) : ''}</b><span class="chip ${LDST[x.st][1]}">${LDST[x.st][0]}</span></div>
-<small class="mu">${esc(t.n || x.tier)} · ${x.months} bulan${tot ? ' · ' + rp(tot) : ''} · ${esc(x.city || '-')} · ${dstr(x.t)} ${hm(x.t)}</small>${x.note ? `<small style="display:block;margin-top:4px">“${esc(x.note)}”</small>` : ''}
-<div class="wrap" style="margin-top:8px"><a class="gh pri" target="_blank" rel="noopener" href="${esc(waLink(x.phone, 'Halo ' + x.name + ', terima kasih sudah memesan J-POS paket ' + (t.n || x.tier) + '. Saya dari tim J-POS, boleh kami bantu aktivasi?'))}">💬 WhatsApp ${esc(x.phone)}</a>${['baru', 'dihubungi', 'deal', 'batal'].filter((s) => s != x.st).map((s) => `<button class="gh ${s == 'batal' ? 'd' : ''}" onclick="haLeadSet(${x.id},'${s}')">→ ${LDST[s][0]}</button>`).join('')}</div></div>`; }).join('') || '<div class="cd mu c">Belum ada pesanan 🎯</div>');
-}
-async function haLeadSet(id, st) { try { await haApi('/api/admin/leads/' + id, { method: 'POST', body: JSON.stringify({ st }) }); HAL2 = null; R(); } catch (e) { toast(e.message); } }
 
 /* ---------- Head Admin: permintaan projek custom (app/website/bot) dari website HomeTech ---------- */
-let HAP2 = null, HAPF = '';
-async function haProjLoad() { try { HAP2 = await haApi('/api/admin/projreq'); } catch (e) { HAP2 = { err: e.message, list: [], kinds: {} }; } if (MODE == 'ha' && HA.tab == 'projreq') R(); }
-const PJST = { baru: ['Baru', 'o'], diproses: ['Diproses', ''], selesai: ['Selesai', 'g'], batal: ['Batal', ''] };
-function haProjView() {
-  if (!HAP2) { haProjLoad(); return '<div class="cd mu">Memuat…</div>'; } if (HAP2.err) return `<div class="cd rd">${esc(HAP2.err)}</div>`;
-  const L = HAP2.list.filter((x) => !HAPF || x.st == HAPF), K = HAP2.kinds || {};
-  return kpi([['Permintaan baru', HAP2.baru, 'belum dihubungi'], ['Sedang diproses', HAP2.proses], ['Selesai', HAP2.selesai]])
-    + `<div class="cd"><div class="seg" style="margin:0">${[['', 'Semua'], ['baru', 'Baru'], ['diproses', 'Diproses'], ['selesai', 'Selesai'], ['batal', 'Batal']].map((x) => `<button class="${HAPF == x[0] ? 'a' : ''}" onclick="HAPF='${x[0]}';R()">${x[1]}</button>`).join('')}</div><small class="mu">Permintaan pembuatan aplikasi/website/bot dari website promo HomeTech. Hubungi lewat WhatsApp, lalu ubah statusnya.</small></div>`
-    + (L.map((x) => `<div class="cd ${x.st == 'baru' ? 'tkc nw' : ''}"><div class="row" style="margin:0"><b>${esc(x.name)}</b><span class="chip ${PJST[x.st][1]}">${PJST[x.st][0]}</span></div>
-<small class="mu">${esc(K[x.kind] || x.kind)}${x.budget ? ' · budget ' + esc(x.budget) : ''} · ${dstr(x.t)} ${hm(x.t)}</small><small style="display:block;margin-top:4px">“${esc(x.note)}”</small>${x.hnote ? `<small class="mu" style="display:block;margin-top:4px">📝 ${esc(x.hnote)}</small>` : ''}
-<div class="wrap" style="margin-top:8px"><a class="gh pri" target="_blank" rel="noopener" href="${esc(waLink(x.phone, 'Halo ' + x.name + ', terima kasih sudah mengirim permintaan proyek (' + (K[x.kind] || x.kind) + ') ke HomeTech. Saya dari tim HomeTech, boleh dibahas lebih lanjut kebutuhannya?'))}">💬 WhatsApp ${esc(x.phone)}</a>${['baru', 'diproses', 'selesai', 'batal'].filter((s) => s != x.st).map((s) => `<button class="gh ${s == 'batal' ? 'd' : ''}" onclick="haProjSet(${x.id},'${s}')">→ ${PJST[s][0]}</button>`).join('')}</div></div>`).join('') || '<div class="cd mu c">Belum ada permintaan projek 🧩</div>');
-}
-async function haProjSet(id, st) { try { await haApi('/api/admin/projreq/' + id, { method: 'POST', body: JSON.stringify({ st }) }); HAP2 = null; R(); } catch (e) { toast(e.message); } }

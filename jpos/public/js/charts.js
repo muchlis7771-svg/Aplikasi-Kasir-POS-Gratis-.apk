@@ -62,14 +62,14 @@ function vbars24(hours, curHour) {
   const tot = hours.reduce((a, x) => a + x.v, 0);
   const bars = hours.map((x, i) => {
     const h = x.v > 0 ? Math.max(3, x.v / mx * (base - top)) : 1, X = pad + i * bw + gap / 2, Y = base - h, cur = +x.l == curHour;
-    return `<g><rect x="${X.toFixed(1)}" y="${Y.toFixed(1)}" width="${iw.toFixed(1)}" height="${h.toFixed(1)}" rx="2.5" fill="${cur ? 'url(#vg24c)' : 'url(#vg24)'}"><title>Jam ${esc(x.l)}:00 · ${x.v} aktivitas</title></rect>${x.v && (x.v == mx || cur) ? `<text x="${(X + iw / 2).toFixed(1)}" y="${(Y - 3).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" style="fill:${cur ? '#b8860b' : 'var(--mu)'}">${x.v}</text>` : ''}</g>`;
+    return `<g><rect x="${X.toFixed(1)}" y="${Y.toFixed(1)}" width="${iw.toFixed(1)}" height="${h.toFixed(1)}" rx="2.5" fill="${cur ? 'url(#vg24c)' : 'url(#vg24)'}"><title>Jam ${esc(x.l)}:00 · ${x.v} aktivitas</title></rect>${x.v && (x.v == mx || cur) ? `<text x="${(X + iw / 2).toFixed(1)}" y="${(Y - 3).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" style="fill:${cur ? '#1d4ed8' : 'var(--mu)'}">${x.v}</text>` : ''}</g>`;
   }).join('');
-  const axis = hours.map((x, i) => (+x.l % 6 == 0 || +x.l == curHour) ? `<text x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9" style="fill:${+x.l == curHour ? '#b8860b' : 'var(--mu)'};font-weight:${+x.l == curHour ? 700 : 400}">${x.l}</text>` : '').join('');
+  const axis = hours.map((x, i) => (+x.l % 6 == 0 || +x.l == curHour) ? `<text x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9" style="fill:${+x.l == curHour ? '#1d4ed8' : 'var(--mu)'};font-weight:${+x.l == curHour ? 700 : 400}">${x.l}</text>` : '').join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block"><defs>`
-    + `<linearGradient id="vg24" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f52b0"/><stop offset="1" stop-color="#27407e"/></linearGradient>`
-    + `<linearGradient id="vg24c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c550"/><stop offset="1" stop-color="#d79a1e"/></linearGradient></defs>`
+    + `<linearGradient id="vg24" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd5e1"/><stop offset="1" stop-color="#94a3b8"/></linearGradient>`
+    + `<linearGradient id="vg24c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>`
     + `<line x1="${pad}" x2="${W - pad}" y1="${base}" y2="${base}" style="stroke:var(--bd)"/>${bars}${axis}</svg>`
-    + `<small class="mu" style="display:block;text-align:center;margin-top:2px">Total ${tot.toLocaleString('id-ID')} aktivitas · batang emas = jam sekarang · arahkan kursor untuk detail</small>`;
+    + `<small class="mu" style="display:block;text-align:center;margin-top:2px">Total ${tot.toLocaleString('id-ID')} aktivitas · batang biru = jam sekarang · arahkan kursor untuk detail</small>`;
 }
 const kpi = (items) => `<div class="kp">${items.map((k, i) => k[3] ? `<button type="button" class="cd k${i % 6} kpb ${k[4] ? 'on' : ''}" onclick="${k[3]}"><small>${esc(k[0])} ›</small><h2>${esc(k[1])}</h2>${k[2] ? `<small>${esc(k[2])}</small>` : ''}</button>` : `<div class="cd k${i % 6}"><small>${esc(k[0])}</small><h2>${esc(k[1])}</h2>${k[2] ? `<small>${esc(k[2])}</small>` : ''}</div>`).join('')}</div>`;
 const row = (a, b, c) => `<div class="row ${c || ''}"><span>${a}</span><b>${b}</b></div>`;

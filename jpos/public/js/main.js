@@ -70,21 +70,14 @@ function expBanner() {
   return '';
 }
 
-// menu atas Head Admin pakai position:fixed (bukan sticky, lebih konsisten di WebView Android) — tinggi aslinya
-// diukur di sini lalu diisi ke var(--hah) supaya konten di bawah .hahead tidak ketutupan. Tinggi bisa berubah
-// (tab membungkus 1-3 baris tergantung lebar layar), jadi diukur ulang tiap render & tiap layar berubah ukuran.
-function haFixHead() {
-  const h = document.querySelector('.ha .hahead'), w = document.querySelector('.ha');
-  if (h && w) w.style.setProperty('--hah', Math.ceil(h.getBoundingClientRect().height) + 10 + 'px');
-}
-if (!window.__haFixBound) { window.__haFixBound = 1; window.addEventListener('resize', () => { if (MODE == 'ha') haFixHead(); }); window.addEventListener('orientationchange', () => { if (MODE == 'ha') setTimeout(haFixHead, 200); }); }
 function R() {
   const app = $('#app'); if (!app) return;
   if (typeof chatBubbleSync == 'function') chatBubbleSync(); // ikon chat mengambang: nilai tampil/sembunyi dicek ulang tiap render, termasuk saat kembali ke layar login/mode lain
   if (typeof mapsDrop == 'function') mapsDrop();
+  document.documentElement.toggleAttribute('data-ha', !!(HT && MODE == 'ha')); // tema terang Head Admin (css/ha.css), terpisah dari tema toko
   document.body.classList.toggle('in', MODE == 'buyer' || !!(U && S && !(HT && MODE == 'ha')));
   if (MODE != 'buyer') document.body.classList.remove('buyer');
-  if (HT && MODE == 'ha') { app.innerHTML = haShell(); requestAnimationFrame(haFixHead); return; }
+  if (HT && MODE == 'ha') { hxRender(app); return; }
   if (MODE == 'buyer') { app.innerHTML = buyerShell(); bAfter(); return; }
   if (typeof applyUiTheme == 'function') applyUiTheme();
   if (!U || !S) { app.innerHTML = homeView(); if (MODE == 'home') { checkSrv(); appHitOnce(); } return; }
@@ -160,7 +153,7 @@ function homeView() {
   const back = `<button class="gh big" onclick="${FROM_PROMO ? "location.href='/promo/'" : "mode('home')"}">← ${FROM_PROMO ? 'Kembali ke website' : 'Kembali'}</button>`;
   if (MODE == 'login') return head + `<div class="cd fm" style="text-align:left"><h3>Masuk ke toko</h3><label><small class="mu">Kode toko (dari pemilik toko)</small><input id="lid" placeholder="mis. tokomaju" autocapitalize="none" autocomplete="off" value="${esc(last ? last.id : '')}"></label><label><small class="mu">Nama pengguna</small><input id="lnm" placeholder="Nama Anda" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" value="${esc(last ? last.name : '')}"></label><label><small class="mu">PIN</small><input id="lpn" type="password" inputmode="numeric" placeholder="••••" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" onkeydown="if(event.key=='Enter')doLoginUi()"></label><button class="pr" onclick="doLoginUi()">Masuk</button>${last && typeof bioBtn == 'function' ? bioBtn(last.id, last.name) : ''}${back}<small class="mu">Login pertama di HP baru butuh internet. Setelah itu bisa dipakai offline.</small></div></div>`;
   if (MODE == 'reg') return head + `<div class="cd fm" style="text-align:left"><h3>Daftarkan toko baru</h3><div class="info cd" style="padding:10px"><b>🎁 Gratis ${info.trial || 30} hari</b><br><small>Setelah masa coba, perpanjang langganan lewat pemilik aplikasi.</small></div><input id="rn" placeholder="Nama toko / distributor *"><input id="ro" placeholder="Nama Anda (pemilik) *"><input id="rh" type="tel" inputmode="tel" placeholder="No. WhatsApp (untuk info perpanjangan)"><input id="re" type="email" placeholder="Email (opsional)"><input id="rp" type="password" inputmode="numeric" maxlength="8" placeholder="Buat PIN 4–8 angka *"><input id="rc" placeholder="Kode toko (opsional, 6–20 huruf/angka)" autocapitalize="none"><input id="rf" placeholder="Kode referral (opsional)" autocapitalize="none" value="${esc(REFQ)}">${REFQ ? '<small class="gr">🎉 Diajak lewat link referral — kode sudah terisi otomatis.</small>' : '<small class="mu">Punya kode referral dari toko lain yang sudah pakai J-POS? Isi di sini.</small>'}<h3 style="margin:8px 0 0">Jenis usaha</h3><div class="tiers" id="bizc">${bizCards()}</div><h3 style="margin:8px 0 0">Pilih paket</h3><div class="tiers" id="tiers">${tierCards()}</div><button class="pr" onclick="doRegUi()">Daftar & mulai</button>${back}</div></div>`;
-  if (MODE == 'ha') return head + `<div class="cd fm" style="text-align:left"><h3>🛠 Head Admin (pemilik aplikasi)</h3><input id="hu" placeholder="Username" autocapitalize="none" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"><input id="hp" type="password" placeholder="Password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" onkeydown="if(event.key=='Enter')doHaUi()"><button class="pr" onclick="doHaUi()">Masuk</button>${back}<small class="mu" id="srvst">${srvTxt()}</small></div></div>`;
+  if (MODE == 'ha') return head + `<div class="cd fm" style="text-align:left"><h3>Head Admin</h3><input id="hu" placeholder="Username" autocapitalize="none" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"><input id="hp" type="password" placeholder="Password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" onkeydown="if(event.key=='Enter')doHaUi()"><button class="pr" onclick="doHaUi()">Masuk</button>${back}<small class="mu" id="srvst">${srvTxt()}</small></div></div>`;
   if (MODE == 'srv') return head + `<div class="cd fm" style="text-align:left"><h3>🔒 Alamat server</h3><small class="mu">Server aktif:</small><b style="overflow-wrap:anywhere">${esc(AP || '(lokal)')}</b>${apiCustom() ? '<small class="or">Memakai alamat khusus yang diatur pemilik toko.</small>' : '<small class="gr">Memakai server bawaan aplikasi.</small>'}
 ${SRVOK ? `<input id="sv" placeholder="https://…workers.dev" value="${esc(AP)}" autocapitalize="none"><button class="pr" onclick="saveApi().then(()=>{checkSrv.t=0;R()})">Simpan & tes koneksi</button>` : `<small class="mu">Alamat server dikunci. Hanya <b>pemilik toko</b> yang bisa mengubahnya — masukkan data pemilik:</small><input id="ovi" placeholder="Kode toko" autocapitalize="none" autocomplete="off" value="${esc((LS.get('jpos:last', null) || {}).id || '')}"><input id="ovn" placeholder="Nama pemilik" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"><input id="ovp" type="password" inputmode="numeric" placeholder="PIN pemilik" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')"><button class="pr" onclick="srvUnlock()">Buka kunci</button>`}
 ${apiCustom() || LS.get('jpos:apiAuto', '') ? '<button class="gh" onclick="srvReset()">↺ Kembalikan ke server bawaan</button>' : ''}${back}</div></div>`;
@@ -208,35 +201,7 @@ async function startDemo() {
   try { await makeDemo(); } catch (e) { console.error(e); return toast('Gagal membuat demo: ' + e.message); }
   quickLogin('demo'); $('#lnm').value = 'Owner'; $('#lpn').value = '1234'; toast('Demo siap. Login: Owner/1234 · Admin/5555 · Kasir/1111 · Akuntan/2222 · Sales/3333', 8000);
 }
-function haShell() {
-  const t = HA.tab || 'hub';
-  if (t == 'act') { clearInterval(HAA.t); HAA.t = setInterval(() => { if (MODE == 'ha' && HA.tab == 'act') haAct(); else clearInterval(HAA.t); }, 20000); if (!HAA.d) haAct(); }
-  // tab Toko: refresh berkala biar toko baru yang baru daftar langsung terlihat tanpa perlu tekan ⟳ manual
-  if (t == 'dash') { clearInterval(HA.dT); HA.dT = setInterval(() => { if (MODE == 'ha' && HA.tab == 'dash' && !$('.md')) haLoad(); else clearInterval(HA.dT); }, 30000); }
-  const invWait = HA.d && HA.d.totals && HA.d.totals.invWait || 0;
-  const salesWait = HA.d && HA.d.totals && HA.d.totals.salesWait || 0;
-  setTimeout(() => { const bar = document.querySelector('.hatabs'), a = bar && bar.querySelector('.a'); if (a && bar.scrollWidth > bar.clientWidth) { const x = a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2; if (Math.abs(bar.scrollLeft - x) > 8) bar.scrollLeft = x; } }, 0);
-  return `<div class="ha"><div class="hahead"><div class="row"><h2 class="lg1"><span class="hacrown">${ico('crown')}</span> Head Admin</h2><span class="wrap"><button class="gh" onclick="${t == 'act' ? 'haAct()' : t == 'chat' ? 'HAC.list=null;R()' : t == 'web' ? 'HAW.site=null;R()' : t == 'hub' || t == 'webprod' ? 'HUB=null;R()' : t == 'agent' ? 'HAG=null;HTG=null;HTC=null;R()' : t == 'cs' ? 'HCS=null;R()' : t == 'life' ? 'HLF=null;R()' : t == 'jt' ? 'HJT=null;R()' : t == 'kv' ? 'HKV=null;R()' : t == 'jpdf' ? 'HJP=null;R()' : t == 'ib' ? 'HIB=null;R()' : t == 'sales' ? 'SL=null;R()' : 'haLoad()'}">⟳</button><button class="gh d" onclick="haOut();MODE='home';R()">Keluar</button></span></div>${haNav(t, invWait, salesWait)}</div>${t == 'hub' ? hubView() : t == 'webprod' ? webProdView() : t == 'agent' ? agView() : t == 'cs' ? csView() : t == 'life' ? lfView() : t == 'chat' ? haChatView() : t == 'web' ? haWebView() : t == 'act' ? haActView() : t == 'bayar' ? haPayView() : t == 'lic' ? haLicView() : t == 'lead' ? haLeadView() : t == 'sales' ? slView() : t == 'projreq' ? haProjView() : t == 'tiket' ? haTkView() : t == 'jt' ? jtView() : t == 'kv' ? kvView() : t == 'jpdf' ? jpView() : t == 'ib' ? ibView() : haView()}</div>`;
-}
 
-/* ---------- Head Admin: menu dikelompokkan (grup utama + sub-menu) ---------- */
-const HAG_GROUPS = [
-  ['ring', '🏠 Ringkasan', [['hub', 'Semua aplikasi'], ['act', 'Aktivitas langsung']], '<em id="habdg" class="hbdg" style="display:none"></em>'],
-  ['plg', '💬 Pelanggan', [['chat', 'Chat masuk'], ['cs', 'AI CS & pengaturan'], ['tiket', 'Komplain']], '<em id="hacb" class="hbdg" style="display:none"></em><em id="hatkb" class="hbdg" style="display:none;background:#e5484d"></em>'],
-  ['jual', '💰 Penjualan', [['sales', '💳 Pembayaran Paket'], ['lead', 'Pesanan'], ['bayar', 'Pembayaran'], ['life', 'Daftar & perpanjang'], ['lic', 'Lisensi'], ['projreq', 'Projek custom']], ''],
-  ['pasar', '📣 Pemasaran', [['ib', '📥 Inbound TikTok/FB'], ['agent', 'AI Leads & Telegram'], ['web', 'Website & APK']], ''],
-  ['prod', '🌐 Produk Web', [['webprod', 'Ringkasan'], ['jpdf', '📕 JPDF'], ['kv', '🔁 JKonv'], ['jt', '🧾 JTemplate']], ''],
-  ['toko', '📊 J-POS Toko', [['dash', 'Semua toko']], '']
-];
-function haNav(t, invWait, salesWait) {
-  salesWait = salesWait || 0;
-  const g = HAG_GROUPS.find((x) => x[2].some((y) => y[0] == t)) || HAG_GROUPS[0];
-  const jualN = (invWait || 0) + salesWait;
-  const top = HAG_GROUPS.map((x) => `<button class="${x == g ? 'a' : ''}" onclick="HA.tab='${x == g ? t : x[2][0][0]}';R()">${x[1]}${x[0] == 'jual' && jualN ? ` <em class="hbdg">${jualN}</em>` : ''}${x[3]}</button>`).join('');
-  const subB = (y0) => y0 == 'bayar' && invWait ? invWait : y0 == 'sales' && salesWait ? salesWait : 0;
-  const sub = g[2].length > 1 ? `<div class="hasub">${g[2].map((y) => `<button class="${y[0] == t ? 'a' : ''}" onclick="HA.tab='${y[0]}';R()">${y[1]}${subB(y[0]) ? ` <em class="hbdg">${subB(y[0])}</em>` : ''}</button>`).join('')}</div>` : '';
-  return `<div class="seg hatabs" style="margin:0">${top}</div>${sub}`;
-}
 
 /* ---------- boot ---------- */
 window.addEventListener('error', (e) => console.error('JS error:', e.message));

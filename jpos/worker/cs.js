@@ -76,10 +76,20 @@ async function aiSummary(env, hist) {
   if (!env.AI) return clip(hist.filter((m) => m.who == 'v').map((m) => m.txt).join(' / '), 600);
   try { const r = await aiRun(env, MODELS, { messages: [{ role: 'system', content: 'Rangkum percakapan customer service ini untuk agen manusia dalam bahasa Indonesia, maks 5 poin singkat: siapa pelanggan & kontaknya (jika ada), produk/kebutuhan, masalah/keluhan utama, apa yang sudah dijawab, apa yang harus dilakukan agen berikutnya.' }, { role: 'user', content: conv }], max_tokens: 300, temperature: 0.2 }); return clip(r, 1500) || clip(conv, 600); } catch (e) { return clip(conv, 600); }
 }
-async function escalate(env, cid, reason, hist, name) {
-  const phone = ((hist.filter((m) => m.who == 'v').map((m) => m.txt).join(' ').match(/(?:\+?62|0)8\d{7,12}/) || [])[0] || '');
-  const sum = await aiSummary(env, hist), now = Date.now();
-  await env.DB.prepare("INSERT INTO cs_esc(cid,t,reason,summary,phone,name,st,upd) VALUES(?,?,?,?,?,?,'baru',?) ON CONFLICT(cid) DO UPDATE SET reason=excluded.reason,summary=excluded.summary,phone=COALESCE(NULLIF(excluded.phone,''),cs_esc.phone),st='baru',upd=excluded.upd").bind(cid, now, clip(reason, 200), sum, phone, clip(name, 40), now).run();
+// topik eskalasi: dipakai mengelompokkan pertanyaan yang sama supaya tidak menjadi tiket kembar
+const TOPIC = [['Refund', /refund|uang (saya )?kembali|balikin/i], ['Laporan penipuan', /penipu|nipu|tipu|scam|polisi|pengacara|somasi|hukum/i], ['Data hilang', /hilang/i], ['Nego harga', /nego|tawar|diskon|harga (khusus|spesial|teman)|kontrak|tender|invoice/i], ['Pembayaran', /bayar|transfer|tagihan|rekening/i], ['Projek custom', /custom|projek|proyek|buat(kan)? aplikasi/i], ['Keluhan', /kecewa|marah|kesal|rugi|error|tidak bisa|gagal/i], ['Minta admin', /admin|manusia|orang|\bcs\b/i]];
+export const topicOf = (s) => (TOPIC.find((t) => t[1].test(s || '')) || ['Lainnya'])[0];
+export const ESC_COOL = 60 * 6e4; // jendela pencegah tiket ganda: 60 menit
+export async function escalate(env, cid, reason, hist, name) {
+  const phone = ((hist.filter((m) => m.who == 'v').map((m) => m.txt).join(' ').match(/(?:\+?62|0)8\d{7,12}/) || [])[0] || ''), now = Date.now(), nm = clip(name, 40);
+  const lastV = (hist.filter((m) => m.who == 'v').pop() || {}).txt || '', topic = topicOf(reason + ' ' + lastV);
+  // topik sama dari pengunjung yang sama (sesi, nomor, atau nama) dalam 60 menit → tambah hitungan di tiket yang ada, bukan tiket baru
+  const dup = await env.DB.prepare("SELECT cid FROM cs_esc WHERE st='baru' AND COALESCE(archived,0)=0 AND topic=?1 AND upd>?2 AND (cid=?3 OR (?4!='' AND phone=?4) OR (?5!='' AND name=?5)) ORDER BY (cid=?3) DESC LIMIT 1").bind(topic, now - ESC_COOL, cid, phone, nm).first();
+  if (dup) { await env.DB.prepare("UPDATE cs_esc SET hits=COALESCE(hits,1)+1,upd=?,phone=COALESCE(NULLIF(phone,''),?) WHERE cid=?").bind(now, phone, dup.cid).run(); return { dup: dup.cid }; }
+  const sum = await aiSummary(env, hist);
+  // tiket yang sudah selesai lalu dibuka pertanyaan baru: umur tiket dihitung ulang dari sekarang
+  await env.DB.prepare("INSERT INTO cs_esc(cid,t,reason,summary,phone,name,st,upd,topic,hits,archived) VALUES(?,?,?,?,?,?,'baru',?,?,1,0) ON CONFLICT(cid) DO UPDATE SET t=CASE WHEN cs_esc.st='baru' THEN cs_esc.t ELSE excluded.t END,reason=excluded.reason,summary=excluded.summary,phone=COALESCE(NULLIF(excluded.phone,''),cs_esc.phone),name=COALESCE(NULLIF(excluded.name,''),cs_esc.name),topic=excluded.topic,hits=CASE WHEN cs_esc.st='baru' THEN COALESCE(cs_esc.hits,1)+1 ELSE 1 END,archived=0,st='baru',upd=excluded.upd").bind(cid, now, clip(reason, 200), sum, phone, nm, now, topic).run();
+  return { cid };
 }
 // balasan AI untuk satu pesan pengunjung; '' = diam (manusia sedang menangani)
 export async function csReply(env, C, pk, cid, txt, name, origin, appsInfo) {

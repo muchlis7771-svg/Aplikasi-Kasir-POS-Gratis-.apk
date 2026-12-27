@@ -276,77 +276,31 @@ function tutupKasir() {
 
 /* ============ HEAD ADMIN (pemilik aplikasi) ============ */
 const HA = { d: null, stores: [], q: '', f: 'all', cfg: null, err: '', ref: null, dl: null };
-const PLANS = [['trial', 'Trial'], ['bulanan', 'Bulanan'], ['3bulan', '3 Bulan'], ['tahunan', 'Tahunan'], ['premium', 'Premium'], ['lifetime', '🔑 Lisensi Lifetime']];
+const PLANS = [['trial', 'Trial'], ['bulanan', 'Bulanan'], ['3bulan', '3 Bulan'], ['tahunan', 'Tahunan'], ['premium', 'Premium'], ['lifetime', 'Lisensi Lifetime']];
 const planName = (p) => (PLANS.find((x) => x[0] == p) || [p, p || '-'])[1];
 const sDays = (s) => (s.exp ? calDays(s.exp) : null);
 const sState = (s) => (s.status != 'active' ? 'sus' : s.plan == 'lifetime' ? 'ok' : sDays(s) == null ? 'ok' : sDays(s) < 0 ? 'exp' : sDays(s) <= 7 ? 'soon' : 'ok');
-const expChip = (s) => { if (s.status == 'active' && s.plan == 'lifetime') return '<span class="chip g">🔑 Lifetime</span>'; const d = sDays(s), st = sState(s); return st == 'sus' ? '<span class="chip r">Suspend</span>' : d == null ? '<span class="chip">-</span>' : d < 0 ? `<span class="chip r">Habis ${-d} hr lalu</span>` : d <= 7 ? `<span class="chip o">${d == 0 ? 'berakhir hari ini' : d + ' hari lagi'}</span>` : `<span class="chip g">${d} hari lagi</span>`; };
+const expChip = (s) => { if (s.status == 'active' && s.plan == 'lifetime') return '<span class="chip g">Lifetime</span>'; const d = sDays(s), st = sState(s); return st == 'sus' ? '<span class="chip r">Nonaktif</span>' : d == null ? '<span class="chip">-</span>' : d < 0 ? `<span class="chip r">Habis ${-d} hr lalu</span>` : d <= 7 ? `<span class="chip o">${d == 0 ? 'berakhir hari ini' : d + ' hari lagi'}</span>` : `<span class="chip g">${d} hari lagi</span>`; };
 const waLink = (no, txt) => 'https://wa.me/' + String(no || '').replace(/^0/, '62').replace(/\D/g, '') + '?text=' + encodeURIComponent(txt);
 async function haLoad() {
   try {
     const [st, ss, cf, rf, dl] = await Promise.all([haApi('/api/admin/stats?tz=' + -new Date().getTimezoneOffset() / 60), haApi('/api/admin/stores'), haApi('/api/admin/cfg'), haApi('/api/admin/referrals').catch(() => null), haApi('/api/admin/dl').catch(() => null)]);
-    HA.d = st; HA.stores = ss.stores; HA.cfg = cf; HA.ref = rf; HA.dl = dl; HA.err = ''; HT && R();
+    HA.d = st; HA.stores = ss.stores; HA.cfg = cf; HA.ref = rf; HA.dl = dl; HA.err = ''; HT && hxDraw();
   } catch (e) { if (e.status == 401) { haOut(); toast('Sesi berakhir, login ulang'); } else { HA.err = e.message; R(); } }
   haPulse();
-}
-// kartu referral antar toko: toko teratas yang paling banyak mengajak, dan daftar pendaftaran terbaru lewat referral — tercatat otomatis, tanpa perlu persetujuan
-function haRefCard() {
-  const r = HA.ref; if (!r) return '';
-  const nm = (x) => x.sname || x.store_id;
-  return `<div class="cd"><h3>🤝 Referral antar toko</h3><small class="mu">${r.total} pendaftaran toko baru lewat kode referral toko lain</small>`
-    + (r.total ? `<div class="two" style="margin-top:8px"><div><b>Toko paling banyak mengajak</b>${bars(r.top.map((x) => ({ l: nm(x), v: x.n })), (v) => v)}</div>`
-      + `<div><b>Pendaftaran terbaru</b><ul style="margin:6px 0 0;padding-left:18px">${r.recent.slice(0, 10).map((x) => `<li><small>${esc(x.new_name || x.new_store_id)} · diajak <b>${esc(nm(x))}</b> · ${dstr(x.t)}</small></li>`).join('') || '<li><small class="mu">Belum ada</small></li>'}</ul></div></div>` : '')
-    + `</div>`;
 }
 // ringkasan cepat hari ini (kunjungan website, buka app tanpa login, login karyawan/pemilik) — lencana di tab Aktivitas
 let HPULSE = null;
 async function haPulse() { try { HPULSE = await haApi('/api/admin/pulse'); const b = $('#habdg'); if (b) { const n = HPULSE.visit + HPULSE.app + HPULSE.login; b.textContent = n || ''; b.style.display = n ? '' : 'none'; } if (HA.tab == 'act') R(); } catch (e) { } }
-function haOut() { HT = ''; LS.del('jpos:ht'); HA.d = null; R(); }
+function haOut() { HT = ''; LS.del('jpos:ht'); HA.d = null; HX.sum = null; HX.d = {}; R(); }
 const fill14 = (rows) => days(14).map((d) => ({ l: d.l, v: (rows.find((r) => r.d == d.k) || {}).v || 0 }));
-// peserta masa coba (trial) + siapa yang mengunduh APK J-POS / J-DATA Report — dari halaman HomeTech
-function haTrialCard() {
-  const TD = (HA.cfg && HA.cfg.trial_days) || 30, now = Date.now(), tr = HA.stores.filter((s) => s.plan == 'trial').sort((a, b) => b.created - a.created);
-  const live = tr.filter((s) => s.status == 'active' && s.exp && s.exp >= now), soon = live.filter((s) => sDays(s) <= 7), dead = tr.filter((s) => s.exp && s.exp < now), paid = HA.stores.filter((s) => s.plan != 'trial').length;
-  const dl = HA.dl || { leads: [], hits: [] }, d0 = new Date(now + 288e5), key = (n) => new Date(d0.getTime() - n * 864e5).toISOString().slice(0, 10);
-  const cnt = (pre, days) => dl.hits.filter((h) => pre.includes(h.k.slice(0, 2)) && (!days || h.k.slice(2) >= key(days - 1))).reduce((a, h) => a + h.n, 0);
-  const row = (s) => { const d = sDays(s), used = Math.max(0, Math.min(TD, TD - (d == null ? TD : d))), pc = Math.round(used * 100 / TD); return `<div class="sc"><div class="row" style="margin:0"><span><b>${esc(s.name)}</b><br><small class="mu">Kode <b>${esc(s.id)}</b> · ${esc(s.owner || '')}${s.phone ? ' · ' + esc(s.phone) : ''}</small></span>${expChip(s)}</div><div style="height:7px;border-radius:6px;background:#e6ebf3;margin:8px 0 4px;overflow:hidden"><div style="height:100%;width:${pc}%;background:${d != null && d < 0 ? '#e5484d' : d != null && d <= 7 ? '#f5a524' : '#2f9e6f'}"></div></div><small class="mu">Mulai ${dstr(s.created)} · berakhir ${s.exp ? dstr(s.exp) : '-'} · ${s.tx} trx${s.last ? ' · terakhir aktif ' + dstr(s.last) : ' · belum pernah transaksi'}</small>${s.phone ? `<div class="wrap" style="margin-top:6px"><a class="gh" target="_blank" href="${esc(waLink(s.phone, 'Halo ' + (s.owner || '') + ', terima kasih sudah mencoba J-POS. Ada yang bisa kami bantu?'))}">💬 WhatsApp</a></div>` : ''}</div>`; };
-  const lead = (x) => `<div class="sc"><div class="row" style="margin:0"><span><b>${esc(x.name || '-')}</b> <span class="chip ${x.app == 'jdata' ? 'o' : 'g'}">${x.app == 'jdata' ? 'J-DATA Report' : 'J-POS'}</span><br><small class="mu">${esc(x.phone || '')} · ${dstr(x.t)} ${hm(x.t)}</small></span>${x.phone ? `<a class="gh" target="_blank" href="${esc(waLink(x.phone, 'Halo ' + (x.name || '') + ', terima kasih sudah mengunduh aplikasi kami (HomeTech). Ada yang bisa kami bantu?'))}">💬</a>` : ''}</div></div>`;
-  return kpi([['Trial aktif', live.length, 'masa coba ' + TD + ' hari'], ['Trial hampir habis', soon.length, '≤ 7 hari'], ['Trial habis', dead.length, 'belum berlangganan'], ['Sudah berlangganan', paid, 'bukan trial'], ['Unduh J-POS', cnt(['g:', 'd:']), '7 hari: ' + cnt(['g:', 'd:'], 7)], ['Unduh J-DATA Report', cnt(['j:']), '7 hari: ' + cnt(['j:'], 7)]])
-    + `<div class="cd"><h3>🧪 Peserta masa coba ${TD} hari (${tr.length})</h3><small class="mu">Toko yang mendaftar dan sedang / pernah memakai J-POS gratis. Garis = pemakaian masa coba.</small>${tr.slice(0, 40).map(row).join('') || '<p class="mu" style="margin-top:8px">Belum ada peserta trial.</p>'}${tr.length > 40 ? '<small class="mu">+ ' + (tr.length - 40) + ' lainnya di Daftar toko (filter Trial)</small>' : ''}</div>`
-    + `<div class="cd"><h3>⬇️ Pengunduh APK (${dl.leads.length})</h3><small class="mu">Orang yang mengisi nama & WhatsApp di halaman HomeTech sebelum mengunduh J-POS atau J-DATA Report.</small>${dl.leads.slice(0, 30).map(lead).join('') || '<p class="mu" style="margin-top:8px">Belum ada pengunduh.</p>'}</div>`;
-}
-function haView() {
-  if (!HA.d) return `<div class="cd">${HA.err ? '<p class="rd">' + esc(HA.err) + '</p><button class="gh" onclick="haLoad()">Coba lagi</button>' : '<p class="mu">Memuat data…</p>'}</div>`;
-  const t = HA.d.totals, q = HA.q.toLowerCase(), F = { all: () => 1, ok: (s) => sState(s) == 'ok', soon: (s) => sState(s) == 'soon', exp: (s) => sState(s) == 'exp', sus: (s) => sState(s) == 'sus', trial: (s) => s.plan == 'trial' };
-  const L = HA.stores.filter((s) => F[HA.f](s) && (!q || (s.name + s.id + s.owner + (s.email || '') + (s.phone || '')).toLowerCase().includes(q)));
-  const cnt = (f) => HA.stores.filter(F[f]).length;
-  return kpi([['🧾 Tagihan menunggu', t.invWait || 0, t.invWait ? rp(t.invWaitAmt || 0) + ' · ketuk: tinjau & aprove' : 'Tidak ada tagihan menunggu', "HA.tab='bayar';R()", t.invWait > 0], ['Toko terdaftar', t.stores, t.active + ' aktif', "haList('all')"], ['Masa coba (trial)', t.trial, '', "HA.f='trial';R()"], ['Berbayar aktif', t.paid, '', "HA.f='ok';R()"], ['Akan habis ≤7 hari', t.soon, '', "HA.f='soon';R()"], ['Sudah habis', t.expired, '', "HA.f='exp';R()"], ['Total pengguna', t.users, 'ketuk: per toko', "haList('users')"], ['Omzet semua toko', rp(t.omzet), 'ketuk: per toko', "haList('omzet')"], ['Transaksi', t.tx, 'ketuk: per toko', "haList('tx')"], ['Pembeli online', t.buyers || 0, 'ketuk: lihat pesanan', "haOrders('')"], ['Toko buka online', t.shops || 0, 'ketuk: per toko', "haList('online')"], ['Pesanan online', t.orders || 0, 'ketuk: lihat & telusuri', "haOrders('')"], ['Nilai pesanan selesai', rp(t.gmv || 0), 'ketuk: pesanan selesai', "haOrders('selesai')"]])
-    + (typeof haPriceCard == 'function' ? haPriceCard() : '')
-    + haTrialCard()
-    + `<div class="cd"><h3>🏪 Daftar toko</h3><input placeholder="Cari nama / kode / pemilik / no. HP" value="${esc(HA.q)}" onchange="HA.q=this.value;R()"><div class="seg">${[['all', 'Semua'], ['trial', 'Trial'], ['soon', 'Akan habis'], ['exp', 'Habis'], ['sus', 'Suspend']].map((x) => `<button class="${HA.f == x[0] ? 'a' : ''}" onclick="HA.f='${x[0]}';R()">${x[1]} (${cnt(x[0])})</button>`).join('')}</div>
-${L.map((s) => `<div class="sc"><div class="row" style="margin:0"><span><b>${esc(s.name)}</b> <span class="chip">${esc(planName(s.plan))}</span> <span class="chip o">${esc(tierName(s.tier))}</span><br><small class="mu">Kode <b>${esc(s.id)}</b> · ${esc(s.owner || '')}${s.phone ? ' · ' + esc(s.phone) : ''}</small></span>${expChip(s)}</div><small class="mu">Daftar ${dstr(s.created)} · aktif s/d ${s.exp ? dstr(s.exp) : '-'} · ${s.users} user · ${s.tx} trx · ${rp(s.omzet)}${s.last ? ' · terakhir ' + dstr(s.last) : ''}</small><div class="wrap" style="margin-top:6px"><button class="gh a" onclick="haExt('${esc(s.id)}',30)">+30 hari</button><button class="gh" onclick="haSum('${esc(s.id)}')">📊 Ringkasan</button><button class="gh" onclick="haStore('${esc(s.id)}')">Kelola</button>${s.phone ? `<a class="gh" target="_blank" href="${esc(waLink(s.phone, 'Halo ' + (s.owner || '') + ', terkait aplikasi J-POS toko ' + s.name + ' (kode ' + s.id + ')'))}">WhatsApp</a>` : ''}</div></div>`).join('') || '<p class="mu">Tidak ada toko</p>'}</div>`
-    + `<div class="cd"><h3>📈 Omzet seluruh toko · 14 hari</h3>${area(fill14(HA.d.daily))}</div>`
-    + `<div class="two"><div class="cd"><h3>🆕 Pendaftaran toko baru</h3>${vbars(fill14(HA.d.signups), (v) => v)}</div><div class="cd"><h3>🏆 Toko teratas (30 hari)</h3>${bars((HA.d.top || []).map((x) => ({ l: x.name + ' · ' + tierName(x.tier || 'high'), v: x.v })), rp)}</div></div>`
-    + (HA.d.tier && HA.d.tier.length ? `<div class="cd"><h3>📦 Distribusi paket (toko aktif)</h3>${bars(['biasa', 'standar', 'high'].map((t) => ({ l: tierName(t), v: (HA.d.tier.find((x) => x.tier == t) || {}).n || 0 })), (v) => v)}</div>` : '')
-    + haRefCard()
-    + `<details class="hamore"><summary>⚙️ Pengaturan lanjutan</summary>`
-    + `<div class="cd"><h3>💳 Pengaturan langganan</h3><div class="fm"><label><small class="mu">No. WhatsApp Anda (tampil saat masa aktif toko habis)</small><input id="cw" inputmode="tel" placeholder="62812xxxx" value="${esc(HA.cfg ? HA.cfg.wa : '')}"></label><label><small class="mu">Info harga / cara bayar</small><textarea id="cp" rows="3" placeholder="Contoh: Rp99.000/bulan · Rp999.000/tahun. Transfer BCA 123… a.n. …">${esc(HA.cfg ? HA.cfg.price : '')}</textarea></label><label><small class="mu">Lama masa coba toko baru (hari)</small><input id="ctd" type="number" min="1" max="365" value="${HA.cfg ? HA.cfg.trial_days : 30}"></label><button class="pr" onclick="haCfg()">Simpan pengaturan</button></div></div>`
-    + haThemeCard()
-    + haPkgCard() + (typeof haGwCard == 'function' ? haGwCard() : '')
-    + (() => { const sc = (HA.cfg && HA.cfg.ship) || {}; const f = (id, lb, v, st) => `<label><small class="mu">${lb}</small><input id="${id}" type="number" step="${st || 1}" value="${v ?? ''}"></label>`; const ex = (km) => Math.ceil(Math.max(sc.min || 0, (sc.base || 0) + km * 1000 * (sc.road || 1) * (sc.per_m || 0)) / (sc.round || 1)) * (sc.round || 1);
-      return `<div class="cd"><h3>🚚 Ongkir pasar online (kurir instan)</h3><small class="mu">Rumus: tarif dasar + (jarak lurus × faktor jalan) × tarif per meter, minimal & dibulatkan. Dipakai untuk Kurir toko, GoSend & GrabExpress.</small><div class="fm2" style="margin-top:8px">${f('s1', 'Tarif dasar (Rp)', sc.base)}${f('s2', 'Tarif per meter (Rp)', sc.per_m, 0.1)}${f('s3', 'Faktor jalan (×)', sc.road, 0.05)}${f('s4', 'Ongkir minimal (Rp)', sc.min)}${f('s5', 'Jarak maksimal (km)', sc.max_km)}${f('s6', 'Pembulatan (Rp)', sc.round)}</div><small class="mu">Contoh: 1 km ≈ ${rp(ex(1))} · 3 km ≈ ${rp(ex(3))} · 10 km ≈ ${rp(ex(10))}</small><button class="pr" style="margin-top:8px" onclick="haShip()">Simpan tarif ongkir</button></div>`; })()
-    + `<div class="cd"><h3>📣 Siaran ke semua toko</h3><textarea id="an" maxlength="500" rows="2" placeholder="Pengumuman (tampil di chat 'Semua toko')"></textarea><button class="pr" style="margin-top:8px" onclick="haAnn()">Kirim pengumuman</button></div>`
-    + `<div class="cd"><h3>🗄️ Backup otomatis (R2)</h3><small class="mu">Tiap toko aktif dibackup otomatis 1×/hari (seluruh log kejadian — jaring pengaman bila ada data terhapus tak sengaja / bug), disimpan 14 hari terakhir. Lihat & unduh backup per toko lewat tombol "Kelola" pada toko tersebut. Perlu bucket R2 sudah dibuat & diikat di wrangler.toml (binding <code>BACKUP</code>).</small><button class="gh" style="margin-top:8px" onclick="haBackupRun()">Jalankan backup sekarang</button></div>`
-    + `<div class="cd"><h3>🔐 Akun Head Admin</h3><div class="fm"><small class="mu">Username saat ini: <b>${esc(HA.cfg ? HA.cfg.user : '')}</b></small><input id="pu" placeholder="Username baru (opsional)" autocapitalize="none"><input id="po" type="password" placeholder="Password lama"><input id="pn" type="password" placeholder="Password baru (min 10 karakter)"><button class="gh a" onclick="haPass()">Ganti password</button></div></div>`
-    + `</details>`;
-}
-async function haPatch(id, body, msg) { try { await haApi('/api/admin/stores/' + id, { method: 'PATCH', body: JSON.stringify(body) }); toast(msg || 'Tersimpan'); await haLoad(); return true; } catch (e) { toast(e.message); } }
+async function haPatch(id, body, msg) { try { await haApi('/api/admin/stores/' + id, { method: 'PATCH', body: JSON.stringify(body) }); toast(msg || 'Tersimpan'); await haLoad(); hxSum(); return true; } catch (e) { toast(e.message); } }
 const haExt = (id, d) => haPatch(id, { add_days: d }, 'Masa aktif diperpanjang ' + d + ' hari');
 // backup harian ke R2 (lihat backup.js) — daftar & unduh manual per toko, jaring pengaman bencana
 async function haBackupLoad(sid, el) {
   try {
     const r = await haApi('/api/admin/backup?sid=' + encodeURIComponent(sid));
-    el.innerHTML = r.list.length ? r.list.map((x) => `<div class="row" style="margin:4px 0"><span>${esc(x.day)} <small class="mu">· ${Math.round(x.size / 1024)} KB</small></span><button class="gh" data-dl="${esc(x.day)}">⬇️ Unduh</button></div>`).join('') : '<p class="mu">Belum ada backup toko ini (backup berjalan otomatis tiap jam, 1× per hari per toko).</p>';
+    el.innerHTML = r.list.length ? r.list.map((x) => `<div class="row" style="margin:4px 0"><span>${esc(x.day)} <small class="mu">· ${Math.round(x.size / 1024)} KB</small></span><button class="gh" data-dl="${esc(x.day)}">Unduh</button></div>`).join('') : '<p class="mu">Belum ada backup toko ini (backup berjalan otomatis tiap jam, 1× per hari per toko).</p>';
     $$('[data-dl]', el).forEach((b) => (b.onclick = () => haBackupDl(sid, b.dataset.dl)));
   } catch (e) { el.innerHTML = '<p class="rd">' + esc(e.message) + '</p>'; }
 }
@@ -364,8 +318,8 @@ async function haCfg() { try { HA.cfg = await haApi('/api/admin/cfg', { method: 
 // tema layar login/registrasi (sebelum ada yang login) & tema bawaan toko baru — satu pilihan berlaku untuk SEMUA pengguna J-POS
 function haThemeCard() {
   const cur = HA.cfg && HA.cfg.loginTheme ? thNorm(HA.cfg.loginTheme) : '';
-  return `<div class="cd"><h3>🎨 Tema layar login</h3><small class="mu">Tema tampilan layar masuk/daftar toko (sebelum ada yang login) untuk SEMUA pengguna J-POS di semua HP. Tema toko yang sudah login tidak ikut berubah — itu diatur masing-masing pemilik toko lewat Pengaturan → Tampilan semua karyawan.</small>
-<div class="mg pmg" style="margin-top:8px"><button data-ht="" class="${!cur ? 'a' : ''}"><i>💎</i><b>Bawaan</b><small>Aksen Brand</small></button>${THEMES.map((x) => `<button data-ht="${x[0]}" class="${cur == x[0] ? 'a' : ''}"><i>${x[1]}</i><b>${x[2]}</b>${thSw(x)}</button>`).join('')}</div></div>`;
+  return `<div class="cd"><h3>Tema layar login</h3><small class="mu">Tema tampilan layar masuk/daftar toko (sebelum ada yang login) untuk SEMUA pengguna J-POS di semua HP. Tema toko yang sudah login tidak ikut berubah — itu diatur masing-masing pemilik toko lewat Pengaturan → Tampilan semua karyawan.</small>
+<div class="mg pmg" style="margin-top:8px"><button data-ht="" class="${!cur ? 'a' : ''}"><b>Bawaan</b><small>Aksen Brand</small></button>${THEMES.map((x) => `<button data-ht="${x[0]}" class="${cur == x[0] ? 'a' : ''}"><b>${x[2]}</b>${thSw(x)}</button>`).join('')}</div></div>`;
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ht]'); if (!b || typeof HA == 'undefined' || !HA.cfg) return; haTheme(b.dataset.ht); });
 async function haTheme(key) { try { HA.cfg = await haApi('/api/admin/cfg', { method: 'PUT', body: JSON.stringify({ login_theme: key }) }); toast('Tema layar login disimpan'); R(); } catch (e) { toast(e.message); } }
@@ -377,17 +331,17 @@ async function haStore(id) {
   const m = modal(`<h3>${esc(s.name)}</h3><small class="mu">Kode ${esc(s.id)} · pemilik ${esc(s.owner || '')} · ${esc(s.email || '-')} · ${esc(s.phone || '-')}</small>
 <div class="row"><span>Masa aktif</span>${expChip(s)}</div>
 <b>Perpanjang</b><div class="wrap">${[7, 30, 90, 180, 365].map((d) => `<button class="gh a" data-d="${d}">+${d} hari</button>`).join('')}</div>
-<div class="fm2"><label><small class="mu">Atau atur tanggal habis</small><input id="xd" type="date" value="${ed}"></label><label><small class="mu">Jenis langganan</small><select id="xp">${PLANS.map((p) => `<option value="${p[0]}" ${s.plan == p[0] ? 'selected' : ''}>${p[1]}</option>`).join('')}</select></label></div>
+<div class="fm2"><label><small class="mu">Atau atur tanggal habis</small><input id="xd" type="date" value="${ed}"></label><label><small class="mu">Jenis langganan</small><select id="xp">${(PLANS.some((p) => p[0] == s.plan) || !s.plan ? PLANS : [[s.plan, s.plan], ...PLANS]).map((p) => `<option value="${p[0]}" ${s.plan == p[0] ? 'selected' : ''}>${p[1]}</option>`).join('')}</select></label></div>
 <label><small class="mu">Tingkat paket aplikasi (fitur yang dipakai toko)</small><select id="xt">${['biasa', 'standar', 'high'].map((t) => `<option value="${t}" ${(s.tier || 'high') == t ? 'selected' : ''}>${tierName(t)}</option>`).join('')}</select></label>
 <input id="xn" placeholder="Catatan (mis. sudah bayar 1 bulan)" value="${esc(s.note || '')}"><button class="pr" id="xs">Simpan tanggal, paket & catatan</button>
 <b>Pengguna toko</b><div class="ov"><table>${st.map((u) => `<tr><td>${esc(u.name)}<td>${esc(ROLE[u.role] || u.role)}<td class="n"><button class="gh" data-n="${esc(u.name)}">Reset PIN</button></tr>`).join('')}</table></div>
-<details id="bkd"><summary>🗄️ Backup toko ini (jaring pengaman, diperbarui otomatis 1×/hari)</summary><div id="bku" style="margin-top:6px"><p class="mu">Memuat…</p></div></details>
-<div class="wrap"><button class="gh ${s.status == 'active' ? 'd' : 'a'}" id="tg">${s.status == 'active' ? 'Suspend toko' : 'Aktifkan toko'}</button><button class="gh d" id="dl">Hapus permanen</button><button class="gh" id="cx">Tutup</button></div>`, 'w');
+<details id="bkd"><summary>Backup toko ini (jaring pengaman, diperbarui otomatis 1×/hari)</summary><div id="bku" style="margin-top:6px"><p class="mu">Memuat…</p></div></details>
+<div class="wrap"><button class="gh ${s.status == 'active' ? 'd' : 'a'}" id="tg">${s.status == 'active' ? 'Nonaktifkan toko' : 'Aktifkan toko'}</button><button class="gh d" id="dl">Hapus permanen</button><button class="gh" id="cx">Tutup</button></div>`, 'w');
   $$('[data-d]', m).forEach((b) => (b.onclick = async () => { if (await haExt(id, +b.dataset.d)) m.close(); }));
   $('#xs', m).onclick = async () => { const v = $('#xd', m).value, body = { plan: $('#xp', m).value, tier: $('#xt', m).value, note: $('#xn', m).value }; if (v) body.exp = new Date(v + 'T23:59:59').getTime(); if (await haPatch(id, body)) m.close(); };
-  $$('[data-n]', m).forEach((b) => (b.onclick = async () => { const p = prompt('PIN baru untuk ' + b.dataset.n + ' (4–8 angka):'); if (!p) return; try { await haApi('/api/admin/stores/' + id + '/resetpin', { method: 'POST', body: JSON.stringify({ name: b.dataset.n, pin: p }) }); toast('PIN direset'); } catch (e) { toast(e.message); } }));
-  $('#tg', m).onclick = async () => { if (await haPatch(id, { status: s.status == 'active' ? 'suspended' : 'active' })) m.close(); };
-  $('#dl', m).onclick = async () => { if (prompt('Ketik kode toko "' + id + '" untuk menghapus PERMANEN semua data toko ini:') != id) return; try { await haApi('/api/admin/stores/' + id, { method: 'DELETE' }); m.close(); toast('Toko dihapus'); haLoad(); } catch (e) { toast(e.message); } };
+  $$('[data-n]', m).forEach((b) => (b.onclick = async () => { const v = await hxAsk({ t: 'PIN baru untuk ' + esc(b.dataset.n), ok: 'Ganti PIN', fields: [{ id: 'p', l: 'PIN (4–8 angka)', type: 'tel' }], check: (x) => (/^\d{4,8}$/.test(x.p) ? '' : 'PIN harus 4–8 angka') }), p = v && v.p; if (!p) return; try { await haApi('/api/admin/stores/' + id + '/resetpin', { method: 'POST', body: JSON.stringify({ name: b.dataset.n, pin: p }) }); toast('PIN direset'); } catch (e) { toast(e.message); } }));
+  $('#tg', m).onclick = async () => { if (!(await hxAsk(s.status == 'active' ? { t: 'Nonaktifkan toko ini?', d: esc(s.name) + ' tidak bisa dipakai sampai diaktifkan lagi. Datanya tetap tersimpan.', ok: 'Nonaktifkan', danger: 1 } : { t: 'Aktifkan toko ini?', d: esc(s.name), ok: 'Aktifkan' }))) return; if (await haPatch(id, { status: s.status == 'active' ? 'suspended' : 'active' })) m.close(); };
+  $('#dl', m).onclick = async () => { if (!(await hxAsk({ t: 'Hapus toko permanen?', d: `Semua data <b>${esc(s.name)}</b> dihapus dan tidak bisa dikembalikan. Ketik kode toko <b>${esc(id)}</b> untuk melanjutkan.`, ok: 'Hapus permanen', danger: 1, fields: [{ id: 'k', l: 'Kode toko' }], check: (x) => (x.k.trim() == id ? '' : 'Kode toko tidak cocok') }))) return; try { await haApi('/api/admin/stores/' + id, { method: 'DELETE' }); m.close(); toast('Toko dihapus'); haLoad(); hxAfter('dup'); } catch (e) { toast(e.message); } };
   $('#cx', m).onclick = () => m.close();
   const bkd = $('#bkd', m); bkd.ontoggle = () => { if (bkd.open) haBackupLoad(id, $('#bku', m)); };
 }
@@ -398,42 +352,41 @@ async function haShip() { const v = (i) => +$('#' + i).value; try { HA.cfg = awa
 const HAA = { d: null, typ: '', q: '', f: '', t: null };
 async function haAct() {
   try { HAA.d = await haApi('/api/admin/activity?typ=' + HAA.typ + '&q=' + encodeURIComponent(HAA.q)); } catch (e) { if (e.status == 401) return haOut(); toast(e.message); }
-  if (HA.tab == 'act' && MODE == 'ha' && !$('.md') && !['aq', 'af'].includes(document.activeElement && document.activeElement.id)) R();
+  if (hxTab() == 'act') hxDraw();
 }
-const ROLEI = { pembeli: '🛍️', owner: '👑', admin: '🧑‍💼', akuntan: '🧮', kasir: '🧾', spg: '🧹', kanvas: '🚚', sales: '💼', dropping: '🚚', barista: '☕', pelayan: '🙋', 'head admin': '🛠' };
 const PGN = (p) => ({ beli: 'Pembelian', kas: 'Buku Kas', kirim: 'Pengantaran', perm: 'Hak Akses', aud: 'Audit Lapangan', dash: 'Beranda', pos: 'Kasir', onl: 'Pesanan Meja', prod: 'Produk', outlet: 'Outlet', meja: 'Meja', ana: 'Analisa', lap: 'Laporan', keu: 'Keuangan', jur: 'Jurnal', abs: 'Absensi', chat: 'Chat', usr: 'Pengguna', set: 'Pengaturan', his: 'Riwayat', ha: 'Panel Head Admin', login: 'Baru login', 'b:home': 'Beranda belanja', 'b:search': 'Mencari produk', 'b:prod': 'Lihat produk', 'b:store': 'Lihat toko', 'b:cart': 'Keranjang', 'b:ord': 'Pesanan', 'b:feed': 'Feed Untukmu', 'b:acc': 'Akun', 'b:chat': 'Chat' }[p] || p || '-');
 function haActView() {
   const d = HAA.d; if (!d) return '<div class="cd"><p class="mu">Memuat aktivitas…</p></div>';
   const q = HAA.q.trim();
-  const sbox = `<div class="srch"><input id="aq" placeholder="Cari toko, atau ketik kata untuk mencari aktivitas…" value="${esc(HAA.q)}" onkeydown="if(event.key=='Enter'){HAA.q=this.value;haAct()}"><button class="gh" onclick="HAA.q=$('#aq').value;haAct()">🔍</button></div>`;
-  if (d.search) return `<div class="cd"><h3>🔎 Hasil pencarian “${esc(q)}”</h3>${sbox}<button class="gh" onclick="HAA.q='';haAct()">← Kembali ke ringkasan</button></div><div class="cd">${d.log.map(haLogRow).join('') || '<small class="mu">Tidak ada hasil.</small>'}</div>`;
+  const sbox = `<div class="srch"><input id="aq" placeholder="Cari toko, atau ketik kata untuk mencari aktivitas…" value="${esc(HAA.q)}" onkeydown="if(event.key=='Enter'){HAA.q=this.value;haAct()}"><button class="gh" onclick="HAA.q=$('#aq').value;haAct()"></button></div>`;
+  if (d.search) return `<div class="cd"><h3>Hasil pencarian “${esc(q)}”</h3>${sbox}<button class="gh" onclick="HAA.q='';haAct()">← Kembali ke ringkasan</button></div><div class="cd">${d.log.map(haLogRow).join('') || '<small class="mu">Tidak ada hasil.</small>'}</div>`;
   const on = d.online, by = (r) => on.filter((x) => (x.role || x.typ) == r).length;
   const tod = {}; d.today.forEach((x) => (tod[x.role || x.typ] = (tod[x.role || x.typ] || 0) + x.n));
   const hours = Array.from({ length: 24 }, (_, h) => ({ l: String(h).padStart(2, '0'), v: (d.hourly.find((x) => +x.h == h) || {}).n || 0 }));
   const act = d.stores.filter((s) => s.n24 > 0).length, tot24 = d.stores.reduce((a, s) => a + s.n24, 0) + (d.buyers.n24 || 0);
   const fl = HAA.f.toLowerCase(), L = d.stores.filter((s) => !fl || (s.name + s.id).toLowerCase().includes(fl));
   const row = (id, nm, sub, n24, u24, on_n, last) => `<button class="halr hact" onclick="haActStore('${esc(id)}')"><em class="${on_n ? 'live' : n24 ? 'near' : ''}"></em><span><b>${esc(nm)}</b><small>${esc(sub)}</small></span><span class="r"><b>${n24}</b><small>aktivitas 24 jam</small><small>${u24} pengguna${on_n ? ' · <b class="gr">' + on_n + ' online</b>' : ''} · ${last ? agoTxt(last) : 'belum ada'}</small></span></button>`;
-  return `<div class="cd hero"><small>Sedang online (5 menit terakhir)</small><h2>${on.length} orang</h2><small>${['pembeli', 'owner', 'admin', 'kasir', 'sales', 'akuntan'].map((r) => ROLEI[r] + ' ' + by(r)).join(' · ')}</small></div>
-${HPULSE ? `<div class="cd"><h3>📈 Hari ini</h3>${kpi([['🌐 Kunjungan website', HPULSE.visit], ['📱 Buka app (belum login)', HPULSE.app], ['🔑 Login (karyawan + pemilik)', HPULSE.login]])}</div>` : ''}
-${kpi([['Toko aktif 24 jam', act + ' / ' + d.stores.length], ['Total aktivitas 24 jam', tot24.toLocaleString('id-ID')], ...Object.entries(tod).slice(0, 4).map(([r, n]) => [(ROLEI[r] || '') + ' ' + r + ' aktif', n])])}
+  return `<div class="cd hero"><small>Sedang online (5 menit terakhir)</small><h2>${on.length} orang</h2><small>${['pembeli', 'owner', 'admin', 'kasir', 'sales', 'akuntan'].filter(by).map((r) => by(r) + ' ' + r).join(', ') || 'Belum ada yang online'}</small></div>
+${HPULSE ? `<div class="cd"><h3>Hari ini</h3>${kpi([['Kunjungan website', HPULSE.visit], ['Buka app (belum login)', HPULSE.app], ['Login (karyawan + pemilik)', HPULSE.login]])}</div>` : ''}
+${kpi([['Toko aktif 24 jam', act + ' / ' + d.stores.length], ['Total aktivitas 24 jam', tot24.toLocaleString('id-ID')], ...Object.entries(tod).slice(0, 4).map(([r, n]) => [r[0].toUpperCase() + r.slice(1) + ' aktif', n])])}
 <div class="cd"><h3>Aktivitas per jam (24 jam)</h3>${vbars24(hours, new Date().getHours())}</div>
-<div class="cd"><div class="row" style="margin:0"><h3 style="margin:0">🏪 Aktivitas per toko</h3><small class="mu">ketuk toko → pengguna → log</small></div>
-<div class="srch" style="margin-top:8px"><input id="af" placeholder="Filter nama / kode toko" value="${esc(HAA.f)}" oninput="HAA.f=this.value;haFilt()"><button class="gh" onclick="HAA.q=$('#af').value;HAA.f='';haAct()" title="Cari di seluruh log aktivitas">🔍 Cari log</button></div>
-<div class="hal" id="haal">${(d.buyers.n24 || d.buyers.last) ? row('-buyer', '🛍️ Pembeli (Belanja)', 'pasar online', d.buyers.n24 || 0, d.buyers.u24 || 0, on.filter((x) => x.typ == 'buyer').length, d.buyers.last) : ''}${L.map((s) => row(s.id, s.name, s.id + ' · ' + tierName(s.tier), s.n24, s.u24, s.on_n, s.last)).join('') || '<small class="mu">Tidak ada toko.</small>'}</div></div>`;
+<div class="cd"><div class="row" style="margin:0"><h3 style="margin:0">Aktivitas per toko</h3><small class="mu">ketuk toko → pengguna → log</small></div>
+<div class="srch" style="margin-top:8px"><input id="af" placeholder="Filter nama / kode toko" value="${esc(HAA.f)}" oninput="HAA.f=this.value;haFilt()"><button class="gh" onclick="HAA.q=$('#af').value;HAA.f='';haAct()" title="Cari di seluruh log aktivitas">Cari log</button></div>
+<div class="hal" id="haal">${(d.buyers.n24 || d.buyers.last) ? row('-buyer', 'Pembeli (Belanja)', 'pasar online', d.buyers.n24 || 0, d.buyers.u24 || 0, on.filter((x) => x.typ == 'buyer').length, d.buyers.last) : ''}${L.map((s) => row(s.id, s.name, s.id + ' · ' + tierName(s.tier), s.n24, s.u24, s.on_n, s.last)).join('') || '<small class="mu">Tidak ada toko.</small>'}</div></div>`;
 }
 let HAAFT = 0;
 function haFilt() { clearTimeout(HAAFT); HAAFT = setTimeout(() => { const e = $('#haal'); if (e) { const sc = e.scrollTop; R(); const f = $('#af'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } } }, 250); }
-const haLogRow = (a) => `<div class="je"><small>${tstr(a.t)} · ${a.typ == 'buyer' ? '🛍️' : a.typ == 'admin' ? '🛠' : '🏪'} <b>${esc(a.name)}</b>${a.sn ? ' · ' + esc(a.sn) : ''}</small><p><span>${esc(a.act)}</span><small class="mu">${esc(a.det || '')}</small></p></div>`;
+const haLogRow = (a) => `<div class="je"><small>${tstr(a.t)} · <b>${esc(a.name)}</b>${a.sn ? ' · ' + esc(a.sn) : ''}</small><p><span>${esc(a.act)}</span><small class="mu">${esc(a.det || '')}</small></p></div>`;
 // rincian satu toko → daftar pengguna; ketuk pengguna → log aktivitasnya
 async function haActStore(sid, user) {
   const m = modal('<p class="mu">Memuat…</p>', 'w');
   try {
     const d = await haApi('/api/admin/activity?sid=' + encodeURIComponent(sid) + (user ? '&user=' + encodeURIComponent(user) : '')), nm = (d.store && d.store.name) || sid, on = new Set(d.online.map((x) => x.name));
     m.querySelector('.dg').innerHTML = user
-      ? `<div class="row" style="margin:0"><span><button class="gh" id="bk">←</button> <b>${esc(user)}</b> <small class="mu">· ${esc(nm)}</small></span><button class="gh" id="x">✕</button></div><small class="mu">${d.log.length} aktivitas terakhir</small><div class="hal">${d.log.map(haLogRow).join('') || '<small class="mu">Belum ada aktivitas.</small>'}</div>`
-      : `<div class="row" style="margin:0"><span><h3 style="margin:0">${esc(nm)}</h3><small class="mu">${d.store && d.store.owner ? esc(d.store.owner) + ' · ' : ''}${d.users.length} pengguna tercatat</small></span><button class="gh" id="x">✕</button></div>
-<h4 style="margin:12px 0 4px">👥 Pengguna</h4><div class="hal" style="max-height:38vh">${d.users.map((u) => { const p = d.online.find((x) => x.name == u.name); return `<button class="halr hact" data-u="${esc(u.name)}"><em class="${p ? 'live' : (Date.now() - u.last < 864e5 ? 'near' : '')}"></em><span><b>${esc(u.name)}</b><small>${p ? '<b class="gr">online</b> · 📍 ' + esc(PGN(p.page)) : 'terakhir ' + agoTxt(u.last)}</small></span><span class="r"><b>${u.n24}</b><small>aktivitas 24 jam</small><small>${u.n} total</small></span></button>`; }).join('') || '<small class="mu">Belum ada aktivitas.</small>'}</div>
-<h4 style="margin:12px 0 4px">🕒 Aktivitas terbaru toko</h4><div class="hal" style="max-height:30vh">${d.log.map(haLogRow).join('') || '<small class="mu">Belum ada.</small>'}</div>`;
+      ? `<div class="row" style="margin:0"><span><button class="gh" id="bk">←</button> <b>${esc(user)}</b> <small class="mu">· ${esc(nm)}</small></span><button class="hx-ib" id="x" aria-label="Tutup">${hi('x')}</button></div><small class="mu">${d.log.length} aktivitas terakhir</small><div class="hal">${d.log.map(haLogRow).join('') || '<small class="mu">Belum ada aktivitas.</small>'}</div>`
+      : `<div class="row" style="margin:0"><span><h3 style="margin:0">${esc(nm)}</h3><small class="mu">${d.store && d.store.owner ? esc(d.store.owner) + ' · ' : ''}${d.users.length} pengguna tercatat</small></span><button class="hx-ib" id="x" aria-label="Tutup">${hi('x')}</button></div>
+<h4 style="margin:12px 0 4px">Pengguna</h4><div class="hal" style="max-height:38vh">${d.users.map((u) => { const p = d.online.find((x) => x.name == u.name); return `<button class="halr hact" data-u="${esc(u.name)}"><em class="${p ? 'live' : (Date.now() - u.last < 864e5 ? 'near' : '')}"></em><span><b>${esc(u.name)}</b><small>${p ? '<b class="gr">online</b> · ' + esc(PGN(p.page)) : 'terakhir ' + agoTxt(u.last)}</small></span><span class="r"><b>${u.n24}</b><small>aktivitas 24 jam</small><small>${u.n} total</small></span></button>`; }).join('') || '<small class="mu">Belum ada aktivitas.</small>'}</div>
+<h4 style="margin:12px 0 4px">Aktivitas terbaru toko</h4><div class="hal" style="max-height:30vh">${d.log.map(haLogRow).join('') || '<small class="mu">Belum ada.</small>'}</div>`;
     $('#x', m).onclick = () => m.close(); const bk = $('#bk', m); if (bk) bk.onclick = () => { m.close(); haActStore(sid); };
     $$('[data-u]', m).forEach((b) => (b.onclick = () => { m.close(); haActStore(sid, b.dataset.u); }));
   } catch (e) { m.close(); toast(e.message); }

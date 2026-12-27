@@ -21,7 +21,6 @@ const numSet = (t) => new Set((String(t).match(/\d[\d.,]*/g) || []).map((x) => x
 const DAY = 864e5, MONTHS = [1, 3, 6, 12], clip = (s, n) => String(s == null ? '' : s).slice(0, n), rp = (n) => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
 const MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 const OPEN = ['baru', 'diarahkan', 'bayar', 'cek'];
-const GAP = { daftar: [0, DAY, 2 * DAY, 4 * DAY, 7 * DAY], perpanjang: [0, DAY, 2 * DAY, 3 * DAY, 4 * DAY], tanya: [0] };
 export const normPhone = (s) => { let d = String(s || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '62' + d.slice(1); else if (d.startsWith('8')) d = '62' + d; return d.length >= 10 && d.length <= 15 ? d : ''; };
 // cara daftar & perpanjang tiap produk (link bisa diganti dari Head Admin → Semua Aplikasi)
 export const GUIDE = {
@@ -34,7 +33,7 @@ export const GUIDE = {
   jtrading: { reg: 'https://trading-analisa.muchlis7771.workers.dev/daftar', apk: 'https://trading-analisa.muchlis7771.workers.dev/download/jtrading.apk', daftar: ['Buka link pendaftaran JTRADING', 'Isi nama, email & buat kata sandi', 'Login di web atau pasang aplikasi Android'], perpanjang: ['Login ke JTRADING', 'Buka menu langganan / paket', 'Lakukan pembayaran sesuai petunjuk'] },
 };
 const abs = (u, origin) => (u && u.startsWith('/') ? origin + u : u || '');
-export function lifeCfg(C) { return { ref: C.life_ref !== '0', on: C.life_on !== '0', dl: C.life_dl !== '0', exp: C.life_exp !== '0', all: C.life_all === '1', forever: C.life_forever !== '0', waMax: Math.max(0, Math.min(5, C.life_wamax == null ? 1 : +C.life_wamax || 0)), max: Math.max(1, Math.min(6, +C.life_max || 5)), key: C.life_key || '' }; }
+export function lifeCfg(C) { return { ref: C.life_ref !== '0', on: C.life_on !== '0', dl: C.life_dl !== '0', exp: C.life_exp !== '0', all: C.life_all === '1', gap: Math.max(1, Math.min(30, +C.life_gap || 2)), waMax: Math.max(0, Math.min(5, C.life_wamax == null ? 1 : +C.life_wamax || 0)), max: Math.max(1, Math.min(20, +C.life_max || 5)), key: C.life_key || '' }; }
 export const lifeGuide = (prod, origin) => guideOf(prod, 'daftar', origin);
 function guideOf(prod, kind, origin) { const g = GUIDE[prod] || GUIDE.jpos; return { link: abs(kind == 'perpanjang' && prod == 'jpos' ? '/promo/#daftar' : g.reg, origin), apk: abs(g.apk, origin), steps: g[kind == 'perpanjang' ? 'perpanjang' : 'daftar'] }; }
 export async function waSend(C, phone, text) {
@@ -58,7 +57,7 @@ export async function deliver(env, C, x, text, subject, only, skip) {
   if (skip == 'wa') rc.wa = []; // WA tidak dipakai untuk follow-up berulang (hanya pesan pertama & membalas pesan masuk)
   if (only && only != 'wa') rc.wa = []; if (only && only != 'email') rc.em = []; if (only && only != 'tg') rc.tg = [];
   if (rc.wa.length || rc.em.length || rc.tg.length) res.push(...await sendOut(env, C, rc, text, subject || 'HomeTech', null));
-  if (store && (!only || only == 'app')) { try { await env.DB.prepare('INSERT INTO chat(room,sid,sn,un,tx,t) VALUES(?,?,?,?,?,?)').bind('tk:' + store.id, 'hq', 'HomeTech', 'Asisten HomeTech', clip(text, 500), Date.now()).run(); res.push({ ch: 'app', ok: 1 }); } catch (e) { res.push({ ch: 'app', ok: 0, e: e.message }); } }
+  if (store && (!only || only == 'app')) { try { await env.DB.prepare('INSERT INTO chat(room,sid,sn,un,tx,t,auto) VALUES(?,?,?,?,?,?,?)').bind('tk:' + store.id, 'hq', 'HomeTech', 'Asisten HomeTech', clip(text, 500), Date.now(), only == 'app' ? 0 : 1).run(); res.push({ ch: 'app', ok: 1 }); } catch (e) { res.push({ ch: 'app', ok: 0, e: e.message }); } }
   const N = { wa: 'WA', email: 'Email', tg: 'Telegram', app: 'Chat aplikasi' };
   return { ok: res.some((r) => r.ok) ? 1 : 0, ch: res.map((r) => (N[r.ch] || r.ch) + (r.ok ? ' ✓' : ' ✗')).join(' · ') || 'tidak ada saluran', e: res.filter((r) => !r.ok).map((r) => (N[r.ch] || r.ch) + ': ' + r.e).join('; ') || (res.length ? '' : 'Pelanggan tidak punya nomor WA, email, atau Telegram') };
 }
@@ -97,14 +96,25 @@ async function done(env, x) { // cek otomatis apakah sudah selesai (J-POS: masa 
   if (x.kind == 'daftar' && x.phone) { const tail = x.phone.slice(-9); const s = await env.DB.prepare("SELECT id FROM stores WHERE created>? AND replace(replace(phone,'-',''),' ','') LIKE ?").bind((x.t || 0) - DAY, '%' + tail).first(); return !!s; }
   return false;
 }
+// STOP berlaku per orang (nomor / email / Telegram / toko), bukan per siklus follow-up
+export async function optedOut(env, x) {
+  if (x.opt_out) return true; const tg = tgList(x.tg)[0] || '', em = okEmail(x.email);
+  return !!(await env.DB.prepare("SELECT 1 z FROM hs_cust WHERE opt_out=1 AND ((?1!='' AND phone=?1) OR (?2!='' AND email=?2) OR (?3!='' AND tg LIKE '%\"'||?3||'\"%') OR (?4!='' AND prod='jpos' AND ref=?4)) LIMIT 1").bind(x.phone || '', em, tg, x.prod == 'jpos' ? x.ref || '' : '').first());
+}
+async function setOpt(env, x, on, now) { // samakan status semua baris milik orang yang sama
+  const em = okEmail(x.email), ref = x.prod == 'jpos' ? x.ref || '' : '', w = "(id=?2 OR (?3!='' AND phone=?3) OR (?4!='' AND email=?4) OR (?5!='' AND prod='jpos' AND ref=?5))", a = [x.id, x.phone || '', em, ref];
+  if (on) await env.DB.prepare(`UPDATE hs_cust SET opt_out=1,esc=0,upd=?1,st=CASE WHEN st IN ('baru','diarahkan','bayar','cek','gagal','habis') THEN 'stop' ELSE st END WHERE ${w}`).bind(now, ...a).run();
+  else await env.DB.prepare(`UPDATE hs_cust SET opt_out=0,upd=?1 WHERE ${w}`).bind(now, ...a).run();
+}
 async function step(env, C, x, origin, pk, now) {
   const L = lifeCfg(C);
   if (await done(env, x)) { await env.DB.prepare("UPDATE hs_cust SET st='selesai',upd=? WHERE id=?").bind(now, x.id).run(); await log(env, x.id, 'sys', '✅ Selesai terdeteksi otomatis'); if (x.fu_n) { const m = x.kind == 'perpanjang' ? `Terima kasih ${x.name || ''} 🙏 paket ${(PRODS[x.prod] || {}).n || ''} Anda sudah aktif kembali. Semoga lancar usahanya!` : `Selamat ${x.name || ''} 🎉 akun ${(PRODS[x.prod] || {}).n || ''} Anda sudah terdaftar. Kalau butuh bantuan, balas pesan ini ya.`; const r = await deliver(env, C, x, m, 'Terima kasih dari HomeTech'); await log(env, x.id, 'ai', m, r.ok, r.ch); } return 'selesai'; }
-  const over = (x.fu_n || 0) >= L.max; // setelah tahap intensif selesai: lanjut follow-up jarang (tiap 14 hari) sampai selesai / STOP / owner menghentikan
-  if (over && !L.forever) { await env.DB.prepare("UPDATE hs_cust SET st='gagal',upd=? WHERE id=?").bind(now, x.id).run(); await log(env, x.id, 'sys', 'Batas follow-up tercapai — perlu sentuhan manusia'); return 'gagal'; }
+  // anti-ban: kontak yang pernah membalas STOP / dimatikan manual tidak pernah dikirimi lagi, juga untuk siklus perpanjangan baru
+  if (await optedOut(env, x)) { await env.DB.prepare("UPDATE hs_cust SET st='stop',opt_out=1,upd=? WHERE id=?").bind(now, x.id).run(); await log(env, x.id, 'sys', 'Dihentikan: kontak ini sudah meminta tidak dihubungi'); return 'stop'; }
+  if ((x.fu_n || 0) >= L.max) { await env.DB.prepare("UPDATE hs_cust SET st='habis',upd=? WHERE id=?").bind(now, x.id).run(); await log(env, x.id, 'sys', `Batas ${L.max} kali follow-up tercapai, pengiriman otomatis berhenti`); return 'habis'; }
   const msg = await compose(env, C, x, origin, pk), r = await deliver(env, C, x, msg, x.kind == 'perpanjang' ? 'Pengingat perpanjang paket ' + ((PRODS[x.prod] || {}).n || '') : 'Panduan mulai memakai ' + ((PRODS[x.prod] || {}).n || ''), '', (x.fu_n || 0) >= L.waMax ? 'wa' : ''); await log(env, x.id, 'ai', r.e ? msg + '\n\n[' + r.e + ']' : msg, r.ok, r.ch);
-  const g = GAP[x.kind] || GAP.daftar, n = (x.fu_n || 0) + 1;
-  await env.DB.prepare("UPDATE hs_cust SET fu_n=?,fu_next=?,st=CASE WHEN st='baru' THEN 'diarahkan' ELSE st END,upd=? WHERE id=?").bind(n, now + (r.ok ? (over ? 14 * DAY : g[n] || g[g.length - 1]) : 6 * 36e5), now, x.id).run();
+  const n = (x.fu_n || 0) + 1;
+  await env.DB.prepare("UPDATE hs_cust SET fu_n=?,fu_next=?,st=CASE WHEN st='baru' THEN 'diarahkan' ELSE st END,upd=? WHERE id=?").bind(n, now + (r.ok ? L.gap * DAY : 6 * 36e5), now, x.id).run();
   if (!r.ok && /tidak punya/.test(r.e)) await env.DB.prepare("UPDATE hs_cust SET st='gagal',upd=? WHERE id=?").bind(now, x.id).run();
   return r.ok ? 'kirim' : 'gagal kirim';
 }
@@ -114,7 +124,7 @@ export async function lifeCron(env, C, pkgAll, now) {
   const L = lifeCfg(C); if (!L.on) return;
   const origin = C.agent_origin || 'https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev', pk = pkgAll();
   // semua calon pembeli dari AI Leads yang punya kontak (pemesan web, chat web, tempelan berisi nomor) otomatis masuk follow-up AI — tidak menunggu admin
-  const AL = (await env.DB.prepare("SELECT * FROM agent_leads WHERE st='baru' AND t>? AND ((phone IS NOT NULL AND phone!='') OR note LIKE 'tgid:%') AND txt NOT LIKE '%PENGUJI%' AND txt NOT LIKE '%[tes]%' ORDER BY id DESC LIMIT 40").bind(now - 30 * DAY).all()).results;
+  const AL = (await env.DB.prepare("SELECT * FROM agent_leads WHERE st='baru' AND t>? AND ((phone IS NOT NULL AND phone!='') OR note LIKE 'tgid:%') AND txt NOT LIKE '%PENGUJI%' AND txt NOT LIKE '%[tes]%' AND COALESCE(is_test,0)=0 AND COALESCE(archived,0)=0 ORDER BY id DESC LIMIT 40").bind(now - 30 * DAY).all()).results;
   for (const a of AL) {
     const ph = normPhone(a.phone), prod = GUIDE[a.prod] ? a.prod : 'jpos'; if (!ph) continue;
     const r = await env.DB.prepare("INSERT OR IGNORE INTO hs_cust(cyc,tk,prod,kind,name,phone,st,fu_n,fu_next,src,note,t,upd) VALUES(?,?,?,'daftar',?,?,'baru',0,?,?,?,?,?)").bind('lead:' + a.h, rndTk(), prod, clip(String(a.author || '').split(' · ')[0].split(' (')[0], 60), ph, now, 'AI Leads: ' + clip(a.src, 30), clip(a.summary, 200), now, now).run();
@@ -125,7 +135,7 @@ export async function lifeCron(env, C, pkgAll, now) {
     for (const s of S) { const ph = normPhone(s.phone); await env.DB.prepare("INSERT OR IGNORE INTO hs_cust(cyc,tk,prod,kind,name,phone,email,ref,tier,exp0,st,fu_n,fu_next,src,t,upd) VALUES(?,?,?,?,?,?,?,?,?,?,'baru',0,?,?,?,?)").bind('exp:' + s.id + ':' + s.exp, rndTk(), 'jpos', 'perpanjang', clip(s.owner || s.name, 60), ph, okEmail(s.email), s.id, s.tier || 'high', s.exp, Math.max(now, s.exp - 7 * DAY), 'otomatis: paket habis', now, now).run(); }
   }
   if (L.dl) { // pengunduh APK dari website (sudah meninggalkan nomor WA)
-    const D = (await env.DB.prepare('SELECT id,app,name,phone,t FROM dlleads WHERE t>? ORDER BY id DESC LIMIT 40').bind(now - 2 * DAY).all()).results;
+    const D = (await env.DB.prepare('SELECT id,app,name,phone,t FROM dlleads WHERE t>? AND COALESCE(is_test,0)=0 AND COALESCE(archived,0)=0 ORDER BY id DESC LIMIT 40').bind(now - 2 * DAY).all()).results;
     for (const d of D) { const ph = normPhone(d.phone); if (!ph) continue; await env.DB.prepare("INSERT OR IGNORE INTO hs_cust(cyc,tk,prod,kind,name,phone,st,fu_n,fu_next,src,t,upd) VALUES(?,?,?,?,?,?,'baru',0,?,?,?,?)").bind('dl:' + d.id, rndTk(), PRODS[d.app] ? d.app : 'jpos', 'daftar', clip(d.name, 60), ph, (d.t || now) + 2 * 36e5, 'otomatis: unduh APK', d.t || now, now).run(); }
   }
   if (L.exp) { // pengguna aplikasi HomeTech lain yang masa aktifnya mau habis (data dari /api/hub/users)
@@ -134,10 +144,10 @@ export async function lifeCron(env, C, pkgAll, now) {
   }
   if (!okHour(now)) return;
   if (L.ref) { // pelanggan aktif = sumber calon pembeli baru: ajakan referral tiap 30 hari lewat chat aplikasi (bukan WA)
-    const S = (await env.DB.prepare("SELECT s.id,s.owner,s.name FROM stores s LEFT JOIN ref_camp r ON r.sid=s.id WHERE s.status='active' AND s.exp>? AND s.created<? AND (r.t IS NULL OR r.t<?) LIMIT 30").bind(now, now - 7 * DAY, now - 30 * DAY).all()).results;
+    const S = (await env.DB.prepare("SELECT s.id,s.owner,s.name FROM stores s LEFT JOIN ref_camp r ON r.sid=s.id WHERE s.status='active' AND s.exp>? AND s.created<? AND (r.t IS NULL OR r.t<?) AND NOT EXISTS (SELECT 1 FROM hs_cust h WHERE h.opt_out=1 AND h.prod='jpos' AND h.ref=s.id) LIMIT 30").bind(now, now - 7 * DAY, now - 30 * DAY).all()).results;
     for (const s of S) {
       const link = origin + '/index.html?m=reg&ref=' + s.id, msg = `Halo ${clip(s.owner || s.name, 40)} 👋 terima kasih sudah memakai J-POS dari HomeTech.\nPunya teman/kenalan pemilik toko, warung, grosir, kafe atau distributor? Bagikan link ini — mereka bisa coba gratis 30 hari:\n${link}\nAplikasi HomeTech lain (CCTV HP bekas, kontrol HP anak, analisa saham): ${origin}/promo/ · ${C.lynk || 'https://lynk.id/mucus'}\nJumlah teman yang daftar lewat link Anda bisa dilihat di Pengaturan → Referral. 🙏`;
-      try { await env.DB.prepare('INSERT INTO chat(room,sid,sn,un,tx,t) VALUES(?,?,?,?,?,?)').bind('tk:' + s.id, 'hq', 'HomeTech', 'Asisten HomeTech', clip(msg, 500), now).run(); } catch (e) { }
+      try { await env.DB.prepare('INSERT INTO chat(room,sid,sn,un,tx,t,auto) VALUES(?,?,?,?,?,?,1)').bind('tk:' + s.id, 'hq', 'HomeTech', 'Asisten HomeTech', clip(msg, 500), now).run(); } catch (e) { }
       await env.DB.prepare('INSERT INTO ref_camp(sid,t,n) VALUES(?,?,1) ON CONFLICT(sid) DO UPDATE SET t=excluded.t,n=n+1').bind(s.id, now).run();
     }
   }
@@ -197,7 +207,7 @@ export async function lifePublic(x) {
 export async function lifeInbound(env, C, pkgAll, x, text, ch) {
   const now = Date.now(), origin = C.agent_origin || 'https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev', pk = pkgAll();
   await log(env, x.id, 'u', text, 1, { wa: 'WA', tg: 'Telegram', app: 'Chat aplikasi' }[ch] || ch);
-  if (/^\s*(stop|berhenti|unsubscribe|jangan (hubungi|chat))\b/i.test(text)) { await env.DB.prepare("UPDATE hs_cust SET st='stop',upd=? WHERE id=?").bind(now, x.id).run(); const m = 'Baik, kami tidak akan menghubungi lagi. Terima kasih 🙏'; await log(env, x.id, 'ai', m, 1, ch); return m; }
+  if (/^\s*(stop|berhenti|unsubscribe|jangan (hubungi|chat))\b/i.test(text)) { await setOpt(env, x, 1, now); await env.DB.prepare("UPDATE hs_cust SET st='stop',upd=? WHERE id=?").bind(now, x.id).run(); const m = 'Baik, kami tidak akan menghubungi lagi. Terima kasih 🙏'; await log(env, x.id, 'ai', m, 1, ch); return m; }
   if (await done(env, x)) { await env.DB.prepare("UPDATE hs_cust SET st='selesai',upd=? WHERE id=?").bind(now, x.id).run(); x.st = 'selesai'; }
   const hist = (await env.DB.prepare('SELECT who,txt FROM hs_msg WHERE cid=? ORDER BY id DESC LIMIT 10').bind(x.id).all()).results.reverse();
   const P = PRODS[x.prod] || PRODS.jpos, g = guideOf(x.prod, x.kind, origin), iv = await invInfo(env, x.inv), kb = csCfg(C).kb.slice(0, 8).map((k) => `# ${k.t}\n${k.x}`).join('\n');
@@ -215,7 +225,8 @@ export async function lifeInbound(env, C, pkgAll, x, text, ch) {
   return ans;
 }
 const findOpen = (env, col, v) => env.DB.prepare(`SELECT * FROM hs_cust WHERE ${col} ORDER BY CASE WHEN st IN ('baru','diarahkan','bayar','cek') THEN 0 ELSE 1 END, id DESC LIMIT 1`).bind(v).first();
-const live = (x) => x && (OPEN.includes(x.st) || x.st == 'gagal');
+const live = (x) => x && (OPEN.includes(x.st) || x.st == 'gagal' || x.st == 'habis');
+const STOPRX = /^\s*(stop|berhenti|unsubscribe|jangan (hubungi|chat))\b/i;
 // WA masuk (webhook Fonnte untuk nomor HomeTech)
 export async function lifeHook(env, req, p, J, C, pkgAll) {
   const L = lifeCfg(C), key = p.split('/').pop(); if (!L.key || key !== L.key) return J({ e: 'forbidden' }, 403);
@@ -223,7 +234,9 @@ export async function lifeHook(env, req, p, J, C, pkgAll) {
   const phone = normPhone(d.sender || d.from || d.pengirim), text = clip(String(d.message || d.text || d.pesan || '').trim(), 1000);
   if (!phone || !text || d.isgroup === 'true' || d.isGroup === true || String(d.sender || '').includes('@g.us')) return J({ ok: 1 });
   const now = Date.now(); let x = await findOpen(env, 'phone=?', phone);
+  if (x && !live(x) && STOPRX.test(text)) { await setOpt(env, x, 1, now); await log(env, x.id, 'u', text, 1, 'WA'); return J({ ok: 1 }); }
   if (!live(x)) {
+    if (x && x.opt_out) return J({ ok: 1 });
     if (!L.all) return J({ ok: 1 }); // default: chat pribadi di nomor HomeTech tidak disentuh AI
     await env.DB.prepare("INSERT OR IGNORE INTO hs_cust(cyc,tk,prod,kind,name,phone,st,fu_n,fu_next,src,t,upd) VALUES(?,?,?,?,?,?,'diarahkan',0,?,?,?,?)").bind('wa:' + phone + ':' + new Date(now).toISOString().slice(0, 10), rndTk(), 'jpos', 'tanya', clip(d.name || d.pushname || '', 60), phone, now + 3650 * DAY, 'WA masuk', now, now).run();
     x = await findOpen(env, 'phone=?', phone);
@@ -275,15 +288,17 @@ export async function lifeAdmin(x) {
     const funnel = [0, 0, 0, 0, 0]; for (const r of (await env.DB.prepare(`SELECT c.st,c.kind,c.inv,(SELECT COUNT(*) FROM hs_msg m WHERE m.cid=c.id AND m.who='ai' AND m.ok=1) sent,(SELECT COUNT(*) FROM hs_msg m WHERE m.cid=c.id AND m.who='u') replies FROM hs_cust c WHERE c.t>? AND c.kind!='tanya'`).bind(now - 30 * DAY).all()).results) { const s = stageOf(r); for (let i = 0; i <= s; i++) funnel[i]++; }
     return J({ list: rows, n, feed: feed.results, funnel, stages: STAGES, hub: hubN.results, chs: ch.results, cfg: { ...L, wa: !!C.wa_tok, waNo: C.wa || '', mail: !!C.mail_key, tg: !!C.tg_tok, bank: !!C.pay_bank, auto: !!(C.pay_moota || C.pay_key), hook: origin + '/api/wa/hook/' + L.key, hubKey: hk, hubUrl: origin + '/api/hub/users' }, prods: Object.fromEntries(Object.entries(PRODS).map(([k, v]) => [k, v.n])) });
   }
-  if (p == '/api/admin/life/cfg' && M == 'PUT') { for (const k of ['on', 'dl', 'exp', 'all', 'forever', 'ref']) if (b[k] != null) await cfgSet(env, 'life_' + k, b[k] ? '1' : '0'); if (b.max != null) await cfgSet(env, 'life_max', Math.max(1, Math.min(6, +b.max || 5))); if (b.waMax != null) await cfgSet(env, 'life_wamax', Math.max(0, Math.min(5, +b.waMax || 0))); if (b.renewHub) await cfgSet(env, 'hub_key', rndTk()); return J({ ok: 1 }); }
+  if (p == '/api/admin/life/cfg' && M == 'PUT') { for (const k of ['on', 'dl', 'exp', 'all', 'ref']) if (b[k] != null) await cfgSet(env, 'life_' + k, b[k] ? '1' : '0'); if (b.max != null) await cfgSet(env, 'life_max', Math.max(1, Math.min(20, +b.max || 5))); if (b.gap != null) await cfgSet(env, 'life_gap', Math.max(1, Math.min(30, +b.gap || 2))); if (b.waMax != null) await cfgSet(env, 'life_wamax', Math.max(0, Math.min(5, +b.waMax || 0))); if (b.renewHub) await cfgSet(env, 'hub_key', rndTk()); return J({ ok: 1 }); }
   let m = p.match(/^\/api\/admin\/life\/(\d+)$/);
   if (m && M == 'GET') { const c = await env.DB.prepare('SELECT * FROM hs_cust WHERE id=?').bind(+m[1]).first(); const iv = c && await invInfo(env, c.inv); return J({ c, inv: iv, stages: STAGES, msgs: (await env.DB.prepare('SELECT who,txt,ok,ch,t FROM hs_msg WHERE cid=? ORDER BY id LIMIT 200').bind(+m[1]).all()).results }); }
   if (m && M == 'POST') {
     const id = +m[1];
-    if (b.st && ['baru', 'diarahkan', 'bayar', 'cek', 'selesai', 'stop', 'batal', 'gagal'].includes(b.st)) await env.DB.prepare('UPDATE hs_cust SET st=?,esc=CASE WHEN ? IN (\'selesai\',\'stop\',\'batal\') THEN 0 ELSE esc END,fu_n=CASE WHEN ?=\'diarahkan\' THEN 0 ELSE fu_n END,fu_next=CASE WHEN ?=\'diarahkan\' THEN ? ELSE fu_next END,upd=? WHERE id=?').bind(b.st, b.st, b.st, b.st, now, now, id).run();
+    if (b.opt != null || b.st == 'stop') { const c = await env.DB.prepare('SELECT * FROM hs_cust WHERE id=?').bind(id).first(); if (c) { const on = b.opt == null || !!b.opt; await setOpt(env, c, on, now); await log(env, id, 'sys', on ? 'Admin menghentikan follow-up untuk kontak ini' : 'Admin mengizinkan follow-up lagi'); } }
+    if (b.st == 'diarahkan') { const c = await env.DB.prepare('SELECT * FROM hs_cust WHERE id=?').bind(id).first(); if (c && await optedOut(env, c)) return J({ e: 'Kontak ini meminta tidak dihubungi. Izinkan dulu lewat tombol "Izinkan lagi".' }, 400); }
+    if (b.st && ['baru', 'diarahkan', 'bayar', 'cek', 'selesai', 'stop', 'batal', 'gagal', 'habis'].includes(b.st)) await env.DB.prepare('UPDATE hs_cust SET st=?,esc=CASE WHEN ? IN (\'selesai\',\'stop\',\'batal\') THEN 0 ELSE esc END,fu_n=CASE WHEN ?=\'diarahkan\' THEN 0 ELSE fu_n END,fu_next=CASE WHEN ?=\'diarahkan\' THEN ? ELSE fu_next END,upd=? WHERE id=?').bind(b.st, b.st, b.st, b.st, now, now, id).run();
     if (b.esc === 0) await env.DB.prepare('UPDATE hs_cust SET esc=0,fu_next=?,upd=? WHERE id=?').bind(now + DAY, now, id).run();
     if (b.now) await env.DB.prepare('UPDATE hs_cust SET fu_next=?,upd=? WHERE id=?').bind(now, now, id).run();
-    if (b.text) { const c = await env.DB.prepare('SELECT * FROM hs_cust WHERE id=?').bind(id).first(); const r = await deliver(env, C, c, clip(b.text, 1000), 'Pesan dari HomeTech'); await log(env, id, 'admin', b.text, r.ok, r.ch); if (!r.ok) return J({ e: r.e }, 400); }
+    if (b.text) { const c = await env.DB.prepare('SELECT * FROM hs_cust WHERE id=?').bind(id).first(); if (!c) return J({ e: 'Pelanggan tidak ditemukan' }, 404); if (await optedOut(env, c)) return J({ e: 'Kontak ini meminta tidak dihubungi (STOP).' }, 400); const r = await deliver(env, C, c, clip(b.text, 1000), 'Pesan dari HomeTech'); await log(env, id, 'admin', b.text, r.ok, r.ch); if (!r.ok) return J({ e: r.e }, 400); }
     return J({ ok: 1 });
   }
   return null;
@@ -302,7 +317,7 @@ export async function hubIntake(env, req, p, b, J, C) {
   if (p == '/api/hub/event') { // {app, uid|email|phone, type:'registered'|'renewed', exp}
     const ph = normPhone(b.phone), em = okEmail(b.email), uid = clip(String(b.uid || ''), 80);
     if (uid && b.exp) await env.DB.prepare('UPDATE hub_users SET exp=?,upd=? WHERE app=? AND uid=?').bind(tms(b.exp), now, app, uid).run();
-    const r = await env.DB.prepare("UPDATE hs_cust SET st='selesai',esc=0,upd=? WHERE prod=? AND st IN ('baru','diarahkan','bayar','cek','gagal') AND ((app_uid!='' AND app_uid=?) OR (phone!='' AND phone=?) OR (email!='' AND email=?)) AND kind=?").bind(now, app, uid || '-', ph || '-', em || '-', b.type == 'renewed' ? 'perpanjang' : 'daftar').run();
+    const r = await env.DB.prepare("UPDATE hs_cust SET st='selesai',esc=0,upd=? WHERE prod=? AND st IN ('baru','diarahkan','bayar','cek','gagal','habis') AND ((app_uid!='' AND app_uid=?) OR (phone!='' AND phone=?) OR (email!='' AND email=?)) AND kind=?").bind(now, app, uid || '-', ph || '-', em || '-', b.type == 'renewed' ? 'perpanjang' : 'daftar').run();
     return J({ ok: 1, done: r.meta && r.meta.changes || 0 });
   }
   return J({ e: 'tidak dikenal' }, 404);

@@ -16,6 +16,10 @@ import { KVSCHEMA, kvPublic, kvAdmin } from './kv.js';
 import { JPSCHEMA, jpdfPublic, jpAdmin } from './jpdf.js';
 import { IBSCHEMA, IBALTER, ibPublic, ibAdmin, ibGo, ibCron } from './inbound.js';
 import { SLSCHEMA, slPublic, slAdmin } from './sales.js';
+import { HASCHEMA, HAALTER, haAdmin, runJobs, kbJob, markTests, health } from './ha.js';
+import { storeStat } from './stat.js';
+import { auditable, auditOf, audit } from './audit.js';
+import { gwHook } from './gateway.js';
 const TRYSCHEMA = ['CREATE TABLE IF NOT EXISTS web_try(id INTEGER PRIMARY KEY AUTOINCREMENT,t INTEGER,app TEXT,how TEXT,src TEXT,dv TEXT,inch TEXT,ip TEXT)'];
 import { aiJudge, ruleScore } from './agent.js';
 import { backupDaily, backupList, backupGet, backupPreReset } from './backup.js';
@@ -64,7 +68,7 @@ const PKG0 = {
 };
 const ALLF = [...new Set(Object.values(PKG0).flatMap((x) => x.f.split(' ')).concat('terima'))];
 const KNEED = { sale: ['pos'], pay: ['pos', 'keu', 'terima'], retur: ['retur'], stk: ['prodEdit', 'beli'], apay: ['keu', 'beli'], opn: ['prodEdit', 'keu'], exp: ['jur', 'keu'], jm: ['jur'], pu: ['prodEdit'], cu: ['outlet', 'meja'], visit: ['outlet', 'cek'], vout: ['cek'], sup: ['beli'], po: ['beli'], rcv: ['beli'], dlv: ['kirim'], kas: ['kas'], sec: null, face: null, bst: ['prodEdit'], tgt: ['tgtSet'], shf: ['pos'], shs: ['shiftSet'], tsk: null, kvl: ['kanvas'], kvb: ['kanvas'], kvr: ['kanvas'], gji: null, in: null, out: null, loc: null, cap: 'owner', set: 'owner', preq: ['outlet', 'cek'], bdl: ['prodEdit'], cred: ['outlet'], rst: 'owner', rstSel: 'owner' };
-const pkgAll = () => { let o = null; try { o = CFG && CFG.pkg_feat ? JSON.parse(CFG.pkg_feat) : null; } catch (e) { } const r = {}; for (const t of Object.keys(PKG0)) { const ov = o && o[t] && o[t].v >= 31 ? o[t] : null; r[t] = { ...PKG0[t], ...(ov || {}) }; if (ov && !(ov.v >= 37) && t != 'biasa') r[t].f += ' kanvas'; if (ov && !(ov.v >= 38)) r[t].f += ' gaji'; if (ov && !(ov.v >= 39) && t != 'biasa') r[t].f += ' gps'; if (ov && !(ov.v >= 40) && t == 'biasa') r[t].f += ' kiosMap dnet'; if (ov && !(ov.v >= 40) && t == 'standar') r[t].f += ' dnet'; if (ov && !(ov.v >= 41) && t == 'high') r[t].f += ' tg'; } return r; }; // paket disusun ulang di v31 (Standar·Kios / Medium·Grosir / High·Distributor): setelan lama diganti default baru
+const pkgAll = () => { let o = null; try { const c = CFG || CFGL; o = c && c.pkg_feat ? JSON.parse(c.pkg_feat) : null; } catch (e) { } const r = {}; for (const t of Object.keys(PKG0)) { const ov = o && o[t] && o[t].v >= 31 ? o[t] : null; r[t] = { ...PKG0[t], ...(ov || {}) }; if (ov && !(ov.v >= 37) && t != 'biasa') r[t].f += ' kanvas'; if (ov && !(ov.v >= 38)) r[t].f += ' gaji'; if (ov && !(ov.v >= 39) && t != 'biasa') r[t].f += ' gps'; if (ov && !(ov.v >= 40) && t == 'biasa') r[t].f += ' kiosMap dnet'; if (ov && !(ov.v >= 40) && t == 'standar') r[t].f += ' dnet'; if (ov && !(ov.v >= 41) && t == 'high') r[t].f += ' tg'; } return r; }; // paket disusun ulang di v31 (Standar·Kios / Medium·Grosir / High·Distributor): setelan lama diganti default baru
 // fitur baru per versi: ikut aktif di paket & peran yang sudah disesuaikan sebelumnya
 const NEWF = [[25, 'tgt tgtAll tgtSet'], [30, 'shiftSet']], NEWR = [[25, { admin: 'tgt tgtAll tgtSet', akuntan: 'tgt tgtAll', kasir: 'tgt', sales: 'tgt' }], [30, { admin: 'shiftSet' }], [31, { admin: 'kiosMap', sales: 'kiosMap' }], [32, { admin: 'dnet' }], [37, { admin: 'kanvas' }], [39, { admin: 'gps' }], [40, { admin: 'dnet' }], [41, { akuntan: 'kiosMap', kasir: 'prod kiosMap', sales: 'prod', dropping: 'kiosMap', spg: 'kiosMap', kanvas: 'prod' }], [89, { admin: 'meja' }]];
 const newRole = (ov, role) => NEWR.filter(([vv]) => !(ov._v >= vv)).map(([, m]) => m[role] || '').join(' ');
@@ -97,18 +101,28 @@ let READY = false;
 async function ready(env) {
   if (READY) return;
   await (async () => {
-    await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA, ...IBSCHEMA, ...SLSCHEMA].map((q) => env.DB.prepare(q)));
+    await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA, ...IBSCHEMA, ...SLSCHEMA, ...HASCHEMA].map((q) => env.DB.prepare(q)));
     for (const c of [...SALTER, ...RALTER, ...LALTER, ...GALTER, ...IBALTER]) { try { await env.DB.prepare('ALTER TABLE ' + c).run(); } catch (e) { } }
+    // kolom Head Admin v225: cukup sekali per database (ditandai di cfg) supaya start server tidak melambat
+    const mg = await env.DB.prepare("SELECT v FROM cfg WHERE k='ha_mig'").first();
+    if (!mg || mg.v !== '225') { for (const c of HAALTER) { try { await env.DB.prepare('ALTER TABLE ' + c).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) console.error('migrasi', c, e && e.message); } } await env.DB.prepare("INSERT INTO cfg(k,v) VALUES('ha_mig','225') ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(); }
     for (const c of ['phone TEXT', 'exp INTEGER', "plan TEXT DEFAULT 'trial'", 'note TEXT', "tier TEXT DEFAULT 'high'", 'perm TEXT', 'ref_by TEXT']) { try { await env.DB.prepare('ALTER TABLE stores ADD COLUMN ' + c).run(); } catch (e) { } }
     for (const c of ['sess TEXT']) { try { await env.DB.prepare('ALTER TABLE staff ADD COLUMN ' + c).run(); } catch (e) { } }
   })();
   READY = true;
 }
 
-let CFG = null, CFGT = 0;
+// Semua pekerjaan berkala. Tiap pekerjaan dicatat ke cron_logs (berhasil/gagal + lama proses) dan bisa dijalankan manual dari Pengaturan › Sistem & Log.
+// force = dijalankan manual: lewati pengecekan "belum waktunya" untuk sinkron pengetahuan AI.
+const cronJobs = (env, C, now, force) => [
+  ['laporan', () => cronDaily(env, C, now)], ['tempo', () => dueCronCheck(env, C, now)], ['backup', () => backupDaily(env, now)], ['kirim_ulang', () => notifRetryRun(env, now)],
+  ['jejak', () => pruneTrail(env, Date.now())], ['kunjungan', () => pruneVisits(env, Date.now())], ['leads', () => agentCron(env, C, cfgSet, force ? now + DAY : now)], ['followup', () => lifeCron(env, C, pkgAll, now)],
+  ['grup', () => growCron(env, C, cfgSet, now, ruleScore)], ['inbound', () => ibCron(env, C, cfgSet, now)], ['bot', () => botDesc(env, C, cfgSet)], ['kb', () => kbJob(env, C, force)], ['data_uji', () => markTests(env)], ['health', async () => { const h = await health(env, C, true); return { mati: Object.entries(h.apps).filter(([, x]) => x.ok === 0).map(([k]) => k) }; }],
+];
+let CFG = null, CFGT = 0, CFGL = null; // CFGL = salinan terakhir, dipakai pkgAll saat CFG sedang dikosongkan cfgSet (mencegah harga sesaat kembali ke bawaan)
 async function cfgAll(env) {
   if (CFG && Date.now() - CFGT < 15000) return CFG;
-  const r = await env.DB.prepare('SELECT k,v FROM cfg').all(); CFG = {}; for (const x of r.results) CFG[x.k] = x.v; CFGT = Date.now(); return CFG;
+  const r = await env.DB.prepare('SELECT k,v FROM cfg').all(); CFG = {}; for (const x of r.results) CFG[x.k] = x.v; CFGT = Date.now(); CFGL = CFG; return CFG;
 }
 async function cfgSet(env, k, v) { await env.DB.prepare('INSERT INTO cfg(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, String(v)).run(); CFG = null; }
 async function secret(env) {
@@ -173,8 +187,16 @@ async function geoReverse(env, u, ip, J, limited) {
 const expired = (s) => !!s.exp && s.exp < Date.now();
 const stInfo = (s) => { const pk = pkgOf(s.tier); return { exp: s.exp || 0, plan: s.plan || 'trial', status: s.status, sn: s.sn || s.name, tier: s.tier || 'high', tn: pk.n, pf: pk.f + ' ' + ALWAYS, lim: pk.max, pm: permObj(s) }; };
 
-export default {
+const APP = {
+  // aksi penting Head Admin dicatat ke audit_logs setelah server menjawab berhasil (lihat audit.js)
   async fetch(req, env, ctx) {
+    const p = new URL(req.url).pathname; if (!auditable(req.method, p)) return APP.handle(req, env, ctx);
+    let b = {}, pkg0 = null; try { b = await req.clone().json(); } catch (e) { } try { await ready(env); await cfgAll(env); pkg0 = pkgAll(); } catch (e) { }
+    const r = await APP.handle(req, env, ctx);
+    if (r.ok) { let o = {}; try { o = await r.clone().json(); } catch (e) { } const a = !o.e && !o.error && auditOf(req.method, p, b, null, pkg0); if (a) await audit(env, await cfgAll(env), a[0], a[1], a[2], req.headers.get('CF-Connecting-IP') || ''); }
+    return r;
+  },
+  async handle(req, env, ctx) {
     const u = new URL(req.url), p = u.pathname, M = req.method, ip = req.headers.get('CF-Connecting-IP') || 'x';
     if (p == '/ota.json') { const r = await env.ASSETS.fetch(req), h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Cache-Control', 'no-store'); return new Response(r.body, { status: r.status, headers: h }); } // manifest pembaruan otomatis aplikasi Android
     if (p == '/termux') { try { await ready(env); return await tunnelRedirect(env, await cfgAll(env), req); } catch (e) { return Response.redirect(new URL('/promo/', req.url).href, 302); } } // link tetap → server Termux (bila aktif)
@@ -203,12 +225,13 @@ export default {
     const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     if (M == 'OPTIONS') return new Response(null, { headers: cors });
     let b = {};
-    if ((M == 'POST' || M == 'PUT' || M == 'PATCH') && p != '/api/pay/hook' && !p.startsWith('/api/wa/hook/') && p != '/api/admin/apk/chunk' && p != '/api/admin/media/chunk' && !p.startsWith('/api/hs/ib/')) { try { b = await req.json(); } catch { } }
+    if ((M == 'POST' || M == 'PUT' || M == 'PATCH') && p != '/api/pay/hook' && !p.startsWith('/api/wa/hook/') && p != '/api/admin/apk/chunk' && p != '/api/admin/media/chunk' && !p.startsWith('/api/hs/ib/') && !p.startsWith('/api/pay/gateway/')) { try { b = await req.json(); } catch { } }
     const bearer = (req.headers.get('Authorization') || '').slice(7);
     try {
       if (!env.DB) return J({ e: 'Database D1 belum terhubung ke Worker (binding DB)' }, 500);
       await ready(env); await cfgAll(env);
       // ---------- publik ----------
+      if (p.startsWith('/api/pay/gateway/') && M == 'POST') return gwHook(env, req, p.slice(17), J, await cfgAll(env)); // QRIS / payment gateway (mati sampai kunci diisi)
       if (p == '/api/pay/hook' && M == 'POST') return payHook(env, req, u, J, await cfgAll(env)); // konfirmasi transfer otomatis (layanan cek mutasi)
       if (p == '/api/tunnel' && M == 'POST') return tunnelPost(env, b, ip, J, await cfgAll(env), cfgSet, limited);
       if (p == '/api/site' && M == 'GET') { const C = await cfgAll(env); return J({ ...siteOf(C), apk: apkPubOf(C) }); } // isi & pengaturan website promo
@@ -226,7 +249,7 @@ export default {
       if (p == '/api/hs/vid' || p == '/api/hs/vscript' || p == '/api/hs/tts') { const r = await vidPublic({ env, p, M, b, ip, J, limited, C: await cfgAll(env) }); if (r) return r; }
       if (p == '/api/hs/try' && M == 'POST') { if (await limited(env, 'try:' + ip, 30, 36e5)) return J({ ok: 1 }); const c = (v, n) => String(v || '').slice(0, n); await env.DB.prepare('INSERT INTO web_try(t,app,how,src,dv,inch,ip) VALUES(?,?,?,?,?,?,?)').bind(Date.now(), c(b.app, 12), c(b.how, 12), c(b.src, 30), c(b.dv, 10), c(b.inch, 6), c(ip, 45)).run(); return J({ ok: 1 }); }
       if (p.startsWith('/api/hs/ib/')) { const r = await ibPublic({ env, p, M, req, u, ip, J, limited, C: await cfgAll(env), origin: u.origin }); if (r) return r; } // DM & komentar TikTok/FB/IG/Zapier → Inbound Leads
-      if (p == '/api/hs/order') { const r = await slPublic({ env, p, M, b, ip, J, limited, C: await cfgAll(env) }); if (r) return r; } // pemesanan paket aplikasi dari website → unified_orders (pending)
+      if (p == '/api/hs/order') { const r = await slPublic({ env, p, M, b, ip, J, limited, pkgAll, C: await cfgAll(env) }); if (r) return r; } // pemesanan paket aplikasi dari website → unified_orders (pending)
       if (p.startsWith('/api/hs/')) { const r = await lifePublic({ env, p, M, b, u, ip, J, limited, pkgAll, C: await cfgAll(env), origin: u.origin }); if (r) return r; } // wizard daftar/perpanjang website HomeTech
       if ((p == '/api/hub/users' || p == '/api/hub/event') && M == 'POST') return hubIntake(env, req, p, b, J, await cfgAll(env)); // aplikasi HomeTech lain kirim data pengguna
       if (p.startsWith('/api/wa/hook/') && M == 'POST') return lifeHook(env, req, p, J, await cfgAll(env), pkgAll); // WA masuk (Fonnte) → AI follow-up
@@ -343,7 +366,7 @@ export default {
               COALESCE((SELECT SUM(tot) FROM ev),0) omzet,(SELECT COUNT(*) FROM ev WHERE k='sale') tx,
               (SELECT COUNT(*) FROM buyers) buyers,(SELECT COUNT(*) FROM orders) orders,COALESCE((SELECT SUM(tot) FROM orders WHERE status='selesai'),0) gmv,(SELECT COUNT(*) FROM shop WHERE open=1) shops,
               (SELECT COUNT(*) FROM inv WHERE status='tunggu') invWait,COALESCE((SELECT SUM(amount) FROM inv WHERE status='tunggu'),0) invWaitAmt,
-              (SELECT COUNT(*) FROM unified_orders WHERE status='pending') salesWait`).bind(now, now + 7 * DAY).first(),
+              (SELECT COUNT(*) FROM unified_orders WHERE status='pending') salesWait`).bind(now, now + 7 * DAY).first().then(async (t) => { const s = await storeStat(env, now); return { ...t, active: s.paid + s.trial, paid: s.paid, trial: s.trial, soon: s.soon, expired: s.expired, off: s.off }; }), // definisi status toko sama dengan Ringkasan
             env.DB.prepare(`SELECT strftime('%Y-%m-%d',(t/1000)+?,'unixepoch') d,SUM(tot) v FROM ev WHERE k IN('sale','retur') AND t>? GROUP BY d ORDER BY d`).bind(tz, since).all(),
             env.DB.prepare(`SELECT strftime('%Y-%m-%d',(created/1000)+?,'unixepoch') d,COUNT(*) v FROM stores WHERE created>? GROUP BY d ORDER BY d`).bind(tz, since).all(),
             env.DB.prepare(`SELECT s.id,s.name,s.tier,SUM(e.tot) v FROM ev e JOIN stores s ON s.id=e.store_id WHERE e.t>? GROUP BY e.store_id ORDER BY v DESC LIMIT 15`).bind(m30).all(),
@@ -441,7 +464,7 @@ export default {
           }
         }
         { const hr = await hqAdmin({ env, p, M, b, J, C: await cfgAll(env), cfgSet, origin: u.origin, u, req }); if (hr) return hr; }
-        { const ax = { env, p, M, b, J, C: await cfgAll(env), cfgSet, origin: u.origin, u, req, pkgAll }; const hr = (await agentAdmin(ax)) || (await csAdmin(ax)) || (await lifeAdmin(ax)) || (await growAdmin(ax)) || (await candAdmin(ax, ruleScore)) || (await lexAdmin(ax)) || (await gemAdmin(ax)) || (await jtAdmin(ax)) || (await kvAdmin(ax)) || (await jpAdmin(ax)) || (await ibAdmin(ax)) || (await slAdmin(ax)); if (hr) return hr; }
+        { const ax = { env, p, M, b, J, C: await cfgAll(env), cfgSet, origin: u.origin, u, req, pkgAll, ip, jobs: (force) => cronJobs(env, CFG || {}, Date.now(), force) }; const hr = (await haAdmin(ax)) || (await agentAdmin(ax)) || (await csAdmin(ax)) || (await lifeAdmin(ax)) || (await growAdmin(ax)) || (await candAdmin(ax, ruleScore)) || (await lexAdmin(ax)) || (await gemAdmin(ax)) || (await jtAdmin(ax)) || (await kvAdmin(ax)) || (await jpAdmin(ax)) || (await ibAdmin(ax)) || (await slAdmin(ax)); if (hr) return hr; }
         if (p == '/api/admin/announce' && M == 'POST') {
           const tx = String(b.text || '').trim().slice(0, 500);
           if (!tx) return J({ e: 'Pesan kosong' }, 400);
@@ -755,5 +778,6 @@ export default {
     } catch (x) { console.error(x && x.stack || x); let pp = ''; try { pp = new URL(req.url).pathname; } catch (e) { } return J({ e: 'Server error' + (pp.startsWith('/api/admin/') ? ': ' + String(x && x.message || x).slice(0, 200) : '') }, 500); } // Head Admin melihat penyebab error supaya cepat diperbaiki
   },
   // Cron Trigger (tiap jam): laporan harian otomatis ke WA & email pemilik toko
-  async scheduled(ev, env, ctx) { await ready(env); const now = ev.scheduledTime || Date.now(), CFG = await cfgAll(env); ctx.waitUntil(Promise.all([cronDaily(env, CFG, now), dueCronCheck(env, CFG, now).catch((e) => console.error('dueCronCheck', e && e.stack || e)), backupDaily(env, now).catch((e) => console.error('backupDaily', e && e.stack || e)), notifRetryRun(env, now).catch((e) => console.error('notifRetryRun', e && e.stack || e)), pruneTrail(env, Date.now()).catch(() => { }), pruneVisits(env, Date.now()).catch(() => { }), agentCron(env, CFG, cfgSet, now).catch((e) => console.error('agentCron', e && e.stack || e)), lifeCron(env, CFG, pkgAll, now).catch((e) => console.error('lifeCron', e && e.stack || e)), growCron(env, CFG, cfgSet, now, ruleScore).catch((e) => console.error('growCron', e && e.stack || e)), ibCron(env, CFG, cfgSet, now).catch((e) => console.error('ibCron', e && e.stack || e)), botDesc(env, CFG, cfgSet)])); }, // tiap jam: laporan harian + pengingat piutang/stok cadangan (kalau HP tidak aktif) + backup harian ke R2 (1×/hari per toko) + retry notifikasi gagal + hapus riwayat > 30 hari
+  async scheduled(ev, env, ctx) { await ready(env); const now = ev.scheduledTime || Date.now(), CFG = await cfgAll(env); ctx.waitUntil(runJobs(env, cronJobs(env, CFG, now))); }, // tiap jam: laporan harian + pengingat piutang/stok cadangan (kalau HP tidak aktif) + backup harian ke R2 (1×/hari per toko) + retry notifikasi gagal + hapus riwayat > 30 hari
 };
+export default APP;
