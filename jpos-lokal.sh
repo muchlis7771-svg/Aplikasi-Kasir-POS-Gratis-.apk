@@ -26,8 +26,8 @@ case "${1:-}" in
     $W deploy; sleep 6; status; [ "$(ver_lokal)" = "$(ver_live)" ] && echo "SELESAI: versi baru sudah live." || echo "Versi live belum sama. Tunggu 1 menit lalu jalankan: bash jpos-lokal.sh status" ;;
   mundur) $W rollback ;;
   status) status ;;
-  simpan) git add -A jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md .gitignore .gitattributes; git commit -m "${2:-Simpan perubahan $NOW} [skip ci]" || echo "Tidak ada perubahan baru."; git log --oneline -3 ;;
-  backup) mkdir -p "$OUT"; tar --exclude=node_modules --exclude=.wrangler -czf "$OUT/kode-$NOW.tar.gz" jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md; echo "Tersimpan: $OUT/kode-$NOW.tar.gz" ;;
+  simpan) git add -A jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v227.md .gitignore .gitattributes; git commit -m "${2:-Simpan perubahan $NOW} [skip ci]" || echo "Tidak ada perubahan baru."; git log --oneline -3 ;;
+  backup) mkdir -p "$OUT"; tar --exclude=node_modules --exclude=.wrangler -czf "$OUT/kode-$NOW.tar.gz" jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v227.md; echo "Tersimpan: $OUT/kode-$NOW.tar.gz" ;;
   backup-data) mkdir -p "$OUT"; $W d1 export jpos --remote --output "$OUT/data-toko-$NOW.sql"; echo "Tersimpan: $OUT/data-toko-$NOW.sql (berisi data semua toko, jangan dibagikan)" ;;
   *) cat <<'T'
 Perintah:

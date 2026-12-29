@@ -29,8 +29,8 @@ switch ($Perintah) {
   }
   'mundur' { W rollback }
   'status' { Status }
-  'simpan' { if (-not $Catatan) { $Catatan = "Simpan perubahan $Now" }; git add -A jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md .gitignore .gitattributes; git commit -m "$Catatan [skip ci]"; git log --oneline -3 }
-  'backup' { New-Item -ItemType Directory -Force $Out | Out-Null; $z = Join-Path $Out "kode-$Now.zip"; Compress-Archive -Path jpos, wrangler.toml, jpos-lokal.sh, jpos-lokal.ps1, PANDUAN-LOKAL.md -DestinationPath $z; Write-Host "Tersimpan: $z" }
+  'simpan' { if (-not $Catatan) { $Catatan = "Simpan perubahan $Now" }; git add -A jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v227.md .gitignore .gitattributes; git commit -m "$Catatan [skip ci]"; git log --oneline -3 }
+  'backup' { New-Item -ItemType Directory -Force $Out | Out-Null; $z = Join-Path $Out "kode-$Now.zip"; Compress-Archive -Path jpos, wrangler.toml, jpos-lokal.sh, jpos-lokal.ps1, PANDUAN-LOKAL.md, CATATAN-v227.md -DestinationPath $z; Write-Host "Tersimpan: $z" }
   'backup-data' { New-Item -ItemType Directory -Force $Out | Out-Null; $s = Join-Path $Out "data-toko-$Now.sql"; W d1 export jpos --remote --output $s; Write-Host "Tersimpan: $s (berisi data semua toko, jangan dibagikan)" }
   default { Write-Host 'Perintah: coba | hp | ota "catatan" | cek | deploy | status | mundur | simpan "catatan" | backup | backup-data' }
 }
