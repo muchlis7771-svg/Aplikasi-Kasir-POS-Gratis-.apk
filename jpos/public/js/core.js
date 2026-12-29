@@ -96,9 +96,9 @@ const daysLeft = () => (S && S.exp ? calDays(S.exp) : null);
 let AP = '', SID = null, S = null, U = null, V = 'dash';
 const REG = () => LS.get('jpos:reg', []);
 const setReg = (id, n, demo) => { const r = REG().filter((x) => x.id != id); r.push({ id, n, demo: !!demo }); LS.set('jpos:reg', r); };
-const TK = () => LS.get('jpos:tk:' + SID, '');
+const TK = () => (U ? tkOf(U.n) : LS.get('jpos:tk:' + SID, '')); // token milik pengguna yang sedang masuk (js/antrean.js)
 function newStore(id, name, email, srv) {
-  return { v4: 1, exp: 0, plan: '', id, name, email: email || '', srv: !!srv, set: { ppn: 11, tempo: 30, addr: '', tel: '', jin: '08:00', od: false }, logo: '', p: [], c: [], sales: [], j: [], ap: [], att: [], users: [], done: {}, pend: {}, eq: [], cq: [], cs: {}, ec: 0, seq: 1, dv: Math.random().toString(36).slice(2, 5), hold: [], staff: [], sup: [], po: [], kn: [], tgt: [], ses: [], pst: [] };
+  return { v4: 1, exp: 0, plan: '', id, name, email: email || '', srv: !!srv, set: { ppn: 11, tempo: 30, addr: '', tel: '', jin: '08:00', od: false }, logo: '', p: [], c: [], sales: [], j: [], ap: [], att: [], users: [], done: {}, pend: {}, eq: [], cq: [], cs: {}, ec: 0, seq: 1, dv: Math.random().toString(36).slice(2, 7), hold: [], staff: [], sup: [], po: [], kn: [], tgt: [], ses: [], pst: [] };
 }
 let saveT = null;
 function save() { if (!S) return; clearTimeout(saveT); saveT = setTimeout(flushSave, 400); }
@@ -111,12 +111,12 @@ function slimStore() {
   (S.c || []).forEach((c) => { if (c.img && c.img.length > 30000) { delete c.img; n++; } });
   return n;
 }
-function flushSave() { clearTimeout(saveT); saveT = null; if (S && !LS.set('jpos:s:' + SID, S) && !(slimStore() && LS.set('jpos:s:' + SID, S)) && !flushSave.w) { flushSave.w = 1; toast('Penyimpanan perangkat penuh! Ekspor backup lalu kosongkan data lama.', 7000); } }
+function flushSave() { clearTimeout(saveT); saveT = null; SY.full = 0; if (S && !LS.set('jpos:s:' + SID, S) && !(slimStore() && LS.set('jpos:s:' + SID, S)) && (SY.full = 1) && !flushSave.w) { flushSave.w = 1; toast('Penyimpanan perangkat penuh! Ekspor backup lalu kosongkan data lama.', 7000); } else if (S && !SY.full) LS.del(QJK()); }
 addEventListener('pagehide', flushSave); document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
 function loadStore(id) { const s = LS.get('jpos:s:' + id, null); if (!s) return false; SID = id; S = s; for (const k of ['p', 'c', 'sales', 'j', 'ap', 'att', 'users', 'eq', 'cq', 'hold', 'staff', 'sup', 'po', 'kn', 'rtr', 'bst', 'tgt', 'ses', 'tsk', 'kv', 'kvq', 'creq', 'pst']) S[k] = S[k] || []; S.done = S.done || {}; S.pend = S.pend || {}; S.cs = S.cs || {}; S.set = Object.assign({ ppn: 11, tempo: 30, jin: '08:00' }, S.set || {});
   { const old = Date.now() - 14 * 864e5; S.att.forEach((a) => { if (a.ph && a.t < old) delete a.ph; }); S.sales.forEach((x) => { if (x.dl) x.dl.log.forEach((l) => { if (l.ph && l.t < old) delete l.ph; }); }); } // foto bukti lama dibuang agar penyimpanan HP tidak penuh
   if (!S.v4) { const o = S.users.find((u) => u.r == 'admin'); if (o && !S.users.some((u) => u.r == 'owner')) o.r = 'owner'; S.v4 = 1; }
-  S.c.forEach((c) => { if (c.lat == null || c.lng == null || (Math.abs(c.lat) < 0.01 && Math.abs(c.lng) < 0.01)) { c.lat = null; c.lng = null; } }); kdFill(); return true; }
+  S.c.forEach((c) => { if (c.lat == null || c.lng == null || (Math.abs(c.lat) < 0.01 && Math.abs(c.lng) < 0.01)) { c.lat = null; c.lng = null; } }); kdFill(); qjMerge(); return true; }
 
 /* ============ akuntansi (hasil putar ulang kejadian) ============ */
 const prod = (id) => S.p.find((x) => x.id == id);
@@ -481,7 +481,7 @@ const Ap = {
     (S.bst = S.bst || []).push({ no: e.no, t: e.t, u: e.u, act: e.act, src: e.src || 'bad', id: p.id, n: p.n, q, v, why: e.why || '', saksi: e.saksi || '', ph: e.ph });
   },
   face(e) { S.face = S.face || {}; const u = e.fu; if (!u || (e.r != 'owner' && u != e.u)) return; if (e.x) { delete S.face[u]; return; } if (!Array.isArray(e.d) || e.d.length != 128) return; if (S.face[u] && e.r != 'owner') return; S.face[u] = { d: e.d, ph: e.ph, t: e.t, by: e.u }; },
-  sec(e) { (S.sec = S.sec || []).push({ t: e.t, u: e.u, w: e.w, d: e.d }); if (S.sec.length > 300) S.sec.shift(); },
+  sec(e) { if (e.w == 'pin') return; (S.sec = S.sec || []).push({ t: e.t, u: e.u, w: e.w, d: e.d }); if (S.sec.length > 300) S.sec.shift(); },
   sup(e) {
     const q = e.s || {}; if (!/^[\w-]{1,40}$/.test(String(q.id))) return; S.sup = S.sup || []; let x = S.sup.find((y) => y.id == q.id);
     if (!x) { x = { id: q.id, n: '', ph: '', ad: '', note: '', t: e.t }; S.sup.push(x); }
@@ -600,9 +600,9 @@ function emit(k, data, t, by) {
   if (!by && isExp()) { toast('Masa aktif toko habis — data hanya bisa dilihat. Hubungi pemilik aplikasi untuk perpanjangan.', 6000); throw new Error('Masa aktif toko habis'); }
   if (k == 'pu' && data.p && !prod(data.p.id) && !kdOk(data.p.kd, S.p)) data = { ...data, p: { ...data.p, kd: nextKd('BRG', S.p) } };
   if (k == 'cu' && data.c && !cust(data.c.id) && !kdOk(data.c.kd, S.c)) data = { ...data, c: { ...data.c, kd: nextKd('OT', S.c) } };
-  const e = { no: k + '-' + S.dv + '-' + (S.seq++), k, t: t || Date.now(), u: a.n, r: a.r, ...data };
+  const e = { no: k + '-' + S.dv + TABX + '-' + (S.seq++), k, t: t || Date.now(), u: a.n, r: a.r, ...data };
   apply(e); if (typeof tmark == 'function') tmark(e.t);
-  if (S.srv) S.eq.push(e);
+  if (S.srv) S.eq.push(e); if (!by) qjAdd(e); // jurnal: tidak hilang walau aplikasi mati sebelum save() selesai
   save(); if (typeof kick == 'function') kick();
   return e;
 }

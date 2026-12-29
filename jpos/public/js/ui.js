@@ -43,13 +43,4 @@ function actSheet(title, items) {
   return m;
 }
 
-/* ---------- antrean data yang belum terkirim ---------- */
-const EVN = { sale: 'Transaksi penjualan', saleEdit: 'Perubahan nota', saleDelete: 'Penghapusan nota', pay: 'Pembayaran piutang', retur: 'Retur', stk: 'Restok', opn: 'Opname stok', pu: 'Data produk', cu: 'Data outlet', in: 'Absen masuk', out: 'Absen pulang', visit: 'Check-in outlet', vout: 'Check-out outlet', kas: 'Buku kas', exp: 'Biaya', po: 'PO pembelian', rcv: 'Penerimaan barang', dlv: 'Pengantaran', shf: 'Buka / tutup kasir', set: 'Pengaturan', loc: 'Lokasi' };
-function syTap() {
-  const q = (S && S.eq) || [];
-  if (!S.srv || !q.length) return sync().then(R);
-  const n = {}; q.forEach((e) => { const k = EVN[e.k] || 'Data lainnya'; n[k] = (n[k] || 0) + 1; });
-  const m = modal(`<h3>${q.length} data belum terkirim</h3><small class="mu">Semuanya tersimpan aman di HP ini sejak ${tstr(Math.min(...q.map((e) => e.t)))} dan dikirim otomatis begitu ada sinyal. Jangan hapus aplikasi sebelum terkirim.</small>${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => row(k, v)).join('')}<button class="pr" id="syk">Kirim sekarang</button><button class="gh" id="syx">Tutup</button>`);
-  $('#syx', m).onclick = () => m.close();
-  $('#syk', m).onclick = () => busy($('#syk', m), async () => { await sync(); m.close(); const s = S.eq.length; toast(s ? s + ' data masih menunggu sinyal' : '✓ Semua data sudah terkirim'); R(); });
-}
+// antrean data yang belum terkirim: js/antrean.js

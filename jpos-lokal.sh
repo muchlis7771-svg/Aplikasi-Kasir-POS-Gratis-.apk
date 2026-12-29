@@ -5,7 +5,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 URL="https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev"
 export WRANGLER_HIDE_BANNER=true
-W="npx --yes wrangler@4"
+if [ -x node_modules/.bin/wrangler ]; then W="$PWD/node_modules/.bin/wrangler"; elif command -v wrangler >/dev/null && wrangler --version 2>/dev/null | grep -qE "(^| )4\."; then W="wrangler"; else W="npx --yes wrangler@4"; fi
+export JPOS_WRANGLER="$W"
+bantu() { node jpos/scripts/lokal.mjs "$1"; }
+tanya() { [ "${YA:-}" = 1 ] && return; read -r -p "$1 Ketik YA untuk lanjut: " j; [ "$j" = YA ] || { echo "Dibatalkan. Tidak ada yang berubah."; exit 1; }; }
+arsip() { mkdir -p "$OUT"; tar --exclude=node_modules --exclude=.wrangler -czf "$OUT/kode-$NOW.tar.gz" jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v227.md; echo "Arsip kode: $OUT/kode-$NOW.tar.gz"; }
 OUT="../jpos-backup"; NOW=$(date +%Y%m%d-%H%M)
 ver_lokal() { node -p "JSON.parse(require('fs').readFileSync('jpos/public/ota.json','utf8')).v"; }
 ver_live() { node -e "fetch('$URL/ota.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>console.log(j.v)).catch(()=>console.log('tidak terbaca'))"; }
@@ -22,12 +26,16 @@ case "${1:-}" in
   hp) butuh_node; echo "Tunggu alamat https://....trycloudflare.com muncul, lalu buka di HP dan tambahkan /index.html?m=demo"; $W dev --port 8788 --local --tunnel ;;
   ota) butuh_node; node jpos/scripts/rilis.mjs "${2:-Perbaikan}" ;;
   cek) cek ;;
-  deploy) cek; echo "Memperbarui info APK di website (boleh gagal)"; timeout 180 node jpos/scripts/apk-info.mjs >/dev/null 2>&1 || true
-    $W deploy; sleep 6; status; [ "$(ver_lokal)" = "$(ver_live)" ] && echo "SELESAI: versi baru sudah live." || echo "Versi live belum sama. Tunggu 1 menit lalu jalankan: bash jpos-lokal.sh status" ;;
-  mundur) $W rollback ;;
+  deploy) cek; $W whoami | grep -q "not authenticated" && $W login; status; bantu catat; arsip; tanya "Kirim v$(ver_lokal) ke toko asli?"
+    echo "Memperbarui info APK di website (paling lama 3 menit, boleh gagal)"; bantu apk-info || true
+    $W deploy; echo "Mencocokkan yang live dengan laptop..."; bantu cek-live; echo "SELESAI. Kalau ada masalah: bash jpos-lokal.sh mundur" ;;
+  cek-live) butuh_node; bantu cek-live ;;
+  mundur) butuh_node; ID=$(bantu versi-lama) || { echo "Titik kembali belum ada. Lihat: $W deployments list, lalu: $W rollback <version-id>"; exit 1; }
+    cat "$OUT/sebelum-deploy.json"; echo; tanya "Kembalikan server dan web ke versi di atas? Database tidak diubah."; $W rollback "$ID" --yes --message "mundur lewat jpos-lokal"; sleep 6; status ;;
+  rekon) butuh_node; bantu rekon ;;
   status) status ;;
-  simpan) git add -A jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v227.md .gitignore .gitattributes; git commit -m "${2:-Simpan perubahan $NOW} [skip ci]" || echo "Tidak ada perubahan baru."; git log --oneline -3 ;;
-  backup) mkdir -p "$OUT"; tar --exclude=node_modules --exclude=.wrangler -czf "$OUT/kode-$NOW.tar.gz" jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v227.md; echo "Tersimpan: $OUT/kode-$NOW.tar.gz" ;;
+  simpan) [ -d .git ] || git init -q; git add -A jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v227.md .gitignore .gitattributes; git commit -m "${2:-Simpan perubahan $NOW} [skip ci]" || echo "Tidak ada perubahan baru."; git log --oneline -3 ;;
+  backup) arsip ;;
   backup-data) mkdir -p "$OUT"; $W d1 export jpos --remote --output "$OUT/data-toko-$NOW.sql"; echo "Tersimpan: $OUT/data-toko-$NOW.sql (berisi data semua toko, jangan dibagikan)" ;;
   *) cat <<'T'
 Perintah:
@@ -37,7 +45,9 @@ Perintah:
   cek           periksa semuanya tanpa mengirim
   deploy        cek, lalu kirim langsung ke Cloudflare
   status        bandingkan versi laptop dengan yang live
-  mundur        kembali ke versi live sebelumnya
+  cek-live      cocokkan semua file kode yang live dengan laptop
+  mundur        kembali ke versi sebelum deploy terakhir
+  rekon         periksa jejak nota yang pernah ditolak server (hanya membaca)
   simpan "..."  simpan di git laptop saja (tidak push)
   backup        arsip kode ke folder ../jpos-backup
   backup-data   salinan database produksi ke ../jpos-backup

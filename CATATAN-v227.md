@@ -26,6 +26,69 @@ Tabel D1 tidak berubah. Tidak ada kolom baru dan tidak ada data yang dihapus. v2
 - `GET /api/ev?k=rtb`: dipakai sekali per perangkat untuk menyusul retur supplier.
 - Nota yang diedit / dihapus ikut memperbarui kolom `tot` milik nota itu. Isi catatan aslinya tetap.
 
+## Tambahan: antrean, rekonsiliasi, PIN tanpa internet, deploy
+
+| Bagian | Masalah yang ditemukan | Sekarang | File | Risiko |
+|---|---|---|---|---|
+| Catatan ditolak server | Dibuang dari antrean, hanya muncul pesan 5 detik | Masuk daftar "Ditolak", bisa dikirim ulang atau disimpan ke file | antrean.js, net.js | Rendah |
+| Aplikasi mati mendadak | Transaksi 0,4 detik terakhir bisa hilang | Ditulis ke jurnal saat itu juga, dipulihkan saat dibuka | antrean.js, core.js | Rendah |
+| Ganti pengguna saat offline | Data kasir A terkirim atas nama B, dan peran B bisa berubah mengikuti A | Setiap data dikirim dengan sesi pembuatnya | antrean.js, core.js, net.js | Sedang. Karyawan yang sesinya tidak ada di HP itu diminta masuk ulang sekali |
+| Sinyal lemah | 100 catatan sekaligus, gagal terus diulang | Kiriman mengecil sendiri. Satu catatan bermasalah tidak menahan yang lain | antrean.js | Rendah |
+| Dua tab / dua HP bernomor sama | Nota kedua dianggap sudah terkirim | Tab kedua memakai nomor sendiri. Server melaporkan nomor bentrok | antrean.js, worker.js | Rendah |
+| Ganti toko di tengah sinkron | Jawaban toko lama bisa masuk ke toko baru | Jawaban dibuang | net.js | Rendah |
+| PIN pemilik tanpa internet | Berlaku tanpa batas waktu, dan server menandainya tidak sah | Lihat di bawah | kontrol.js, worker.js | Sedang. Pemilik harus masuk online sekali di HP itu setelah update |
+| Skrip deploy | Langsung kirim, mundur ke versi yang ditebak Wrangler | Titik kembali, konfirmasi, pencocokan file | jpos-lokal.ps1, jpos-lokal.sh, lokal.mjs | Rendah |
+
+PIN pemilik tanpa internet:
+
+- Hanya di HP tempat pemilik masuk secara online dalam 7 hari terakhir.
+- Paling banyak 5 persetujuan yang belum terkirim. Salah 5 kali dikunci 10 menit, salah 15 kali dikunci sampai online.
+- Nota membawa bukti yang terikat ke nomor nota, outlet, dan total. Server mencocokkannya dengan PIN yang berlaku. Kalau tidak cocok, nota tetap masuk tetapi ditandai "TIDAK SAH" di log.
+- PIN tidak pernah disimpan atau dikirim lewat antrean. Setiap 3 kali salah dicatat di log pemilik.
+- Batasnya: orang yang menguasai HP dan paham teknis masih bisa menebak PIN 4 angka dari data di HP itu. Pakai PIN 6 sampai 8 angka untuk pemilik.
+
+## Rekonsiliasi nota lama
+
+1. Di laptop: `rekon`. Hanya membaca database.
+2. Di tiap HP yang pernah mengedit / menghapus nota atau mengajukan kredit: Pengaturan > Cocokkan data dengan server > Periksa. Pemeriksaan tidak mengubah apa pun.
+3. Simpan laporan, centang yang benar, lalu kirim. Edit dan hapus hanya bisa dikirim pemilik.
+
+- Edit hanya bisa dikirim bila hitungan ulangnya persis sama. HPP di HP lain memakai HPP saat ini.
+- Nota yang sudah punya pembayaran / retur di server ditandai "periksa manual".
+- Kalau aplikasi di HP itu sudah dihapus atau datanya dibersihkan, koreksinya tidak bisa ditemukan lagi.
+
+## Notifikasi & gateway WA
+
+Tidak disentuh. Notifikasi dikirim server setelah nota tersimpan, jadi gateway yang mati tidak menahan kasir atau antrean.
+
+## Uji lapangan di HP asli
+
+Pakai toko percobaan, bukan toko pelanggan.
+
+| No | Uji | Harus terjadi |
+|---|---|---|
+| 1 | Buka J-POS, tunggu pembaruan, buka lagi | Pengaturan menampilkan kartu "Cocokkan data dengan server" |
+| 2 | Lihat bar atas di Beranda, Kasir, Pembelian | Tombol chat di atas. "Lihat", nominal, dan Simpan tidak tertutup |
+| 3 | Bandingkan Beranda dengan sebelumnya | Kartu ringkasan, 8 pintasan, "Perlu perhatian", menu bawah lengkap |
+| 4 | Jual tunai, cetak struk ke printer Bluetooth | Struk keluar utuh, total sama dengan layar |
+| 5 | Mode pesawat, jual 3 nota, tutup paksa aplikasi, buka lagi | Ketiga nota masih ada, status "Offline · 3" |
+| 6 | Matikan mode pesawat | Status jadi online. Ketiga nota muncul di HP lain, tidak dobel |
+| 7 | Mode pesawat, kasir jual, keluar, pemilik masuk, online lagi | Nota tetap atas nama kasir |
+| 8 | Karyawan buat order kredit lewat limit, online | Diminta PIN pemilik. PIN salah ditolak, PIN benar lolos |
+| 9 | Sama, tanpa internet, setelah pemilik pernah masuk di HP itu | PIN benar lolos. Setelah online, log pemilik menulis "(tanpa internet)" |
+| 10 | PO 10 barang, terima 4 | Stok +4, status sebagian, diskon dan ongkir terbagi, utang sesuai |
+| 11 | Terima sisa 6 | Status diterima, sisa diskon dan ongkir habis |
+| 12 | Absen, QRIS, unduh backup | Berjalan seperti biasa |
+
+## Sebelum menyatakan v227 live
+
+- [ ] `status`: versi laptop dan live sama-sama v227
+- [ ] `cek-live`: semua file kode sama persis
+- [ ] Uji 1 sampai 12 lolos di minimal 1 HP
+- [ ] Tidak ada status "ditolak" di HP karyawan
+- [ ] `..\jpos-backup\sebelum-deploy.json` ada
+- [ ] Kalau ada yang gagal: `mundur`
+
 ## Cek setelah live
 
 1. Dashboard: omzet, laba kotor, bulan ini, hadir, Kas + Bank, laba bulan ini, piutang, stok, 8 pintasan, "Perlu perhatian", menu bawah.

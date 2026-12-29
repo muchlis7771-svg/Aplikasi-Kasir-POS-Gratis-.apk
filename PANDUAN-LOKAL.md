@@ -12,6 +12,10 @@ powershell -ExecutionPolicy Bypass -File .\jpos-lokal.ps1 deploy
 
 Perintah pertama cukup sekali; browser terbuka, pilih akun Cloudflare `muchlis7771`, lalu Allow.
 
+`deploy` berjalan berurutan: periksa kode, simpan titik kembali dan arsip ke `..\jpos-backup`, minta ketik `YA`, kirim, lalu mencocokkan setiap file kode yang live dengan laptop. Kalau satu langkah gagal, langkah berikutnya tidak dijalankan.
+
+Wrangler dicari dari folder ini, lalu yang terpasang global, lalu diunduh. Kalau unduhan gagal: `npm.cmd install -g wrangler@4`, lalu ulangi.
+
 ## Deploy hari ini (WSL / Linux / Mac)
 
 ```bash
@@ -28,7 +32,9 @@ bash jpos-lokal.sh deploy
 | Buat versi baru | `ota "isi perubahan"` | `bash jpos-lokal.sh ota "isi perubahan"` |
 | Kirim | `deploy` | `bash jpos-lokal.sh deploy` |
 | Cek versi | `status` | `bash jpos-lokal.sh status` |
-| Batal, kembali ke versi lama | `mundur` | `bash jpos-lokal.sh mundur` |
+| Cocokkan live dengan laptop | `cek-live` | `bash jpos-lokal.sh cek-live` |
+| Jejak nota yang pernah ditolak (hanya membaca) | `rekon` | `bash jpos-lokal.sh rekon` |
+| Batal, kembali ke versi sebelum deploy | `mundur` | `bash jpos-lokal.sh mundur` |
 | Simpan di laptop | `simpan "catatan"` | `bash jpos-lokal.sh simpan "catatan"` |
 | Arsip kode | `backup` | `bash jpos-lokal.sh backup` |
 | Salinan database | `backup-data` | `bash jpos-lokal.sh backup-data` |
@@ -36,6 +42,9 @@ bash jpos-lokal.sh deploy
 - Mode `coba` dan `hp` memakai database percobaan di laptop. Toko asli tidak tersentuh.
 - Alamat dari `hp` bisa dibuka siapa pun yang tahu alamatnya selama perintah berjalan. Tekan Ctrl+C setelah selesai.
 - `ota` wajib dijalankan setelah mengubah file di `jpos/public`. Tanpa itu HP tidak mengambil versi baru.
+- `hp` memakai kabel USB kalau `adb` terpasang dan USB debugging HP menyala. Kalau tidak, dibuat alamat https sementara.
+- Tanpa `git`, `simpan` membuat arsip. Dengan `git`, `simpan` hanya di laptop dan tidak pernah push.
+- `mundur` memakai titik kembali dari `deploy` terakhir. Database tidak diubah.
 - `mundur` mengembalikan server dan web. HP yang sudah mengambil versi baru tetap memakai versi itu sampai ada versi yang lebih tinggi.
 - Termux: Wrangler tidak berjalan langsung di Android. Pakai laptop, atau Ubuntu di dalam Termux (`proot-distro`), belum diuji.
 

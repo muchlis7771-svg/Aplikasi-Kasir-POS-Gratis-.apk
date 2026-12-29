@@ -36,30 +36,26 @@ const SY = { state: 'idle', last: 0, err: '' };
 let syncing = false, kt = null;
 function kick() { clearTimeout(kt); kt = setTimeout(sync, 700); }
 async function sync() {
-  if (syncing || !S || !S.srv || !canNet() || !TK() || S.locked) return;
+  if (syncing || !S || !S.srv || !canNet() || S.locked) return; if (!TK()) { if (U && !S.reauth) { S.reauth = true; updBadge(); } return; }
   // numpang tiap sync (kejadian: buka app, selesai transaksi, dll) utk kirim snapshot kalau sudah
   // lama (>20 menit) — supaya data yg dibalas bot Telegram tidak basi berjam-jam kalau app dibuka
   // hanya sebentar-sebentar (lihat snapPost di lapor.js; sudah ada pengaman 20 menit sendiri).
   if (typeof snapPost == 'function') snapPost().catch(() => {});
-  syncing = true; SY.state = 'sync'; updBadge(); let n = 0;
+  const S0 = S; syncing = true; SY.state = 'sync'; updBadge(); let n = 0; // S0: toko saat sinkron dimulai. Bila toko diganti di tengah jalan, jawaban server dibuang
   try {
-    while (S.eq.length && !isExp()) {
-      const batch = S.eq.slice(0, 100), r = await post('/api/ev', { items: batch }), dn = new Set(r.done); stApply(r.st);
-      S.eq = S.eq.filter((e) => !dn.has(e.no));
-      if (r.rej && r.rej.length) toast('Server menolak sebagian data: ' + r.rej[0].e, 5000);
-      if (!dn.size) break;
-    }
+    await pushQueue(); if (S !== S0) return; // kirim antrean (js/antrean.js)
     for (let more = true; more;) {
-      const r = await api('/api/ev?since=' + S.ec);
+      const r = await api('/api/ev?since=' + S.ec); if (S !== S0) return; if (!Array.isArray(r.items)) throw Object.assign(new Error('Jawaban server tidak lengkap'), { net: true });
       for (const e of r.items) if (apply(e)) n++;
       S.ec = r.cur; more = r.more; stApply(r.st);
       if (r.role && U && r.role != U.r) { U.r = r.role; const me = S.users.find((x) => x.n == U.n); if (me) me.r = r.role; n++; }
     }
-    if (!S.rtbCk) { const r = await api('/api/ev?since=0&k=rtb'); for (const e of r.items) if (!(S.rtb || []).some((x) => x.no == e.no) && !(S.lastRstSel > e.t || S.lastRstAll > e.t)) { delete S.done[e.no]; if (apply(e)) n++; } S.rtbCk = 1; } // sekali saja: retur beli yang sempat lewat saat perangkat ini masih memakai versi lama
-    await chatFlush();
-    SY.state = 'ok'; SY.last = Date.now(); S.reauth = false; save();
+    if (!S.rtbCk) { const r = await api('/api/ev?since=0&k=rtb'); if (S !== S0) return; for (const e of r.items) if (!(S.rtb || []).some((x) => x.no == e.no) && !(S.lastRstSel > e.t || S.lastRstAll > e.t)) { delete S.done[e.no]; if (apply(e)) n++; } S.rtbCk = 1; } // sekali saja: retur beli yang sempat lewat saat perangkat ini masih memakai versi lama
+    await chatFlush(); if (S !== S0) return;
+    SY.state = 'ok'; SY.last = S.lt = Date.now(); S.reauth = false; save();
     if (typeof publishCatalog == 'function') publishCatalog();
   } catch (e) {
+    if (S !== S0) return;
     SY.state = e.net ? 'off' : 'err'; SY.err = e.message;
     if (e.status == 401) { S.reauth = true; S.reauthDup = !!(e.body && e.body.dupSess); }
     else if (e.status == 402) { stApply(e.body); SY.state = 'exp'; }
@@ -76,8 +72,10 @@ function updBadge() {
     if (S.reauth) { t = 'Masuk ulang'; c = 'off'; i = 'lock'; full = 'Sesi sinkron berakhir'; }
     else if (!navigator.onLine || SY.state == 'off') { t = q ? 'Offline · ' + q : 'Offline'; c = 'off'; i = 'wifi0'; full = q ? q + ' data menunggu sinyal, tersimpan aman di perangkat' : 'Tidak ada internet, transaksi tetap tersimpan'; }
     else if (SY.state == 'sync') { t = 'Sinkron…'; c = 'on'; i = 'sync'; full = q ? 'Mengirim ' + q + ' data' : 'Mengambil data terbaru'; }
-    else if (isExp() || SY.state == 'exp') { t = 'Masa aktif habis'; c = 'off'; i = 'warn'; full = 'Transaksi baru dikunci sampai diperpanjang'; }
+    else if (isExp() || SY.state == 'exp') { t = 'Masa aktif habis'; c = 'off'; i = 'warn'; full = 'Transaksi baru dikunci sampai diperpanjang' + (q ? ', ' + q + ' data menunggu' : ''); }
     else if (SY.state == 'err') { t = q ? q + ' antrian' : 'Gagal sinkron'; c = 'wa'; i = 'warn'; full = 'Sinkron gagal, dicoba lagi otomatis'; }
+    else if (SY.full) { t = 'Memori penuh'; c = 'off'; i = 'warn'; full = 'Penyimpanan HP penuh, jangan tutup aplikasi'; }
+    else if ((S.rejq || []).length) { t = S.rejq.length + ' ditolak'; c = 'off'; i = 'warn'; full = 'Ada catatan yang ditolak server'; }
     else { t = q ? q + ' antrian' : 'Online'; c = q ? 'wa' : 'on'; i = q ? 'wait' : 'wifi'; full = q ? q + ' data belum terkirim' : 'Semua data sudah tersinkron'; }
   }
   b.className = 'bd ' + c + (i == 'sync' ? ' spin' : ''); b.innerHTML = ico(i) + `<span>${t}</span>`; b.title = full + ' — ketuk untuk detail';
@@ -96,9 +94,9 @@ async function appInfo() { try { const r = await api('/api/info', {}, ''); LS.se
 async function enterStore(id, r, pin) {
   if (!loadStore(id)) { SID = id; S = newStore(id, r.sn, '', true); }
   S.srv = true; S.name = r.sn || S.name; S.locked = ''; S.reauth = false; stApply(r);
-  LS.set('jpos:tk:' + id, r.token); setReg(id, S.name);
+  sesTk(id, r.token); setReg(id, S.name);
   const h = await sha(id + ':' + r.name.toLowerCase() + ':' + pin);
-  S.users = S.users.filter((u) => u.n.toLowerCase() != r.name.toLowerCase()); S.users.push({ n: r.name, r: r.role, h });
+  S.users = S.users.filter((u) => u.n.toLowerCase() != r.name.toLowerCase()); S.users.push({ n: r.name, r: r.role, h, hv: Date.now() }); // hv: kapan PIN ini terakhir dibenarkan server
   U = { n: r.name, r: r.role }; LS.set('jpos:last', { id, name: r.name }); LS.set('jpos:active', { id, name: r.name }); save();
   V = defView(U.r);
   if (!S.ec) { R(); $('#app').insertAdjacentHTML('afterbegin', '<div class="lo cd"><h3>Mengunduh data toko…</h3><small class="mu">Pertama kali di perangkat ini</small></div>'); }
@@ -167,9 +165,9 @@ async function doConnect(pin, silent) {
   try {
     const r = await post('/api/register', { id: SID, store: S.name, owner: U.n, email: S.email || '', pin, phone: '' }, '');
     S.srv = true; S.name = r.sn || S.name; S.reauth = false; S.locked = '';
-    LS.set('jpos:tk:' + SID, r.token); setReg(SID, S.name);
+    sesTk(SID, r.token); setReg(SID, S.name);
     const h = await sha(SID + ':' + U.n.toLowerCase() + ':' + pin);
-    S.users = S.users.filter((u) => u.n.toLowerCase() != U.n.toLowerCase()); S.users.push({ n: U.n, r: 'owner', h });
+    S.users = S.users.filter((u) => u.n.toLowerCase() != U.n.toLowerCase()); S.users.push({ n: U.n, r: 'owner', h, hv: Date.now() });
     stApply(r); save();
     toast('☁️ Toko "' + S.name + '" terhubung ke server. Mulai sekarang transaksi otomatis tersinkron.' + (silent ? '' : ' (Catatan: data sebelum ini tetap tersimpan di HP ini saja, tidak otomatis ikut terunggah)'), 9000);
     ownerPinMem = ''; R(); sync();
@@ -213,7 +211,7 @@ function tryResume() {
 async function reauth() {
   const dup = !!S.reauthDup;
   const m = modal(`<h3>Masuk ulang</h3><small class="mu">${dup ? 'Akun ini baru saja login di perangkat lain, sesi di sini otomatis dicabut (1 akun = 1 perangkat untuk sales/kanvas/dropping, agar jejak GPS tidak kacau). Masukkan PIN untuk masuk kembali — ini akan mencabut sesi di perangkat lain.' : 'Sesi berakhir. Masukkan PIN untuk melanjutkan sinkron.'}</small><input id="rp" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off"><button class="pr" id="rg">Masuk</button>`);
-  $('#rg', m).onclick = async () => { try { const r = await post('/api/login', { id: SID, name: U.n, pin: $('#rp', m).value }, ''); LS.set('jpos:tk:' + SID, r.token); U.r = r.role; S.reauth = false; S.reauthDup = false; m.close(); kick(); toast('Tersambung'); } catch (e) { toast(e.message); } };
+  $('#rg', m).onclick = async () => { try { const r = await post('/api/login', { id: SID, name: U.n, pin: $('#rp', m).value }, ''); sesTk(SID, r.token); { const h = await sha(SID + ':' + U.n.toLowerCase() + ':' + $('#rp', m).value), o = S.users.find((x) => x.n.toLowerCase() == U.n.toLowerCase()); if (o) Object.assign(o, { h, hv: Date.now() }); } U.r = r.role; S.reauth = false; S.reauthDup = false; m.close(); kick(); toast('Tersambung'); } catch (e) { toast(e.message); } };
 }
 const defView = (r) => 'dash';
 

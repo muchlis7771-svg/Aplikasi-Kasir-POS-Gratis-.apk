@@ -26,16 +26,24 @@ async function credGate(tot) {
   const crw = K.od > 0 ? { crw: { od: K.od, n: K.nOd, d: K.days } } : {};
   if (U.r == 'owner') return !K.over && !K.od ? {} : confirm(credMsg(K) + '\n\nSebagai pemilik, tetap lanjutkan? Keputusan ini dicatat di log.') ? { ovr: { by: U.n, self: 1, why: K.why.length ? K.why : ['tempo'], over: K.over, od: K.od }, ...crw } : null;
   if (!K.why.length) return K.od > 0 ? (confirm(credMsg(K) + '\n\nTetap simpan order kredit ini? Peringatan ini dicatat di log.') ? crw : null) : {};
-  const no = 'sale-' + S.dv + '-' + S.seq++, r = await ovrAsk(K, no); return r ? { ovr: r, no, ...crw } : null;
+  const no = 'sale-' + S.dv + TABX + '-' + S.seq++, r = await ovrAsk(K, no, tot); return r ? { ovr: r, no, ...crw } : null;
 }
-const ovrTry = () => { const a = (LS.get('jpos:ovt:' + SID, []) || []).filter((t) => t > Date.now() - 6e5); return a; };
-async function ovrLocal(pin) { // cek ke sidik PIN pemilik yang tersimpan di HP ini
-  const O = S.users.filter((x) => x.r == 'owner' && x.h); if (!O.length) throw new Error('PIN pemilik tidak bisa diperiksa tanpa internet di HP ini. Sambungkan internet, atau minta bayar tunai.');
-  const a = ovrTry(); if (a.length >= 5) throw new Error('Terlalu banyak percobaan. Coba lagi 10 menit lagi.');
-  for (const o of O) if (o.h == (await sha(SID + ':' + o.n.toLowerCase() + ':' + pin))) return { by: o.n, off: 1 };
-  LS.set('jpos:ovt:' + SID, [...a, Date.now()]); throw new Error('PIN pemilik salah');
+// PIN pemilik tanpa internet. Hanya di HP yang PIN pemiliknya pernah dibenarkan server dalam OVD hari terakhir, paling banyak OVM persetujuan menunggu kirim.
+// Bersama nota ikut bukti (HMAC dari PIN + nomor nota + outlet + total). Server memeriksanya dengan PIN pemilik yang berlaku; PIN sendiri tidak pernah dikirim / disimpan.
+const OVD = 7, OVM = 5, b64u = (u) => b64e(new Uint8Array(u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function ovrProof(pin, own, no, cu, tot) { const E = new TextEncoder(), k = await crypto.subtle.importKey('raw', E.encode(String(pin)), 'PBKDF2', false, ['deriveBits']), H = b64u(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: E.encode(SID + ':' + own.toLowerCase()), iterations: 20000 }, k, 256)); const h = await crypto.subtle.importKey('raw', E.encode(H), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return b64u(await crypto.subtle.sign('HMAC', h, E.encode([no, cu, tot].join('|')))); }
+function ovrFail(cu) { const F = (S.ovf = S.ovf || { n: 0, t: [] }); F.n++; F.t = [...F.t, Date.now()].slice(-20); save(); flushSave(); if (F.n % 3 == 0) emit('sec', { w: 'pin', d: F.n, cu }); }
+async function ovrLocal(pin, K, no, tot) {
+  const F = S.ovf || { n: 0, t: [] }, now = Date.now(); if (F.t.filter((t) => t > now - 6e5).length >= 5) throw new Error('Terlalu banyak percobaan. Coba lagi 10 menit lagi.');
+  if (S.srv && F.n >= 15) throw new Error('PIN pemilik terlalu sering salah. Persetujuan tanpa internet dikunci sampai HP ini tersambung.');
+  if (S.srv && S.lt && now < S.lt - 3e5) throw new Error('Jam HP mundur dari waktu sinkron terakhir. Betulkan jam HP dulu.');
+  if (S.srv && S.eq.filter((e) => e.ovr && e.ovr.off).length >= OVM) throw new Error('Sudah ada ' + OVM + ' persetujuan tanpa internet yang belum terkirim. Sambungkan internet dulu.');
+  const O = S.users.filter((x) => x.r == 'owner' && x.h && (!S.srv || (x.hv && x.hv <= now + 3e5 && now - x.hv < OVD * 864e5)));
+  if (!O.length) throw new Error('Tanpa internet, PIN pemilik hanya bisa dipakai di HP tempat pemilik masuk dalam ' + OVD + ' hari terakhir. Sambungkan internet, atau minta bayar tunai.');
+  for (const o of O) if (o.h == (await sha(SID + ':' + o.n.toLowerCase() + ':' + pin))) { if (S.ovf) S.ovf.t = []; return { by: o.n, off: 1, ...(S.srv ? { prf: await ovrProof(pin, o.n, no, K.c.id, tot) } : {}) }; }
+  ovrFail(K.c.id); throw new Error('PIN pemilik salah');
 }
-function ovrAsk(K, no) {
+function ovrAsk(K, no, tot) {
   return new Promise((res) => {
     const m = modal(`<h3>Butuh persetujuan pemilik</h3><div class="mwarn b">${ico('warn')}<span>${credMsg(K).split('\n').map(esc).join('<br>')}</span></div><div class="fm nofl"><label><small class="mu">Alasan</small><input id="ovw" maxlength="120" placeholder="mis. sudah janji bayar Jumat" autocomplete="off"></label><label><small class="mu">PIN pemilik</small><input id="ovp" type="password" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="4–8 angka"></label></div><small class="mu">Pemilik mengetik PIN sendiri. Nama pemilik, waktu, dan alasan tersimpan di nota dan log aksi sensitif.</small><small class="rd" id="ove" role="alert"></small><div class="fm2"><button class="gh" id="ovx">Batal</button><button class="pr" id="ok">Setujui</button></div>`);
     let done = 0; const end = (v) => { if (done) return; done = 1; m.close(); res(v); }; m.onclose = () => end(null); $('#ovx', m).onclick = () => end(null); $('#ovp', m).focus();
@@ -43,7 +51,7 @@ function ovrAsk(K, no) {
     $('#ok', m).onclick = () => busy($('#ok', m), async () => {
       const pin = $('#ovp', m).value.trim(), note = $('#ovw', m).value.trim(), er = $('#ove', m); er.textContent = ''; if (!/^\d{4,8}$/.test(pin)) { er.textContent = 'Isi PIN pemilik, 4–8 angka'; return; }
       try {
-        let v; if (S.srv && canNet()) { try { v = await post('/api/ovr/auth', { pin, no, cu: K.c.id }); v = { by: v.by, tok: v.tok }; } catch (e) { if (!e.net) throw e; v = await ovrLocal(pin); } } else v = await ovrLocal(pin);
+        let v; if (S.srv && canNet()) { try { v = await post('/api/ovr/auth', { pin, no, cu: K.c.id, amt: tot }); v = { by: v.by, tok: v.tok }; S.ovf = null; } catch (e) { if (!e.net) { if (e.status == 400) ovrFail(K.c.id); throw e; } v = await ovrLocal(pin, K, no, tot); } } else v = await ovrLocal(pin, K, no, tot);
         end({ ...v, why: K.why, over: K.over, od: K.od, note });
       } catch (e) { er.textContent = e.message; $('#ovp', m).value = ''; $('#ovp', m).focus(); }
     });
@@ -109,6 +117,7 @@ function alogPre(e) {
     const F = { od: 'Blokir kredit saat ada tunggakan', ppn: 'PPN', tempo: 'Tempo bawaan', qn: 'Nama merchant QRIS', qris: 'Gambar QRIS', bank: 'Rekening toko', rsig: 'Wajib tanda tangan retur' }, o = {}; for (const f in F) o[f] = JSON.stringify(S.set[f] ?? null);
     return () => { const n = []; for (const f in F) if (JSON.stringify(S.set[f] ?? null) != o[f]) n.push(f == 'qris' || f == 'bank' ? F[f] + ' diganti' : F[f] + ': ' + (S.set[f] === true ? 'aktif' : S.set[f] === false ? 'mati' : S.set[f] === '' || S.set[f] == null ? 'kosong' : S.set[f])); if (n.length) alogAdd(e, 'setelan', n.join(' · ')); };
   }
+  if (k == 'sec' && e.w == 'pin') { const c = cust(e.cu); return () => alogAdd(e, 'kredit', '⚠ PIN pemilik salah ' + e.d + '× di HP ' + e.u + (c ? ' · outlet ' + c.n : '')); }
   if (k == 'rtb') return () => { const r = (S.rtb || []).find((x) => x.no == e.no); if (r) alogAdd(e, 'retur', 'Retur ke ' + r.sn + (r.pn ? ' · ' + r.pn : '') + ' · ' + r.L.map((l) => l.n + ' ×' + l.q).join(', ') + ' · ' + rp(r.val)); };
   return null;
 }
@@ -156,7 +165,7 @@ function rtbSave() {
 const BKV = 2, b64e = (u) => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); }, b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function bkKey(pw, salt, it) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: it }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
 async function bkMake(pw) {
-  const D = { ...S, users: (S.users || []).map(({ h, pin, ...u }) => u), eq: S.eq || [] }, data = JSON.stringify(D);
+  const D = { ...S, users: (S.users || []).map(({ h, hv, pin, ...u }) => u), eq: S.eq || [] }, data = JSON.stringify(D);
   const f = { fmt: 'jpos-backup', v: BKV, schema: 4, app: 'J-POS', sid: SID, name: S.name, t: Date.now(), counts: { produk: S.p.length, outlet: S.c.length, nota: S.sales.length, jurnal: S.j.length, po: (S.po || []).length }, sum: await sha(data) };
   if (!pw) return JSON.stringify({ ...f, data }); const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), it = 210000;
   return JSON.stringify({ ...f, enc: { alg: 'AES-256-GCM', kdf: 'PBKDF2-SHA256', it, salt: b64e(salt), iv: b64e(iv), ct: b64e(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await bkKey(pw, salt, it), new TextEncoder().encode(data)))) } });
@@ -181,7 +190,7 @@ async function restoreBackup(el) {
   const next = async () => {
     const { d, meta } = await bkRead(txt, pw), n = meta.counts || {}; if (!confirm('Pulihkan backup "' + (meta.name || '-') + '"' + (meta.t ? ' tanggal ' + tstr(meta.t) : ' (format lama)') + '?\n' + Object.entries(n).map(([k, v]) => k + ' ' + v).join(', ') + '\n\nSeluruh data toko di perangkat ini akan ditimpa.')) return;
     const H = {}; S.users.forEach((u) => (H[u.n.toLowerCase()] = u)); const dv = S.dv, seq = S.seq; d.id = SID; d.srv = false;
-    d.users = (d.users || []).map((u) => (u.h || u.pin ? u : { ...u, ...(H[u.n.toLowerCase()] ? { h: H[u.n.toLowerCase()].h, pin: H[u.n.toLowerCase()].pin } : {}) })); if (!d.users.some((u) => u.n == U.n)) d.users.push(S.users.find((u) => u.n == U.n)); // PIN perangkat ini tetap dipakai
+    d.users = (d.users || []).map((u) => (u.h || u.pin ? u : { ...u, ...(H[u.n.toLowerCase()] ? { h: H[u.n.toLowerCase()].h, hv: H[u.n.toLowerCase()].hv, pin: H[u.n.toLowerCase()].pin } : {}) })); if (!d.users.some((u) => u.n == U.n)) d.users.push(S.users.find((u) => u.n == U.n)); // PIN perangkat ini tetap dipakai
     LS.set('jpos:s:' + SID, d); if (!loadStore(SID)) throw new Error('Backup gagal dimuat'); if (S.dv == dv) S.seq = Math.max(S.seq || 0, seq || 0); save(); flushSave(); R(); toast('Backup dipulihkan');
   };
   try { await next(); } catch (e) {

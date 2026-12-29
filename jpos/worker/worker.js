@@ -627,7 +627,7 @@ const APP = {
         const O = (await env.DB.prepare("SELECT name,pin_hash FROM staff WHERE store_id=? AND role='owner' LIMIT 3").bind(sid).all()).results;
         for (const o of O) if (PIN.test(String(b.pin || '')) && (await same(o.pin_hash, await hp(String(b.pin), sid, o.name)))) {
           if (ctx) ctx.waitUntil(logAct(env, 'staff', uname, uname, sid, 'override kredit', 'disetujui ' + o.name + ' · nota ' + b.no, ip).catch(() => {}));
-          return J({ by: o.name, tok: await sign(env, { k: 'ovr', sid, u: uname, no: b.no, by: o.name, exp: Date.now() + 45 * DAY }) });
+          return J({ by: o.name, tok: await sign(env, { k: 'ovr', sid, u: uname, no: b.no, by: o.name, ...(Number.isFinite(+b.amt) && b.amt != null ? { amt: Math.round(+b.amt) } : {}), exp: Date.now() + 45 * DAY }) });
         }
         return J({ e: 'PIN pemilik salah' }, 400);
       }
@@ -635,7 +635,7 @@ const APP = {
       if (p == '/api/ev') {
         if (M == 'POST') {
           if (EXP) return RO();
-          const feats = featsOf(me, role), done = [], rej = [], st = [], rt = Date.now();
+          const feats = featsOf(me, role), done = [], rej = [], st = [], ins = [], rt = Date.now();
           for (const x of (Array.isArray(b.items) ? b.items : []).slice(0, 100)) {
             if (!x || typeof x != 'object' || !NO.test(x.no || '') || !KINDS.has(x.k) || !Number.isFinite(x.t)) { rej.push({ no: x && x.no, e: 'format' }); if (x && x.no) done.push(x.no); continue; }
             done.push(x.no);
@@ -658,17 +658,26 @@ const APP = {
             if (x.k == 'cred' && x.op && role != 'owner') { rej.push({ no: x.no, e: 'persetujuan limit kredit hanya oleh pemilik' }); continue; }
             const ev = { ...x, u: uname, r: role, rt }; delete ev.rtk;
             // persetujuan limit/tempo: token harus dari PIN pemilik untuk nota INI. Nota tidak pernah ditolak (barang sudah keluar), hanya ditandai supaya pemilik tahu.
-            if (x.k == 'sale' && x.ovr && typeof x.ovr == 'object') { const { tok, ...o } = x.ovr; delete o.bad; if (role == 'owner') o.by = uname; else { delete o.self; const v = tok ? await verify(env, tok) : null; if (v && v.k == 'ovr' && v.sid == sid && v.no == x.no && v.u == uname) { o.by = v.by; o.ok = 1; } else o.bad = 1; } ev.ovr = o; } if (x.t > rt + 3e5 || (x.on && Math.abs(x.t - rt) > 3e5)) ev.fl = 'jam';
+            if (x.k == 'sale' && x.ovr && typeof x.ovr == 'object') { const { tok, ...o } = x.ovr; delete o.bad; if (role == 'owner') o.by = uname; else {
+              delete o.self; delete o.ok; const v = tok ? await verify(env, tok) : null;
+              if (v && v.k == 'ovr' && v.sid == sid && v.no == x.no && v.u == uname && (v.amt == null || v.amt >= (+x.tot || 0))) { o.by = v.by; o.ok = 1; }
+              else { let hit = ''; if (o.prf) for (const w of (await env.DB.prepare("SELECT name,pin_hash FROM staff WHERE store_id=? AND role='owner' LIMIT 3").bind(sid).all()).results) if (await same(o.prf, await hmac(w.pin_hash, [x.no, x.cu || '', x.tot].join('|')))) { hit = w.name; break; } if (hit) { o.by = hit; o.ok = 1; } else o.bad = 1; } // disetujui tanpa internet: bukti dicocokkan dengan PIN pemilik yang berlaku
+            } delete o.prf; ev.ovr = o; } if (x.t > rt + 3e5 || (x.on && Math.abs(x.t - rt) > 3e5)) ev.fl = 'jam';
             const d = JSON.stringify(ev);
             if (d.length > 150000) { rej.push({ no: x.no, e: 'terlalu besar' }); continue; }
             const tot = x.k == 'sale' ? Math.round(+x.tot) || 0 : x.k == 'retur' ? -Math.abs(Math.round(+x.tot) || 0) : 0;
+            ins.push([st.length, x]);
             st.push(env.DB.prepare('INSERT OR IGNORE INTO ev(store_id,no,k,t,tot,data) VALUES(?,?,?,?,?,?)').bind(sid, x.no, x.k, Math.round(x.t), tot, d));
             // nota diedit / dihapus pemilik: total untuk ringkasan omzet ikut disesuaikan; isi catatan aslinya tetap utuh
             if ((x.k == 'saleEdit' || x.k == 'saleDelete') && NO.test(x.sale || '') && (x.k == 'saleDelete' || Number.isFinite(x.tot))) st.push(env.DB.prepare("UPDATE ev SET tot=? WHERE store_id=? AND no=? AND k='sale'").bind(x.k == 'saleDelete' ? 0 : Math.max(0, Math.round(x.tot)), sid, x.sale));
             { const ts = trailStmt(env, sid, uname, x, rt); if (ts) st.push(ts); } // riwayat perjalanan (90 hari)
             if (x.k == 'sale' && x.pay == 'Piutang' && ctx) ctx.waitUntil(cfgAll(env).then((C) => notifNewAR(env, C, sid, me.name, x)).catch(() => {})); // notifikasi piutang baru (WA/email/Telegram)
           }
-          if (st.length) { await env.DB.batch(st); const kinds = {}; for (const x of b.items || []) if (x && x.k) kinds[x.k] = (kinds[x.k] || 0) + 1; if (kinds.loc) { try { await env.DB.prepare("DELETE FROM ev WHERE store_id=? AND k='loc' AND json_extract(data,'$.u')=? AND seq < (SELECT MAX(seq) FROM ev WHERE store_id=? AND k='loc' AND json_extract(data,'$.u')=?)").bind(sid, uname, sid, uname).run(); } catch (e) { } } await logAct(env, 'staff', uname, uname, sid, 'sinkron data', Object.entries(kinds).map(([k, n]) => k + '×' + n).join(', ')); }
+          if (st.length) {
+            const br = await env.DB.batch(st);
+            // nomor sudah ada: kiriman ulang yang sama = aman; isi berbeda (dua perangkat bernomor sama) = laporkan, jangan dianggap tersimpan
+            for (const [i, x] of ins) if (br[i] && br[i].meta && br[i].meta.changes === 0) { const o = await env.DB.prepare('SELECT k,t FROM ev WHERE store_id=? AND no=?').bind(sid, x.no).first(); if (o && (o.k != x.k || o.t != Math.round(x.t))) rej.push({ no: x.no, e: 'nomor bentrok dengan catatan dari HP lain' }); }
+            const kinds = {}; for (const x of b.items || []) if (x && x.k) kinds[x.k] = (kinds[x.k] || 0) + 1; if (kinds.loc) { try { await env.DB.prepare("DELETE FROM ev WHERE store_id=? AND k='loc' AND json_extract(data,'$.u')=? AND seq < (SELECT MAX(seq) FROM ev WHERE store_id=? AND k='loc' AND json_extract(data,'$.u')=?)").bind(sid, uname, sid, uname).run(); } catch (e) { } } await logAct(env, 'staff', uname, uname, sid, 'sinkron data', Object.entries(kinds).map(([k, n]) => k + '×' + n).join(', ')); }
           return J({ done, rej, st: stInfo(me) });
         }
         if (M == 'GET') {
