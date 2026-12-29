@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = path.join(__dirname, '..', 'public');
 const SKIP = new Set(['ota.json', 'icons/icon-full.png', 'ota.js']); // ota.js (root) = dup lama tak terpakai, lihat index.html yang hanya memuat js/ota.js
-const SKIP_DIR = new Set(['promo', 'report', 'jdata-web']); // khusus website, tidak termasuk APK (dirilis terpisah; kalau ikut, sidiknya bisa basi dan update gagal)
+const SKIP_DIR = new Set(['promo', 'report', 'jdata-web', 'wil']); // khusus website, tidak termasuk APK (dirilis terpisah; kalau ikut, sidiknya bisa basi dan update gagal)
 const v = +fs.readFileSync(path.join(root, 'sw.js'), 'utf8').match(/jpos-v(\d+)/)[1];
 const op = path.join(root, 'js', 'ota.js'); fs.writeFileSync(op, fs.readFileSync(op, 'utf8').replace(/const APPV = \d+;/, `const APPV = ${v};`));
 const files = [];

@@ -81,7 +81,7 @@ function featSet(r) {
 // Toko lama (dibuat sebelum fitur jenis usaha ada) tidak punya S.set.biz tersimpan — dianggap 'retail' (bawaan),
 // bukan dibiarkan tanpa filter, supaya menu coffee shop/meja tetap tersembunyi di toko retail lama.
 const BIZHIDE = { cafe: new Set('outlet cek terima kirim kiosMap dnet kanvas gps ana'.split(' ')), retail: new Set(['meja', 'onl']) }; // J-POS retail/trader/distributor: Pesanan Meja (QR) tidak dipakai
-const can = (f, r) => { if (f == 'toh' || f == 'toq') return !!(S && U && (S.set.biz || 'retail') == 'retail') && (f == 'toh' ? U.r == 'sales_to' && can('pos') : (U.r == 'owner' || U.r == 'admin') && can('pos') && can('outlet') && toHas()); const bh = S && S.set && BIZHIDE[S.set.biz || 'retail']; if (bh && bh.has(f)) return false; return featSet(r || (U && U.r)).has(f); };
+const can = (f, r) => { if (f == 'area') return !!(S && U && (S.set.biz || 'retail') == 'retail') && (U.r == 'owner' || U.r == 'admin') && can('outlet'); if (f == 'toh' || f == 'toq') return !!(S && U && (S.set.biz || 'retail') == 'retail') && (f == 'toh' ? U.r == 'sales_to' && can('pos') : (U.r == 'owner' || U.r == 'admin') && can('pos') && can('outlet') && toHas()); const bh = S && S.set && BIZHIDE[S.set.biz || 'retail']; if (bh && bh.has(f)) return false; return featSet(r || (U && U.r)).has(f); };
 // peran karyawan "lapangan" (selain admin/akuntan) yang relevan per jenis bisnis — retail/grosir/distributor pakai sales/kanvas/dropping,
 // coffee shop/resto pakai barista/pelayan (sales keliling & kanvas/dropping tidak relevan untuk resto, fiturnya juga disembunyikan oleh BIZHIDE)
 const BIZROLES = { cafe: ['kasir', 'spg', 'barista', 'pelayan'], retail: ['kasir', 'spg', 'sales', 'sales_to', 'kanvas', 'dropping'] };
@@ -380,7 +380,7 @@ const Ap = {
     for (const f of ['n', 'ph', 'ad', 'ch', 'xp', 'lat', 'lng', 'note']) { if ((f == 'lat' || f == 'lng') && lock) continue; if (f in q) c[f] = q[f]; }
     if (q.img && /^data:image\//.test(q.img)) c.img = q.img; // foto outlet dari kamera (ph = telepon)
     if (c.lat == null || c.lng == null) { c.lat = null; c.lng = null; } // titik outlet yang sudah ada hanya bisa diubah owner/admin/akuntan
-    if (MGR(e.r) && 'sl' in q) c.sl = q.sl;
+    if (MGR(e.r) && 'sl' in q) { c.sl = q.sl; c.slT = e.t; }
     if (e.r == 'owner') for (const f of ['term', 'lim', 'tempo', 'x']) if (f in q) c[f] = q[f]; // hanya pemilik yang mengatur kredit
   },
   // shift kasir: jadwal (shiftSet) & sesi buka / tutup kasir (closing)

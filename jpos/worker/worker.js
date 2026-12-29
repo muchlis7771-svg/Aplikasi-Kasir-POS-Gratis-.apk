@@ -45,7 +45,7 @@ const PIN = /^\d{4,8}$/, SID = /^[a-z0-9]{6,20}$/, NO = /^[A-Za-z0-9_-]{3,40}$/,
 const ROLES = ['owner', 'admin', 'akuntan', 'kasir', 'spg', 'sales', 'sales_to', 'kanvas', 'dropping', 'barista', 'pelayan'];
 // kunci tema aplikasi yang valid (harus sama dengan THEMES di public/js/dash.js) — dipakai Head Admin utk tema layar login/registrasi semua pengguna
 const UI_THEMES = ['terang', 'gelap', 'modern', 'klasik', 'robot', 'minimalis', 'mewah', 'ceria', 'alam', 'cafe', 'cahaya'];
-const KINDS = new Set(['sale', 'pay', 'retur', 'stk', 'apay', 'opn', 'exp', 'cap', 'jm', 'pu', 'cu', 'set', 'in', 'out', 'visit', 'loc', 'vout', 'sup', 'po', 'rcv', 'dlv', 'kas', 'sec', 'face', 'bst', 'tgt', 'shf', 'shs', 'tsk', 'kvl', 'kvb', 'kvr', 'gji', 'preq', 'bdl', 'rst', 'rstSel', 'saleEdit', 'saleDelete', 'cred', 'rtb', 'to', 'top', 'tox', 'nor', 'rks']); // saleEdit/saleDelete/cred baru diterima sejak v227 (dulu ditolak 'format' sehingga koreksi nota hanya ada di HP pembuatnya)
+const KINDS = new Set(['sale', 'pay', 'retur', 'stk', 'apay', 'opn', 'exp', 'cap', 'jm', 'pu', 'cu', 'set', 'in', 'out', 'visit', 'loc', 'vout', 'sup', 'po', 'rcv', 'dlv', 'kas', 'sec', 'face', 'bst', 'tgt', 'shf', 'shs', 'tsk', 'kvl', 'kvb', 'kvr', 'gji', 'preq', 'bdl', 'rst', 'rstSel', 'saleEdit', 'saleDelete', 'cred', 'rtb', 'to', 'top', 'tox', 'nor', 'rks', 'wil']); // saleEdit/saleDelete/cred baru diterima sejak v227 (dulu ditolak 'format' sehingga koreksi nota hanya ada di HP pembuatnya)
 // ---- Hak akses: tiap kejadian butuh salah satu FITUR; fitur ditentukan paket toko (Head Admin) & matrix peran (Owner) ----
 const ALWAYS = 'dash set';
 const DEFPERM = {
@@ -69,7 +69,7 @@ const PKG0 = {
   high: { n: 'High · Distributor', max: 100, pr: 100000, f: 'dash pos his hisAll prod prodEdit outlet abs absAll chat set usr retur lap keu kas beli xls onl backup perm ana jur kirim cek terima anti aud tgt tgtAll tgtSet shiftSet kiosMap dnet kanvas gaji gps meja tg' },
 };
 const ALLF = [...new Set(Object.values(PKG0).flatMap((x) => x.f.split(' ')).concat('terima'))];
-const KNEED = { sale: ['pos'], pay: ['pos', 'keu', 'terima'], retur: ['retur'], stk: ['prodEdit', 'beli'], apay: ['keu', 'beli'], opn: ['prodEdit', 'keu'], exp: ['jur', 'keu'], jm: ['jur'], pu: ['prodEdit'], cu: ['outlet', 'meja'], visit: ['outlet', 'cek'], vout: ['cek'], sup: ['beli'], po: ['beli'], rcv: ['beli'], dlv: ['kirim'], kas: ['kas'], sec: null, face: null, bst: ['prodEdit'], tgt: ['tgtSet'], shf: ['pos'], shs: ['shiftSet'], tsk: null, kvl: ['kanvas'], kvb: ['kanvas'], kvr: ['kanvas'], gji: null, in: null, out: null, loc: null, cap: 'owner', set: 'owner', preq: ['outlet', 'cek'], bdl: ['prodEdit'], cred: ['outlet'], saleEdit: 'owner', saleDelete: 'owner', rtb: ['beli'], to: ['pos'], top: ['pos'], tox: ['pos'], nor: ['cek', 'outlet'], rks: ['outlet'], rst: 'owner', rstSel: 'owner' };
+const KNEED = { sale: ['pos'], pay: ['pos', 'keu', 'terima'], retur: ['retur'], stk: ['prodEdit', 'beli'], apay: ['keu', 'beli'], opn: ['prodEdit', 'keu'], exp: ['jur', 'keu'], jm: ['jur'], pu: ['prodEdit'], cu: ['outlet', 'meja'], visit: ['outlet', 'cek'], vout: ['cek'], sup: ['beli'], po: ['beli'], rcv: ['beli'], dlv: ['kirim'], kas: ['kas'], sec: null, face: null, bst: ['prodEdit'], tgt: ['tgtSet'], shf: ['pos'], shs: ['shiftSet'], tsk: null, kvl: ['kanvas'], kvb: ['kanvas'], kvr: ['kanvas'], gji: null, in: null, out: null, loc: null, cap: 'owner', set: 'owner', preq: ['outlet', 'cek'], bdl: ['prodEdit'], cred: ['outlet'], saleEdit: 'owner', saleDelete: 'owner', rtb: ['beli'], to: ['pos'], top: ['pos'], tox: ['pos'], nor: ['cek', 'outlet'], rks: ['outlet'], wil: ['outlet'], rst: 'owner', rstSel: 'owner' };
 const pkgAll = () => { let o = null; try { const c = CFG || CFGL; o = c && c.pkg_feat ? JSON.parse(c.pkg_feat) : null; } catch (e) { } const r = {}; for (const t of Object.keys(PKG0)) { const ov = o && o[t] && o[t].v >= 31 ? o[t] : null; r[t] = { ...PKG0[t], ...(ov || {}) }; if (ov && !(ov.v >= 37) && t != 'biasa') r[t].f += ' kanvas'; if (ov && !(ov.v >= 38)) r[t].f += ' gaji'; if (ov && !(ov.v >= 39) && t != 'biasa') r[t].f += ' gps'; if (ov && !(ov.v >= 40) && t == 'biasa') r[t].f += ' kiosMap dnet'; if (ov && !(ov.v >= 40) && t == 'standar') r[t].f += ' dnet'; if (ov && !(ov.v >= 41) && t == 'high') r[t].f += ' tg'; } return r; }; // paket disusun ulang di v31 (Standar·Kios / Medium·Grosir / High·Distributor): setelan lama diganti default baru
 // fitur baru per versi: ikut aktif di paket & peran yang sudah disesuaikan sebelumnya
 const NEWF = [[25, 'tgt tgtAll tgtSet'], [30, 'shiftSet']], NEWR = [[25, { admin: 'tgt tgtAll tgtSet', akuntan: 'tgt tgtAll', kasir: 'tgt', sales: 'tgt' }], [30, { admin: 'shiftSet' }], [31, { admin: 'kiosMap', sales: 'kiosMap' }], [32, { admin: 'dnet' }], [37, { admin: 'kanvas' }], [39, { admin: 'gps' }], [40, { admin: 'dnet' }], [41, { akuntan: 'kiosMap', kasir: 'prod kiosMap', sales: 'prod', dropping: 'kiosMap', spg: 'kiosMap', kanvas: 'prod' }], [89, { admin: 'meja' }]];
@@ -137,6 +137,7 @@ async function secret(env) {
 async function sign(env, payload) { const b = b64(E.encode(JSON.stringify(payload))); return b + '.' + (await hmac(await secret(env), b)); }
 // peran yang lokasinya dilacak GPS (sales/kanvas/dropping): login baru di perangkat lain otomatis mencabut sesi lama,
 // supaya 1 akun tidak pernah terpantau dari 2 titik GPS berbeda sekaligus (merusak jejak/riwayat perjalanan)
+const MGRS = ['owner', 'admin', 'akuntan'];
 const SINGLESESS = ['sales', 'sales_to', 'kanvas', 'dropping'];
 async function issueSess(env, sid, name, role) {
   if (!SINGLESESS.includes(role)) return null;
@@ -201,6 +202,7 @@ const APP = {
   async handle(req, env, ctx) {
     const u = new URL(req.url), p = u.pathname, M = req.method, ip = req.headers.get('CF-Connecting-IP') || 'x';
     if (p == '/ota.json') { const r = await env.ASSETS.fetch(req), h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Cache-Control', 'no-store'); return new Response(r.body, { status: r.status, headers: h }); } // manifest pembaruan otomatis aplikasi Android
+    if (/^\/wil\/[a-z0-9]{2,3}\.json$/.test(p) && (M == 'GET' || M == 'HEAD')) { const r = await env.ASSETS.fetch(req), h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Cache-Control', 'public, max-age=604800'); return new Response(r.body, { status: r.status, headers: h }); } // batas wilayah (publik), dibaca juga dari aplikasi Android
     if (p == '/termux') { try { await ready(env); return await tunnelRedirect(env, await cfgAll(env), req); } catch (e) { return Response.redirect(new URL('/promo/', req.url).href, 302); } } // link tetap → server Termux (bila aktif)
     { const m = p.match(/^\/(?:p|w|web|promo)(?:\/([a-z0-9]{1,12}))?\/?$/); if (m && (m[1] || p != '/promo/')) return Response.redirect(new URL('/promo/' + (m[1] ? '?src=' + m[1] : ''), req.url).href, 302); } // link pendek: /p  /p/wa  /p/fb …
     if (p == '/gh' || p == '/apk' || p == '/dl') { try { await ready(env); ghApkHit(env, ip, limited).catch(() => { }); } catch (e) { } return Response.redirect(GH_APK_URL, 302); } // link APK langsung terlacak (dipakai di flyer / caption FB-marketplace, di luar website promo)
@@ -665,6 +667,7 @@ const APP = {
             if (x.k == 'to' && !(Array.isArray(x.L) && x.L.length && x.cu)) { rej.push({ no: x.no, e: 'Taking Order tidak lengkap' }); continue; }
             if (x.k == 'top' && role != 'owner' && role != 'admin') { rej.push({ no: x.no, e: 'status cetak hanya oleh admin / pemilik' }); continue; }
             if (x.k == 'rks' && role != 'owner' && role != 'admin' && role != 'sales_to') { rej.push({ no: x.no, e: 'jadwal RKS hanya oleh admin / pemilik' }); continue; }
+            if (x.k == 'wil' && !MGRS.includes(role) && (Array.isArray(x.L) ? x.L : []).some((y) => y && 'sl' in y)) { rej.push({ no: x.no, e: 'penanggung jawab outlet hanya oleh admin / pemilik' }); continue; }
             let TO = null; if (x.k == 'tox' || (x.k == 'sale' && x.to)) {
               const r = await env.DB.prepare("SELECT data FROM ev WHERE store_id=? AND no=? AND k='to'").bind(sid, String(x.to || '')).first(); TO = r ? JSON.parse(r.data) : (b.items || []).find((y) => y && y.k == 'to' && y.no == x.to && x.k == 'tox') ? { u: uname } : null;
               if (x.k == 'tox' && role != 'owner' && role != 'admin' && !(TO && String(TO.u).toLowerCase() == uname.toLowerCase())) { rej.push({ no: x.no, e: 'TO ini bukan milik Anda' }); continue; }
@@ -698,7 +701,7 @@ const APP = {
         }
         if (M == 'GET') {
           const since = +u.searchParams.get('since') || 0;
-          const kq = { rtb: " AND k='rtb'", to: " AND k IN ('to','top','tox','nor','rks','rstAll','rstSel')" }[u.searchParams.get('k')] || ''; // khusus menyusul retur beli & catatan Sales TO (lihat net.js)
+          const kq = { rtb: " AND k='rtb'", to: " AND k IN ('to','top','tox','nor','rks','wil','rstAll','rstSel')" }[u.searchParams.get('k')] || ''; // khusus menyusul retur beli & catatan Sales TO (lihat net.js)
           const r = await env.DB.prepare('SELECT seq,data FROM ev WHERE store_id=? AND seq>?' + kq + ' ORDER BY seq LIMIT 500').bind(sid, since).all();
           const items = r.results.map((x) => { const o = JSON.parse(x.data); o.seq = x.seq; return o; });
           return J({ items, cur: items.length ? items[items.length - 1].seq : since, more: items.length == 500, st: stInfo(me), role });

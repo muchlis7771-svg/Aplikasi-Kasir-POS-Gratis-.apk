@@ -54,8 +54,8 @@ const OCOL = {
 const OFIELDS = [['n', 'Nama Outlet'], ['kd', 'Kode Outlet'], ['ch', 'Channel'], ['ad', 'Alamat'], ['ph', 'Telepon'], ['sl', 'Sales'], ['term', 'Tipe (Tunai/Kredit)'], ['lim', 'Limit Kredit'], ['tempo', 'Tempo (hari)'], ['lat', 'Latitude'], ['lng', 'Longitude'], ['ll', 'Koordinat / Link Maps'], ['note', 'Catatan'], ['xp', 'Riwayat pembelian di distributor lain'], ['id', 'ID Sistem (lanjutan)']];
 function xlsOutletExport() {
   if (!xlsOk()) return;
-  const H = ['ID', 'Kode Outlet', 'Nama Outlet', 'Channel', 'Alamat', 'Telepon', 'Sales', 'Tipe (Tunai/Kredit)', 'Limit Kredit', 'Tempo (hari)', 'Latitude', 'Longitude', 'Link Google Maps', 'Catatan', 'Riwayat Pembelian Distributor Lain', 'Piutang Berjalan', 'Jatuh Tempo'];
-  const rows = [H, ...S.c.filter((c) => !c.x).map((c) => [c.id, c.kd || '', c.n, c.ch || '', c.ad || '', c.ph || '', c.sl || '', c.term == 'kredit' ? 'Kredit' : 'Tunai', c.lim || 0, c.tempo || S.set.tempo || 30, c.lat ?? '', c.lng ?? '', c.lat != null ? mapsUrl(c).replace('dir/?api=1&destination=', 'search/?api=1&query=') : '', c.note || '', c.xp || '', outOf(c.id), overdue(c.id)])];
+  const H = ['ID', 'Kode Outlet', 'Nama Outlet', 'Channel', 'Alamat', 'Telepon', 'Sales', 'Tipe (Tunai/Kredit)', 'Limit Kredit', 'Tempo (hari)', 'Latitude', 'Longitude', 'Link Google Maps', 'Catatan', 'Riwayat Pembelian Distributor Lain', 'Piutang Berjalan', 'Jatuh Tempo', 'Provinsi', 'Kabupaten/Kota', 'Kecamatan'];
+  const rows = [H, ...S.c.filter((c) => !c.x).map((c) => [c.id, c.kd || '', c.n, c.ch || '', c.ad || '', c.ph || '', c.sl || '', c.term == 'kredit' ? 'Kredit' : 'Tunai', c.lim || 0, c.tempo || S.set.tempo || 30, c.lat ?? '', c.lng ?? '', c.lat != null ? mapsUrl(c).replace('dir/?api=1&destination=', 'search/?api=1&query=') : '', c.note || '', c.xp || '', outOf(c.id), overdue(c.id), c.prov || '', c.kab || '', c.kec || ''])];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, xlsSheet(rows, [14, 12, 28, 14, 34, 15, 14, 12, 12, 10, 12, 12, 34, 26, 16, 14, 14]), 'Outlet'); xlsSave(wb, 'outlet'); toast(rows.length - 1 + ' outlet diekspor');
 }
 function xlsOutletTemplate() {

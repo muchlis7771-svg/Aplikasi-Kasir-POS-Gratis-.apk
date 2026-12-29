@@ -1,13 +1,13 @@
 'use strict';
 /* ============ shell, navigasi, layar awal, boot ============ */
 const PAGES = {
-  dash: ['🏠', 'Beranda', 'Ringkasan hari ini'], pos: ['🛒', 'Kasir', 'Jual & cetak struk'], his: ['🧾', 'Riwayat', 'Transaksi & pelunasan'], toh: ['🧾', 'Riwayat TO', 'Status cetak & order'], toq: ['🧾', 'Antrean TO', 'Cetak & proses order Sales TO'],
+  dash: ['🏠', 'Beranda', 'Ringkasan hari ini'], pos: ['🛒', 'Kasir', 'Jual & cetak struk'], his: ['🧾', 'Riwayat', 'Transaksi & pelunasan'], toh: ['🧾', 'Riwayat TO', 'Status cetak & order'], toq: ['🧾', 'Antrean TO', 'Cetak & proses order Sales TO'], area: ['🗺️', 'Bagi Area', 'Outlet per kabupaten & kecamatan'],
   prod: ['📦', 'Produk', 'Stok, harga, barcode'], outlet: ['📍', 'Outlet', 'Pelanggan, peta, kredit'], meja: ['🪑', 'Meja', 'Nomor meja & QR pesan sendiri'], lap: ['📊', 'Laporan', 'Penjualan & keuangan'],
   keu: ['💰', 'Keuangan', 'Kas, piutang, utang'], jur: ['📒', 'Jurnal', 'Biaya & jurnal manual'], abs: ['🕒', 'Absensi', 'Masuk / pulang'],
   chat: ['💬', 'Chat', 'Tim & antar toko'], onl: ['🛎️', 'Pesanan Meja', 'Pesanan lewat scan QR meja'], ana: ['🎯', 'Analisa', 'Saran order & kredit'], usr: ['👥', 'Pengguna', 'Karyawan & PIN'], set: ['⚙️', 'Pengaturan', 'Toko, akun, data'],
   beli: ['📥', 'Pembelian', 'PO ke supplier & pabrik'], kas: ['📘', 'Buku Kas', 'Uang masuk & keluar'], kirim: ['🚚', 'Pengantaran', 'Antar order & tagih'], perm: ['🔐', 'Hak Akses', 'Peran, paket, keamanan'], aud: ['🛡️', 'Audit', 'Check-in, jam & lokasi'], retur: ['↩️', 'Retur Outlet', 'Expired, rusak, kelebihan order'], tgt: ['🏆', 'Target & Insentif', 'Pencapaian bulanan'], gps: ['🛰️', 'Pantau GPS', 'Posisi tim lapangan langsung'], gaji: ['💼', 'Gaji & Lembur', 'Gaji, potongan absen, lembur'], kiosMap: ['🗺️', 'Peta Kios', 'Kios terdaftar di sekitar'], dnet: ['🤝', 'Jaringan Mitra', 'Stok & SKU toko mitra'], kanvas: ['🚚', 'Kanvas', 'Muat, jual & balik barang'], shiftSet: ['🔐', 'Shift & Jadwal', 'Jadwal per minggu, tugas SPG, closing kasir'],
 };
-const ORDER = ['dash', 'kanvas', 'kirim', 'pos', 'onl', 'toh', 'toq', 'his', 'retur', 'prod', 'beli', 'outlet', 'meja', 'gps', 'kiosMap', 'dnet', 'ana', 'tgt', 'lap', 'keu', 'kas', 'jur', 'aud', 'abs', 'shiftSet', 'gaji', 'chat', 'usr', 'perm', 'set'];
+const ORDER = ['dash', 'kanvas', 'kirim', 'pos', 'onl', 'toh', 'toq', 'his', 'retur', 'prod', 'beli', 'outlet', 'area', 'meja', 'gps', 'kiosMap', 'dnet', 'ana', 'tgt', 'lap', 'keu', 'kas', 'jur', 'aud', 'abs', 'shiftSet', 'gaji', 'chat', 'usr', 'perm', 'set'];
 const TABS = { owner: ['dash', 'pos', 'onl', 'outlet', 'prod'], admin: ['dash', 'pos', 'onl', 'outlet', 'prod'], akuntan: ['dash', 'keu', 'lap', 'jur'], kasir: ['pos', 'dash', 'his', 'abs'], spg: ['dash', 'pos', 'tgt', 'abs'], kanvas: ['dash', 'kanvas', 'pos', 'outlet'], sales: ['dash', 'outlet', 'ana', 'pos'], sales_to: ['dash', 'outlet', 'ana', 'pos'], dropping: ['dash', 'abs', 'chat'], barista: ['dash', 'pos', 'onl', 'prod'], pelayan: ['dash', 'pos', 'onl', 'meja'] };
 const pages = () => ORDER.filter((k) => can(k));
 const pgName = (k) => (k == 'pos' && U && U.r == 'sales_to' ? 'Buat TO' : k == 'pos' && U && U.r == 'sales' ? 'Order' : k == 'pos' && U && U.r == 'kanvas' ? 'Jual' : PAGES[k][1]);
@@ -104,7 +104,7 @@ function R() {
 }
 const MENUGRP = [
   ['Penjualan', ['pos', 'kanvas', 'kirim', 'onl', 'toh', 'toq', 'his', 'retur']],
-  ['Produk & stok', ['prod', 'beli', 'outlet', 'kiosMap', 'dnet']],
+  ['Produk & stok', ['prod', 'beli', 'outlet', 'area', 'kiosMap', 'dnet']],
   ['Analisa & target', ['ana', 'tgt', 'gps', 'lap']],
   ['Keuangan', ['keu', 'kas', 'jur']],
   ['Tim & absensi', ['abs', 'shiftSet', 'gaji', 'usr', 'chat']],

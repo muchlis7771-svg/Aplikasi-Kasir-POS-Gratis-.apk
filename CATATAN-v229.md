@@ -1,6 +1,22 @@
-# J-POS v228: Sales TO dan mode web/PWA
+# J-POS v229: Bagi Area, Sales TO, dan mode web/PWA
 
 Tidak ada kolom tabel lama yang diubah. Ada satu tabel baru, `push_sub`, untuk pengingat absen di browser. Tabel itu dibuat otomatis.
+
+## 0. Bagi Area (baru di v229)
+
+Menu **Bagi Area** (pemilik & admin): outlet dikelompokkan provinsi › kabupaten/kota › kecamatan. Centang satu kabupaten atau kecamatan, pilih orang, lalu tugaskan sekaligus. Bisa untuk Sales, Sales TO, dan Kanvas, dan pembagian terakhir bisa dibatalkan dalam 24 jam.
+
+| Field outlet | Isi |
+|---|---|
+| `wil` | kode Kemendagri, misalnya `75.01.01` |
+| `prov`, `kab`, `kec`, `desa` | nama wilayah |
+| `wsrc` | `gps`, `alamat`, atau `manual` |
+
+- **Punya titik GPS:** diisi otomatis. Bila alamat jelas menyebut kecamatan sebelah yang berjarak sekitar 1 km, alamat yang dipakai.
+- **Tanpa GPS:** tombol "Kenali dari alamat". Hasilnya diperiksa dulu sebelum disimpan. Nama yang ada di beberapa kecamatan harus dipilih sendiri.
+- **Manual:** centang outlet, lalu "Ubah area". Pilihan manual tidak pernah ditimpa otomatis.
+- Data batas wilayah: `cahyadsn/wilayah_boundaries` (Kepmendagri 300.2.2-2430 Tahun 2025, lisensi MIT) di `jpos/public/wil/`, satu file per provinsi, diunduh hanya saat dipakai.
+- Kejadian baru `wil` di tabel `ev`. Tidak ada tabel baru.
 
 ## 1. Sales TO
 

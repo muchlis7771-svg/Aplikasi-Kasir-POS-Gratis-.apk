@@ -6,6 +6,7 @@ const ICP = {
   dash: '<path class="a" d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/><path d="M3 12 12 4.5 21 12M5.5 10.2V19a1 1 0 0 0 1 1h3.5v-5.2h4V20h3.5a1 1 0 0 0 1-1v-8.8"/>',
   pos: '<path class="a" d="M6.5 7h13l-1.6 7.2a1.5 1.5 0 0 1-1.5 1.2H9.3a1.5 1.5 0 0 1-1.5-1.2z"/><path d="M3 4h2.2l2.3 10.6a1.5 1.5 0 0 0 1.5 1.2h7.6a1.5 1.5 0 0 0 1.5-1.2L19.6 7H6.1"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="16.5" cy="19.5" r="1.3"/>',
   toh: '<path class="a" d="M5 3.500h14v17l-2.300-1.500-2.300 1.500-2.400-1.500-2.300 1.500-2.300-1.500L5 20.500z"/><path d="M5 3.500h14v17l-2.300-1.500-2.300 1.500-2.400-1.500-2.300 1.500-2.300-1.500L5 20.500zM8.500 11l2.300 2.300 4.700-4.800"/>',
+  area: '<path class="a" d="M4 4h7v7H4z"/><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
   toq: '<path class="a" d="M4 9h16v8H4z"/><path d="M7 9V3.500h10V9M7 17H4V9h16v8h-3M7 14h10v6.500H7z"/>',
   his: '<path class="a" d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3zM9 8h6M9 11.5h6M9 15h3.5"/>',
   prod: '<path class="a" d="m12 3 8 4.3v9.4L12 21l-8-4.3V7.3z"/><path d="m12 3 8 4.3v9.4L12 21l-8-4.3V7.3zM4 7.3l8 4.3 8-4.3M12 11.6V21M8 5.2l8 4.3"/>',
@@ -52,5 +53,5 @@ const pIco = (k) => (ICP[k] ? ico(k) : (PAGES[k] || ['•'])[0]);
 const TICO = { '➕': 'plus', '📝': 'edit' };
 const tIco = (q) => (TICO[q[1]] ? ico(TICO[q[1]]) : ICP[q[0]] ? ico(q[0]) : q[1]);
 // warna permata tiap menu untuk ikon timbul (3D)
-const PJCOL = { dash: '#2a4890', pos: '#0f9d76', his: '#475a7a', toh: '#0f766e', toq: '#b45309', prod: '#d08a1e', outlet: '#d0435a', meja: '#6c5ce7', lap: '#0e8a96', keu: '#b8892f', jur: '#8a5a2b', abs: '#4a56c8', chat: '#2b8fd6', onl: '#d64d86', ana: '#6a4bc4', usr: '#178ca8', set: '#5d6678', beli: '#e0732a', kas: '#2f9a4f', kirim: '#2f6fd0', perm: '#8a2e4a', aud: '#1f7a6d', retur: '#c9443a', tgt: '#c49a2c', shiftSet: '#3e4fb8', kiosMap: '#14968a', dnet: '#7446c2', kanvas: '#24427e', gaji: '#1e8a5e', gps: '#d23b4e' };
+const PJCOL = { dash: '#2a4890', pos: '#0f9d76', his: '#475a7a', toh: '#0f766e', toq: '#b45309', area: '#0e7490', prod: '#d08a1e', outlet: '#d0435a', meja: '#6c5ce7', lap: '#0e8a96', keu: '#b8892f', jur: '#8a5a2b', abs: '#4a56c8', chat: '#2b8fd6', onl: '#d64d86', ana: '#6a4bc4', usr: '#178ca8', set: '#5d6678', beli: '#e0732a', kas: '#2f9a4f', kirim: '#2f6fd0', perm: '#8a2e4a', aud: '#1f7a6d', retur: '#c9443a', tgt: '#c49a2c', shiftSet: '#3e4fb8', kiosMap: '#14968a', dnet: '#7446c2', kanvas: '#24427e', gaji: '#1e8a5e', gps: '#d23b4e' };
 const pCol = (k) => PJCOL[k] || '#2a4890';

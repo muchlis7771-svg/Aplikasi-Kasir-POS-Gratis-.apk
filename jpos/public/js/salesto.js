@@ -10,7 +10,7 @@
 const TOC = { belum_dicetak: ['Belum dicetak admin', 'o'], sudah_dicetak: ['Sudah dicetak admin', 'g'] };
 const TOS = { to_tersimpan: ['TO tersimpan', ''], diproses_dropping: ['Diproses dropping', 'o'], terkirim: ['Terkirim', 'g'], batal: ['Batal', 'r'] };
 const RKST = { scheduled_today: ['Jadwal hari ini', 'o'], completed: ['Sudah dikunjungi', 'g'], no_order_valid: ['No order (sah)', 'g'], overdue: ['Terlewat', 'r'], upcoming: ['Belum waktunya', ''], unset: ['RKS belum diatur', ''] };
-const TOK = ['to', 'top', 'tox', 'nor', 'rks'];
+const TOK = ['to', 'top', 'tox', 'nor', 'rks', 'wil'];
 const lc = (s) => String(s || '').toLowerCase(), isTO = () => !!U && U.r == 'sales_to', toBoss = () => !!U && (U.r == 'owner' || U.r == 'admin');
 const toBump = () => { S.toV = (S.toV || 0) + 1; TOX = null; };
 let TOX = null, TOMUTE = 0;
@@ -29,7 +29,7 @@ Ap.rks = (e) => {
   const boss = e.r == 'owner' || e.r == 'admin';
   for (const x of Array.isArray(e.L) ? e.L : []) {
     const c = cust(x.id); if (!c || (!boss && !(e.r == 'sales_to' && lc(c.by) == lc(e.u) && !c.rks_freq))) continue;
-    if ('to' in x) c.sales_to_id = boss ? String(x.to || '') : e.u;
+    if ('to' in x) c.sales_to_id = boss ? (x.to === null ? undefined : String(x.to || '')) : e.u;
     if ('f' in x) { const a = [c.rks_freq, c.rks_day, rksWeeksOf(c).join()].join('|'); c.rks_freq = RKSF[x.f] ? x.f : ''; c.rks_weeks = Array.isArray(x.w) ? x.w.map(Number) : []; c.rks_weeks = rksWeeksOf(c); c.rks_day = +x.d >= 1 && +x.d <= 6 ? +x.d : 0; if (a != [c.rks_freq, c.rks_day, rksWeeksOf(c).join()].join('|') || !c.rks_since) c.rks_since = e.t; }
   }
   toBump();
@@ -40,7 +40,7 @@ async function toCatchup() {
   for (let more = true; more;) { const r = await api('/api/ev?k=to&since=' + since); if (S !== S0) return; if (r.items.some((e) => !TOK.includes(e.k) && !/^rst/.test(e.k))) return; A.push(...r.items); since = r.cur; more = r.more; }
   const own = S.eq.filter((e) => TOK.includes(e.k) && !A.some((x) => x.no == e.no)); S.to = []; S.nor = []; TOMUTE = 1;
   try { for (const e of [...A, ...own]) { if (/^rst/.test(e.k)) { if (e.k == 'rstAll' || (e.parts || []).includes('penjualan')) S.to = []; continue; } S.done[e.no] = 1; try { Ap[e.k](e); } catch (x) { console.error('TO', e.no, x); } } } finally { TOMUTE = 0; }
-  S.toCk = 1; toBump(); return A.length;
+  S.toCk = 2; toBump(); return A.length;
 }
 
 /* ---------- indeks (dihitung ulang paling sering tiap 2 detik) ---------- */
@@ -135,7 +135,7 @@ async function toSync() { if (!canNet()) return toast('Belum ada sinyal. Data am
 for (const ev of ['online', 'offline']) addEventListener(ev, () => { if (S && isTO() && V == 'dash' && !$('.md')) setTimeout(R, 50); });
 function toBan(O) {
   const free = toFree().length, no = O.filter((c) => !rksOk(c)).length, L = [];
-  if (!O.length) L.push('<b>Belum ada outlet atas nama Anda.</b> Minta admin membagikan outlet di menu Antrean TO › RKS.');
+  if (!O.length) L.push('<b>Belum ada outlet atas nama Anda.</b> Minta admin membagikan outlet di menu Bagi Area.');
   if (free) L.push(`<b>${free} outlet belum punya penanggung jawab</b>, jadi tidak masuk target, Beranda, dan Analisa siapa pun. <button class="lnk" onclick="TOF.f='free';go('outlet')">Lihat</button>`);
   if (no) L.push(`<b>${no} outlet Anda belum punya jadwal RKS.</b> <button class="lnk" onclick="TOF.f='unset';go('outlet')">Lihat</button>`);
   return L.length ? `<div class="mwarn" style="margin-bottom:12px">${ico('warn')}<span>${L.join('<br>')}</span></div>` : '';
@@ -175,12 +175,12 @@ function toOutlet() {
   return arScope(() => {
     const mine = toOuts(U.n), free = toFree(), q = lc(TOF.q), n = (k) => mine.filter(TOFLT[k]).length; if (TOF.f == 'free' && !free.length) TOF.f = 'all';
     const F = [['all', 'Semua', mine.length], ['today', 'Hari Ini', n('today'), 'o'], ['overdue', 'Overdue', n('overdue'), 'r'], ['F1', 'F1', n('F1')], ['F2', 'F2', n('F2')], ['F3', 'F3', n('F3')], ['F4', 'F4', n('F4')], ['ar', 'Piutang/Jatuh Tempo', n('ar')], ...(n('unset') ? [['unset', 'Tanpa RKS', n('unset')]] : []), ...(free.length ? [['free', 'Belum di-assign', free.length, 'r']] : [])];
-    const rank = { scheduled_today: 0, overdue: 1, upcoming: 2, unset: 3, no_order_valid: 4, completed: 5 }, cur = openCI(U.n); let L = (TOF.f == 'free' ? free : mine.filter(TOFLT[TOF.f] || TOFLT.all)).filter((c) => !q || lc([c.n, c.kd, c.ad].join(' ')).includes(q));
+    const rank = { scheduled_today: 0, overdue: 1, upcoming: 2, unset: 3, no_order_valid: 4, completed: 5 }, cur = openCI(U.n); let L = (TOF.f == 'free' ? free : mine.filter(TOFLT[TOF.f] || TOFLT.all)).filter((c) => arHit(c) && (!q || lc([c.n, c.kd, c.ad, c.kec, c.kab].join(' ')).includes(q)));
     const far = (c) => dTo(c) ?? 1e12; L = L.sort((a, b) => (cur ? (b.id == cur.cid) - (a.id == cur.cid) : 0) || (TOF.f == 'ar' ? overdue(b.id) - overdue(a.id) || outOf(b.id) - outOf(a.id) : TOF.near ? far(a) - far(b) : rank[toRks(a).st] - rank[toRks(b).st]) || a.n.localeCompare(b.n));
     const ar = mine.reduce((a, c) => a + outOf(c.id), 0), odt = mine.reduce((a, c) => a + overdue(c.id), 0);
     return toBan(mine) + `<div class="kpx">${kpi([['Outlet saya', mine.length], ['Total piutang', rp(ar), odt ? 'lewat tempo ' + rp(odt) : 'tidak ada yang lewat tempo', "TOF.f='ar';R()", TOF.f == 'ar']])}</div>
 <div class="cd"><div class="pbar2"><button class="gh pri" onclick="outletForm()">+ Outlet</button><button class="gh ${TOF.near ? 'on2' : ''}" onclick="TOF.near=TOF.near?0:1;TOF.near?updMyLoc():R()">${ico('nav')} ${TOF.near ? 'Urut jadwal' : 'Urut terdekat'}</button></div><input id="toq" placeholder="Cari nama, kode, atau alamat" value="${esc(TOF.q)}" oninput="TOF.q=this.value;clearTimeout(window.toqT);window.toqT=setTimeout(()=>{R();const i=$('#toq');if(i){i.focus();i.setSelectionRange(99,99)}},300)">
-<div class="fchips tofc" role="group" aria-label="Filter outlet">${F.map((x) => `<button class="${TOF.f == x[0] ? 'a' : ''} ${x[2] ? x[3] || '' : ''}" aria-pressed="${TOF.f == x[0]}" onclick="TOF.f='${x[0]}';TOF.n=30;R()">${x[1]} <b>${x[2]}</b></button>`).join('')}</div><button class="gh" style="width:100%" onclick="oMap=!oMap;R()">${ico('kiosMap')} ${oMap ? 'Sembunyikan peta' : 'Tampilkan peta outlet'}</button>${oMap ? '<div class="map" id="omap" style="margin-top:8px;height:340px"></div>' : ''}</div>
+<div class="fchips tofc" role="group" aria-label="Filter outlet">${F.map((x) => `<button class="${TOF.f == x[0] ? 'a' : ''} ${x[2] ? x[3] || '' : ''}" aria-pressed="${TOF.f == x[0]}" onclick="TOF.f='${x[0]}';TOF.n=30;R()">${x[1]} <b>${x[2]}</b></button>`).join('')}</div>${arFilH(mine)}<button class="gh" style="width:100%" onclick="oMap=!oMap;R()">${ico('kiosMap')} ${oMap ? 'Sembunyikan peta' : 'Tampilkan peta outlet'}</button>${oMap ? '<div class="map" id="omap" style="margin-top:8px;height:340px"></div>' : ''}</div>
 <div class="tog">${L.slice(0, TOF.n).map(toCard).join('') || '<div class="cd mu">Tidak ada outlet di filter ini.</div>'}</div>${L.length > TOF.n ? `<button class="gh" style="width:100%" onclick="TOF.n+=30;R()">Tampilkan lagi (${L.length - TOF.n})</button>` : ''}`;
   });
 }
@@ -253,7 +253,7 @@ const RKM = { q: '', f: 'kurang', sel: new Set(), n: 40 };
 function rkView(who) {
   const A = S.c.filter((c) => !c.x && !c.tbl), q = lc(RKM.q), bad = (c) => !toOwner(c) || !rksOk(c), L = A.filter((c) => (RKM.f == 'kurang' ? bad(c) : RKM.f == 'semua' ? 1 : lc(toOwner(c)) == lc(RKM.f)) && (!q || lc([c.n, c.kd, c.ad, c.sl].join(' ')).includes(q))).sort((a, b) => a.n.localeCompare(b.n)); RKM.L = L;
   const nT = A.filter((c) => !toOwner(c)).length, nR = A.filter((c) => toOwner(c) && !rksOk(c)).length;
-  return (nT || nR ? `<div class="mwarn" style="margin-bottom:12px">${ico('warn')}<span>${[nT ? `<b>${nT} outlet belum punya Sales TO.</b>` : '', nR ? `<b>${nR} outlet belum punya jadwal RKS.</b>` : ''].filter(Boolean).join(' ')} Outlet ini tidak masuk target kunjungan.</span></div>` : '')
+  return `<button class="gh a" style="width:100%;margin-bottom:12px" onclick="go('area')">Bagi outlet per area (kabupaten / kecamatan)</button>` + (nT || nR ? `<div class="mwarn" style="margin-bottom:12px">${ico('warn')}<span>${[nT ? `<b>${nT} outlet belum punya Sales TO.</b>` : '', nR ? `<b>${nR} outlet belum punya jadwal RKS.</b>` : ''].filter(Boolean).join(' ')} Outlet ini tidak masuk target kunjungan.</span></div>` : '')
     + `<div class="cd"><h3>Atur ${RKM.sel.size ? RKM.sel.size + ' outlet terpilih' : 'outlet (centang dulu di bawah)'}</h3>${rkForm(who, null, 'RK')}<button class="pr" ${RKM.sel.size ? '' : 'disabled'} onclick="rkSave()">Terapkan ke ${RKM.sel.size} outlet</button></div>
 <div class="cd"><input id="rkq" placeholder="Cari outlet" value="${esc(RKM.q)}" oninput="RKM.q=this.value;clearTimeout(window.rkT);window.rkT=setTimeout(()=>{R();const i=$('#rkq');if(i){i.focus();i.setSelectionRange(99,99)}},300)"><div class="fchips" style="margin-top:10px">${[['kurang', 'Belum lengkap', A.filter(bad).length], ['semua', 'Semua', A.length], ...who.map((n) => [n, n, A.filter((c) => lc(toOwner(c)) == lc(n)).length])].map(([k, n, x]) => `<button class="${RKM.f == k ? 'a' : ''}" data-f="${esc(k)}" onclick="RKM.f=this.dataset.f;RKM.sel.clear();RKM.n=40;R()">${esc(n)} <b>${x}</b></button>`).join('')}</div>
 <label class="rkr"><input type="checkbox" ${L.length && L.every((c) => RKM.sel.has(c.id)) ? 'checked' : ''} onchange="RKM.L.forEach((c)=>this.checked?RKM.sel.add(c.id):RKM.sel.delete(c.id));R()"><span><b>Pilih semua (${L.length})</b></span></label>
