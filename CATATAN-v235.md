@@ -1,3 +1,16 @@
+# v235: RKS harian di Beranda Sales TO
+
+| File | Isi |
+|---|---|
+| `public/js/salesto.js` | `rkBuild/rkDay/rkRow/rkDraw`: pilihan hari, jumlah outlet, potensi omzet per outlet dan total, peta rute bernomor, daftar outlet lengkap. Menggantikan kartu "RKS hari ini" yang hanya 6 baris |
+| `public/js/rks.js` | `rksSlots`: jadwal minggu ke-4 yang dibuat setelah hari rute pertamanya lewat memakai hari rute kedua (tgl 29-31), jadi "Hari Ini" tidak kosong sampai bulan depan |
+| `public/js/dash.js` | Memanggil `rkDraw()` setelah Beranda Sales TO tampil |
+| `public/css/store.css` | Gaya `.rkc .rkhd .rkhr .rkn .rkd .rkp` |
+
+Worker dan database tidak berubah. Peran lain tidak berubah.
+
+---
+
 # v234: cetak, scan, GPS, dan notifikasi tanpa APK
 
 ## File

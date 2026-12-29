@@ -19,6 +19,7 @@ function rksSlots(c, now, off) {
   for (const dm of [-1, 0, 1]) for (const w of W) {
     const b = new Date(D.getFullYear(), D.getMonth() + dm, 1), [f, t] = rksSpan(b.getFullYear(), b.getMonth(), w), d = new Date(f);
     while (d.getDay() != c.rks_day) d.setDate(d.getDate() + 1);
+    if (d.getTime() < since) { const e = new Date(d); e.setDate(e.getDate() + 7); if (e.getTime() >= since && e.getTime() <= t) d.setTime(e.getTime()); } // jadwal dibuat setelah hari rute pertama W4 lewat: pakai hari rute kedua (tgl 29–31), jangan menunggu bulan depan
     const v = rksShift(d.getTime(), f, t, off); if (d.getTime() >= since) out.push({ w, f, t, d: v });
   }
   return out;
