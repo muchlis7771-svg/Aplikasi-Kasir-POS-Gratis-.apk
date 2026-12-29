@@ -12,25 +12,27 @@ const rksSpan = (y, m, w) => [new Date(y, m, (w - 1) * 7 + 1).getTime(), (w < 4 
 const rksOk = (c) => !!(c && RKSF[c.rks_freq] && c.rks_day >= 1 && c.rks_day <= 6);
 function rksWeeksOf(c) { const f = RKSF[c && c.rks_freq]; if (!f) return []; const w = [...new Set((Array.isArray(c.rks_weeks) ? c.rks_weeks : []).map(Number).filter((x) => x >= 1 && x <= 4))].sort(); return w.length == f.n ? w : f.w; }
 // jadwal kunjungan bulan lalu s/d bulan depan: tanggal = hari rute pertama di minggu itu
-function rksSlots(c, now) {
+// off(t) = true bila hari itu libur: kunjungan digeser ke hari kerja berikutnya di minggu yang sama, atau sebelumnya bila sudah di ujung minggu
+function rksShift(d, f, t, off) { if (!off || !off(d)) return d; for (const s of [1, -1]) for (let i = 1; i < 7; i++) { const x = new Date(d); x.setDate(x.getDate() + s * i); const v = x.getTime(); if (v < f || v > t) break; if (x.getDay() && !off(v)) return v; } return d; }
+function rksSlots(c, now, off) {
   if (!rksOk(c)) return []; const D = new Date(now), out = [], W = rksWeeksOf(c), since = c.rks_since ? rksDay0(c.rks_since) : 0;
   for (const dm of [-1, 0, 1]) for (const w of W) {
     const b = new Date(D.getFullYear(), D.getMonth() + dm, 1), [f, t] = rksSpan(b.getFullYear(), b.getMonth(), w), d = new Date(f);
     while (d.getDay() != c.rks_day) d.setDate(d.getDate() + 1);
-    if (d.getTime() >= since) out.push({ w, f, t, d: d.getTime() });
+    const v = rksShift(d.getTime(), f, t, off); if (d.getTime() >= since) out.push({ w, f, t, d: v });
   }
   return out;
 }
 /* V = kunjungan ke outlet ini [{t, k:'visit'|'to'|'nor'}].
    st: unset | upcoming | scheduled_today | completed | no_order_valid | overdue
    today = hari ini memang jadwalnya, apa pun hasilnya (dipakai sebagai target kunjungan hari ini) */
-function rksState(c, V, now) {
+function rksState(c, V, now, off) {
   now = now || Date.now(); V = V || []; const last_visit_at = V.reduce((a, v) => Math.max(a, v.t), 0), base = { last_visit_at, overdue_flag: false, today: false, slot: null, next: null };
   if (!rksOk(c)) return { ...base, st: 'unset' };
-  const T = rksDay0(now), S0 = rksSlots(c, now), cur = S0.find((s) => now >= s.f && now <= s.t), prev = S0.filter((s) => s.t < T).pop() || null, next = S0.find((s) => s.d > T) || null;
+  const T = rksDay0(now), S0 = rksSlots(c, now, off), cur = S0.find((s) => now >= s.f && now <= s.t), prev = S0.filter((s) => s.t < T).pop() || null, next = S0.find((s) => s.d > T) || null;
   const got = (s) => V.filter((v) => v.t >= s.f && v.t <= now), res = (s) => { const g = got(s); return !g.length ? '' : g.some((v) => v.k == 'to') || !g.some((v) => v.k == 'nor') ? 'completed' : 'no_order_valid'; };
   // W4 bisa memuat hari rute dua kali (mis. 22 & 29): yang kedua jadi jadwal lagi hanya bila minggu itu belum dikunjungi
-  const hari = !!cur && cur.d <= T && new Date(T).getDay() == c.rks_day && !V.some((v) => v.t >= cur.f && v.t < T); let st;
+  const hari = !!cur && cur.d <= T && (cur.d == T || (new Date(T).getDay() == c.rks_day && !(off && off(T)))) && !V.some((v) => v.t >= cur.f && v.t < T); let st;
   if (cur) st = res(cur) || (hari ? 'scheduled_today' : cur.d < T ? 'overdue' : prev && !res(prev) ? 'overdue' : 'upcoming');
   else st = prev ? res(prev) || 'overdue' : 'upcoming';
   const slot = cur && (cur.d <= T || st != 'overdue') ? cur : prev || cur;

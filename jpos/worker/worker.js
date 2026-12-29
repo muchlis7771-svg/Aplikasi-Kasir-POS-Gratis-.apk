@@ -20,6 +20,7 @@ import { HASCHEMA, HAALTER, haAdmin, runJobs, kbJob, markTests, health } from '.
 import { storeStat } from './stat.js';
 import { auditable, auditOf, audit } from './audit.js';
 import { gwHook } from './gateway.js';
+import { TFSCHEMA, tfRoutes } from './tofreq.js';
 import { PUSHSCHEMA, pushRoutes, pushCron } from './push.js';
 const TRYSCHEMA = ['CREATE TABLE IF NOT EXISTS web_try(id INTEGER PRIMARY KEY AUTOINCREMENT,t INTEGER,app TEXT,how TEXT,src TEXT,dv TEXT,inch TEXT,ip TEXT)'];
 import { aiJudge, ruleScore } from './agent.js';
@@ -103,7 +104,7 @@ let READY = false;
 async function ready(env) {
   if (READY) return;
   await (async () => {
-    await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA, ...IBSCHEMA, ...SLSCHEMA, ...HASCHEMA, ...PUSHSCHEMA].map((q) => env.DB.prepare(q)));
+    await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA, ...IBSCHEMA, ...SLSCHEMA, ...HASCHEMA, ...PUSHSCHEMA, ...TFSCHEMA].map((q) => env.DB.prepare(q)));
     for (const c of [...SALTER, ...RALTER, ...LALTER, ...GALTER, ...IBALTER]) { try { await env.DB.prepare('ALTER TABLE ' + c).run(); } catch (e) { } }
     // kolom Head Admin v225: cukup sekali per database (ditandai di cfg) supaya start server tidak melambat
     const mg = await env.DB.prepare("SELECT v FROM cfg WHERE k='ha_mig'").first();
@@ -607,6 +608,7 @@ const APP = {
         if (p == '/api/rpt/tg/clear' && M == 'POST') { const o = { ...rc, tg: [] }; await env.DB.prepare('UPDATE stores SET rpt=? WHERE id=?').bind(JSON.stringify(o), sid).run(); return J({ ok: 1 }); }
       }
 
+      { const r = await tfRoutes(env, p, M, u, b, { sid, name: uname, role, feats: featsOf(me, role), exp: EXP, RO, J, limited }); if (r) return r; } // mesin F1–F4 Sales TO
       if (p.startsWith('/api/push/')) { const r = await pushRoutes(env, p, M, b, sid, uname, J, limited); if (r) return r; }
       if (p == '/api/me/pin' && M == 'POST') {
         if (!PIN.test(String(b.pin || ''))) return J({ e: 'PIN baru harus 4-8 angka' }, 400);

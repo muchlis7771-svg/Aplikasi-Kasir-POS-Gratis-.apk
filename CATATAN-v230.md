@@ -1,6 +1,144 @@
-# J-POS v229: Bagi Area, Sales TO, dan mode web/PWA
+# J-POS v230: Mesin Frekuensi F1–F4, Bagi Area, Sales TO, dan mode web/PWA
 
-Tidak ada kolom tabel lama yang diubah. Ada satu tabel baru, `push_sub`, untuk pengingat absen di browser. Tabel itu dibuat otomatis.
+## Mesin F1–F4 untuk Sales TO (baru di v230)
+
+### File yang berubah
+
+| File | Isi |
+|---|---|
+| `jpos/public/js/freq.js` (baru) | algoritma murni, dipakai server **dan** HP |
+| `jpos/public/js/mesin.js` (baru) | pengumpul data outlet, tampilan, aturan, kunci, pembaruan otomatis |
+| `jpos/worker/tofreq.js` (baru) | tabel D1 dan empat API |
+| `jpos/worker/worker.js` | mendaftarkan tabel dan rute |
+| `jpos/public/js/salesto.js` | tab Mesin F, lencana alasan, pilihan kunci di tab RKS |
+| `jpos/public/js/rks.js` | kunjungan yang jatuh di hari libur digeser |
+| `jpos/public/js/outlet.js` | peta Sales TO mengikuti saringan F1–F4 |
+| `net.js`, `index.html`, `sw.js`, `store.css` | menyusulkan data ke HP versi lama, memuat file baru, gaya |
+
+### 1. Skema D1
+
+Dibuat otomatis saat server pertama kali dipanggil. Tidak ada tabel lama yang diubah.
+
+**J-POS tidak punya tabel `outlets`.** Outlet disimpan sebagai catatan kejadian di tabel `ev`. Karena itu kolom pendukungnya menjadi field outlet yang ditulis lewat kejadian `rks`: `rks_freq`, `rks_weeks`, `rks_day`, `rks_since` (sudah ada), `frq_lock` (1 = dikunci supervisor), dan `frq` (`r` rekomendasi, `b` hasil sebelum penyesuaian kapasitas, `s` skor, `c` keyakinan, `k` kode alasan, `o` sales saat dihitung). Tabel `rks_schedules` dan baris `scope='outlet'` di `to_frequency_rules` adalah salinan untuk laporan SQL; perubahan RKS manual dari aplikasi baru masuk ke sana saat jadwal diterapkan lagi.
+
+```sql
+CREATE TABLE IF NOT EXISTS to_frequency_runs(
+  store_id TEXT NOT NULL,
+  run_id TEXT NOT NULL,
+  period TEXT NOT NULL,
+  base_seq INTEGER NOT NULL,
+  summary TEXT NOT NULL,
+  created_by TEXT,
+  created INTEGER NOT NULL,
+  applied INTEGER,
+  applied_by TEXT,
+  PRIMARY KEY(store_id,run_id));
+CREATE INDEX IF NOT EXISTS tfr_new ON to_frequency_runs(store_id,created);
+CREATE TABLE IF NOT EXISTS outlet_frequency_analysis(
+  store_id TEXT NOT NULL,
+  run_id TEXT NOT NULL,
+  outlet_id TEXT NOT NULL,
+  sales_to_id TEXT NOT NULL,
+  recommended_freq TEXT NOT NULL CHECK(recommended_freq IN ('F1','F2','F3','F4')),
+  base_freq TEXT NOT NULL,
+  prev_freq TEXT,
+  score INTEGER NOT NULL,
+  confidence_score INTEGER NOT NULL,
+  reason_code TEXT NOT NULL,
+  parts TEXT,
+  rks_weeks TEXT NOT NULL,
+  rks_day INTEGER NOT NULL CHECK(rks_day BETWEEN 1 AND 6),
+  locked INTEGER NOT NULL DEFAULT 0,
+  changed INTEGER NOT NULL DEFAULT 0,
+  missing INTEGER NOT NULL DEFAULT 0,
+  note INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(store_id,run_id,outlet_id));
+CREATE INDEX IF NOT EXISTS ofa_sales ON outlet_frequency_analysis(store_id,run_id,sales_to_id,recommended_freq);
+CREATE TABLE IF NOT EXISTS to_frequency_rules(
+  store_id TEXT NOT NULL,
+  scope TEXT NOT NULL CHECK(scope IN ('store','outlet')),
+  ref TEXT NOT NULL DEFAULT '',
+  mode TEXT NOT NULL CHECK(mode IN ('AUTO_SMART','HYBRID_CAP','MANUAL_LOCK')),
+  cfg TEXT,
+  updated_by TEXT,
+  updated INTEGER,
+  PRIMARY KEY(store_id,scope,ref));
+CREATE TABLE IF NOT EXISTS rks_schedules(
+  store_id TEXT NOT NULL,
+  outlet_id TEXT NOT NULL,
+  sales_to_id TEXT NOT NULL,
+  rks_freq TEXT NOT NULL,
+  rks_weeks TEXT NOT NULL,
+  rks_day INTEGER NOT NULL,
+  source TEXT NOT NULL DEFAULT 'engine',
+  run_id TEXT,
+  updated INTEGER NOT NULL,
+  PRIMARY KEY(store_id,outlet_id));
+CREATE INDEX IF NOT EXISTS rkss_day ON rks_schedules(store_id,sales_to_id,rks_day);
+```
+
+### 2. Algoritma
+
+`fqRun({ period, cal, cfg, outlets })` di `freq.js`:
+
+1. **Kapasitas** = hari kerja efektif × target kunjungan per hari. RKS memakai 4 minggu, jadi yang dihitung tanggal 1–28, dikurangi hari libur dan hari non-kerja di Kalender kerja.
+2. **Skor 0–100**: nilai order 40, irama order 30, order terakhir 10, ragam produk 10, piutang lewat tempo 10.
+3. **Frekuensi dasar**: skor 68 ke atas F4, 48 F3, 26 F2, sisanya F1. Ambang bergeser −8 sampai +12 mengikuti rasio jumlah outlet sales terhadap median tim. Bila hanya ada satu Sales TO, pembandingnya kapasitas ÷ 2,5.
+4. **Batas**: frekuensi tidak lebih dari satu tingkat di atas irama order aslinya. Piutang lewat tempo mencapai batas (bawaan 14 hari) minimal F3; di bawah batas minimal F2.
+5. **Kapasitas penuh**: F4→F3, lalu F3→F2, lalu F2→F1, dari skor terendah. Outlet terkunci tidak disentuh; outlet penagihan diturunkan paling akhir. **Kapasitas longgar** (di bawah 50%): outlet aktif dinaikkan sampai 50%.
+6. **Sebaran**: merata ke 6 hari × 4 minggu, outlet sekecamatan diusahakan di hari yang sama, jadwal lama dipertahankan bila frekuensinya tetap.
+
+Contoh hasil menjalankan `freq.js` dengan **data buatan** (Januari 2027, 1 Januari libur, 23 hari × 25 = kapasitas 575):
+
+| Outlet | Kebutuhan awal | Setelah disesuaikan | Terpakai | F1 / F2 / F3 / F4 | Kunjungan per hari |
+|---|---|---|---|---|---|
+| 30 | 67 | 85 (dinaikkan) | 15% | 7 / 3 / 8 / 12 | 3–4 |
+| 80 | 201 | 246 (dinaikkan) | 43% | 12 / 8 / 22 / 38 | 9–12 |
+| 150 | 376 | 376 | 65% | 17 / 65 / 43 / 25 | 14–17 |
+| 250 | 585 | 575 (diturunkan) | 100% | 43 / 110 / 76 / 21 | 21–25 |
+
+Hitungan untuk 250 outlet: 43×1 + 110×2 + 76×3 + 21×4 = 575.
+
+### 3. API
+
+Semua butuh login admin atau pemilik; peran lain mendapat 403.
+
+| API | Kiriman | Balasan |
+|---|---|---|
+| `POST /api/jpos/to-freq/analyze` | `{period:"2027-01", cal:{wd,off}, ec, outlets:[…]}` | `run_id`, ringkasan per sales, jumlah `unassigned` dan `no_rks` |
+| `GET /api/jpos/to-freq/preview` | `?run_id=&sales=&freq=&offset=` | hasil per outlet, 500 per halaman |
+| `POST /api/jpos/to-freq/apply-rks` | `{run_id, only:"all"|"missing"}` | `{ok, changed}`, atau `already:1` bila sudah pernah |
+| `PATCH /api/jpos/to-freq/override` | kunci: `{outlet_id, mode:"MANUAL_LOCK", freq, weeks, day}`; lepas: `{outlet_id, mode:"AUTO_SMART"}`; aturan toko: `{scope:"store", cfg}` | keadaan terbaru |
+
+`ec` adalah nomor sinkron terakhir di HP. Bila ada perubahan outlet yang lebih baru, server menjawab 409 dan aplikasi mengulang setelah sinkron. Ciri outlet (jumlah order, nilai, piutang) dihitung di HP admin; server menghitung ulang frekuensinya, bukan ciri tersebut.
+
+### 4. Tampilan
+
+- **Menu › Antrean TO › Mesin F** (admin, pemilik): peringatan outlet tanpa penanggung jawab dan tanpa RKS, kartu beban per sales, tombol Terapkan RKS, Aturan Sales TO, daftar rekomendasi dengan alasan. Ketuk outlet untuk rincian skor; tombol gembok untuk mengunci.
+- **Outlet** (Sales TO): lencana F dan alasannya di tiap kartu. Hitungan F1–F4, urutan jadwal, dan peta memakai jadwal yang sama.
+
+| Kode | Arti |
+|---|---|
+| `HIGH_VALUE` `ROUTINE` `MID_VALUE` `LOW_VALUE` | dari skor |
+| `NEW_OUTLET` `NO_ORDER_YET` `WIN_BACK` | baru, belum pernah order, berhenti order |
+| `AR_COLLECT` | piutang lewat tempo |
+| `CAP_DOWN` `CAP_UP` | disesuaikan kapasitas |
+| `RULE_LIMIT` `MANUAL_LOCK` | aturan supervisor |
+
+### 5. Kasus khusus
+
+| Kasus | Yang terjadi |
+|---|---|
+| Outlet baru, 0 transaksi | F2 sampai umur 45 hari (atau 4 kunjungan), keyakinan paling tinggi 45%. Sesudahnya F1 |
+| Pindah sales | dijadwalkan ulang untuk sales barunya; outlet lain tidak bergeser |
+| Sales TO dihapus / ganti peran | outletnya masuk hitungan "belum punya penanggung jawab" |
+| Libur nasional | tidak dihitung kapasitas; kunjungan digeser ke hari kerja terdekat di minggu yang sama. **Tanggal libur harus diisi di Kalender kerja** |
+| Terapkan ditekan dua kali | tidak menggandakan jadwal; data sama = 0 perubahan |
+| Semua sudah F1 tapi tetap kelebihan | tampil "Kelebihan N"; mesin tidak membuang outlet |
+| Offline | pratinjau tetap jalan; menerapkan dan mengunci butuh internet |
+
+Mesin tidak mengubah jadwal apa pun sampai admin menekan **Terapkan RKS** pertama kali. Sesudah itu HP admin memperbarui outlet baru dan pindahan secara otomatis, dan semua outlet tiap ganti bulan, selama aplikasinya terbuka dan online. Bisa dimatikan di Aturan Sales TO.
+
 
 ## 0. Bagi Area (baru di v229)
 

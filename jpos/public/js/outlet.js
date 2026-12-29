@@ -149,12 +149,12 @@ function drawMap() {
   const el = $('#omap'); if (!el) return;
   if (!leafletOk()) { el.innerHTML = '<p class="mu" style="padding:14px">Peta tidak tersedia.</p>'; return; }
   if (omap) { try { omap.remove(); } catch (e) { } omap = null; }
-  const L2 = S.c.filter((c) => !c.x && c.lat != null);
+  const to2 = U.r == 'sales_to' && typeof TOF != 'undefined' && TOF.L ? new Set(TOF.L) : null, L2 = S.c.filter((c) => !c.x && c.lat != null && (!to2 || to2.has(c.id))); // Sales TO: peta mengikuti saringan F1–F4 yang sedang dipilih
   omap = L.map(el).setView(L2.length ? [L2[0].lat, L2[0].lng] : (MYPOS || DEF_POS), 12); tiles(omap);
   const g = L.featureGroup(L2.map((c) => {
     const st = outStat(c), d = MYPOS ? Math.round(haversine(MYPOS.lat, MYPOS.lng, c.lat, c.lng)) : null, inRange = d != null && d <= CIR();
     const ciLbl = pkgHas('cek') && can('cek') && (openCI(U.n) || {}).cid == c.id ? 'Check-out' : '📍 Check-in di sini';
-    return L.circleMarker([c.lat, c.lng], { radius: 10, color: st.ring, weight: st.ring == '#ffffff' ? 2 : 4, fillColor: st.fill, fillOpacity: 1 }).bindPopup(() => `<div class="jwp"><b>${esc(c.n)}</b>${c.kd ? ' <span class="m">' + esc(c.kd) + '</span>' : ''}
+    return L.circleMarker([c.lat, c.lng], { radius: 10, color: st.ring, weight: st.ring == '#ffffff' ? 2 : 4, fillColor: st.fill, fillOpacity: 1 }).bindPopup(() => `<div class="jwp"><b>${esc(c.n)}</b>${c.kd ? ' <span class="m">' + esc(c.kd) + '</span>' : ''}${rksOk(c) ? '<div class="m">' + esc(rksTx(c)) + '</div>' : ''}
 <div class="m">${st.days == null ? 'Belum pernah dikunjungi' : 'Dikunjungi ' + st.days + ' hr lalu'}${d != null ? ' · ' + distStr(d) + (inRange ? ' <span style="color:#059669">✓ radius</span>' : '') : ''}</div>${st.kr ? `<div style="color:#7c3aed">${st.kr}</div>` : ''}
 ${typeof kjOutletSugH == 'function' ? kjOutletSugH(c) : ''}
 <div class="bt"><button class="gh a" onclick="visitOutlet('${esc(c.id)}')">${ciLbl.replace('Check-in di sini', 'Check-in')}</button>${typeof kjOrderC == 'function' && can('pos') && kjOutletModel().by[c.id] && kjOutletModel().by[c.id].items.length ? `<button class="gh" onclick="kjOrderC('${esc(c.id)}')">🛒 Order</button>` : ''}<a class="gh" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener">🧭</a></div></div>`, { maxWidth: 230, minWidth: 190, maxHeight: 175, autoPanPaddingTopLeft: [50, 10], autoPanPaddingBottomRight: [10, 10], className: 'jwpop' });
