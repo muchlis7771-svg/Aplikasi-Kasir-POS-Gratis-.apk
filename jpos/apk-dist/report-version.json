@@ -1,7 +1,7 @@
 {
- "versionCode": 278,
+ "versionCode": 280,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Baru: format Rencana Kunjungan Sales (RKS). Bulan yang kosong diisi dari data penjualan, target dari rata-rata 6 bulan + persen pilihanmu, dan outlet yang 6 bulan tidak transaksi diganti outlet yang aktif."
+ "notes": "Baru: (1) Sales TO dari J-POS: kunjungan & order jadi Rekap WA, isi DSR, atau keduanya. (2) Isi ACT tanggal kosong lewat persentase, manual, atau paste teks WA; hari libur dilewati. (3) Estimasi 70% target harian saat data hari ini belum ada."
 }
