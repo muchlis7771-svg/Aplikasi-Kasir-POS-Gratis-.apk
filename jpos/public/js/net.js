@@ -2,14 +2,17 @@
 /* ============ jaringan, login, sinkron ============ */
 const API_SET = () => [window.JPOS_API, ...(window.JPOS_API_ALT || [])].filter(Boolean).map((x) => String(x).replace(/\/$/, ''));
 const apiCustom = () => { const c = String(LS.get('jpos:api', '') || '').replace(/\/$/, ''); return c && !API_SET().includes(c) ? c : ''; };
+// server percobaan di laptop (wrangler dev: http + port, dibuka lewat localhost / IP rumah): pakai server percobaan itu sendiri, JANGAN pernah menyentuh data toko produksi
+const DEVH = location.protocol == 'http:' && !!location.port && /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
 function initApi() {
+  if (DEVH) { AP = location.origin; return; }
   const auto = String(LS.get('jpos:apiAuto', '') || ''); AP = apiCustom() || (API_SET().includes(auto) ? auto : '') || String(window.JPOS_API || '').replace(/\/$/, '');
   if (!AP && /^https?:$/.test(location.protocol) && !(location.hostname == 'localhost' && !location.port)) AP = location.origin;
 }
 // pindah otomatis ke alamat server lain yang aktif (alamat utama / cadangan)
 let apiSw = 0;
 async function apiSwitch() {
-  if (apiCustom() || Date.now() - apiSw < 20000) return false; apiSw = Date.now();
+  if (DEVH || apiCustom() || Date.now() - apiSw < 20000) return false; apiSw = Date.now();
   for (const u of API_SET()) { if (u == AP) continue; try { const r = await fetch(u + '/api/ping', { signal: AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined }); const j = await r.json(); if (r.ok && j.ok) { AP = u; LS.set('jpos:apiAuto', u); return true; } } catch (e) { } }
   return false;
 }

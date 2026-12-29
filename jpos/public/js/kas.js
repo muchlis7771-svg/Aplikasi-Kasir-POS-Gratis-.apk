@@ -1,10 +1,11 @@
 'use strict';
 /* ============ BUKU KAS: semua uang masuk / keluar otomatis dari transaksi + catatan manual pemilik ============ */
-let kAcc = 'all', kQ = '';
+let kAcc = 'all', kQ = '', kGrp = ''; // kGrp: filter penyebab (lihat KGRP di kontrol.js)
 const KIN = [['4201', 'Pendapatan lain-lain'], ['3101', 'Setoran modal pemilik'], ['2103', 'Pinjaman diterima']];
 const KOUT = [...EXPA.map((a) => [a, AC[a]]), ['3102', 'Prive (diambil pemilik)'], ['2103', 'Bayar pinjaman']];
 function kasCat(e) {
   const k = e.k;
+  if (k == 'saleEdit' || k == 'saleDelete') return 'Koreksi nota'; if (k == 'rtb') return 'Retur ke supplier';
   if (k == 'sale') return 'Penjualan'; if (k == 'pay') return 'Pelunasan piutang'; if (k == 'retur') return 'Retur penjualan';
   if (k == 'stk' || k == 'rcv') return 'Pembelian stok'; if (k == 'apay') return 'Bayar utang supplier'; if (k == 'po') return 'Uang muka pembelian'; if (k == 'opn') return 'Selisih stok'; if (k == 'jm') return 'Jurnal manual';
   const c = e.l.filter((x) => x[0] != '1101' && x[0] != '1102').sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]))[0];
@@ -22,15 +23,15 @@ function kasRows(f, t, acc) {
   return { open, rows, close: sd, inn: rows.filter((r) => r.d > 0).reduce((a, r) => a + r.d, 0), out: rows.filter((r) => r.d < 0).reduce((a, r) => a - r.d, 0) };
 }
 VW.kas = () => {
-  const K = kasRows(PF, PT, kAcc), q = kQ.toLowerCase(), rows = K.rows.filter((r) => !q || (r.e.d + ' ' + r.cat + ' ' + (r.e.u || '')).toLowerCase().includes(q)).slice().reverse();
+  const K = kasRows(PF, PT, kAcc), q = kQ.toLowerCase(), rows = K.rows.filter((r) => (!kGrp || kasGrp(r.e) == kGrp) && (!q || (r.e.d + ' ' + r.cat + ' ' + (r.e.u || '')).toLowerCase().includes(q))).slice().reverse();
   const td = kasRows(sod(new Date()), 1e15, 'all'), cat = {}, cin = {};
   K.rows.forEach((r) => { const o = r.d > 0 ? cin : cat; o[r.cat] = (o[r.cat] || 0) + Math.abs(r.d); });
   const dd = days(14).map((x) => { const r = K.rows.filter((y) => dkey(y.e.t) == x.k); return { l: x.l, v: Math.max(0, r.reduce((a, y) => a + y.d, 0)) }; });
   const byDay = {}; rows.slice(0, 200).forEach((r) => { (byDay[dkey(r.e.t)] = byDay[dkey(r.e.t)] || []).push(r); });
   return `<div class="cd hero"><small>Saldo kas + bank sekarang</small><h2>${rp(bal('1101') + bal('1102'))}</h2><small>Tunai ${rp(bal('1101'))} · Bank/QRIS ${rp(bal('1102'))}</small><div class="row" style="margin:8px 0 0"><span>Hari ini</span><span>▲ ${rp(td.inn)} · ▼ ${rp(td.out)}</span></div></div>
 <div class="cd"><div class="kq"><button class="gh a" onclick="kasForm('in')">＋ Uang masuk</button><button class="gh d" onclick="kasForm('out')">－ Uang keluar</button><button class="gh" onclick="kasTf()">⇄ Pindah dana</button><button class="gh" onclick="kasCount()">🧮 Hitung kas</button></div><small class="mu">Penjualan, pelunasan, pembelian, bayar utang, biaya, dan retur masuk ke buku kas OTOMATIS. Tombol di atas hanya untuk uang di luar transaksi.</small></div>
-${perBar()}${kpi([['Saldo awal', rp(K.open)], ['Uang masuk', rp(K.inn), K.rows.filter((r) => r.d > 0).length + ' transaksi'], ['Uang keluar', rp(K.out), K.rows.filter((r) => r.d < 0).length + ' transaksi'], ['Saldo akhir', rp(K.close)]])}
-<div class="cd"><div class="seg" style="margin-top:0">${[['all', 'Kas + Bank'], ['1101', 'Tunai'], ['1102', 'Bank / QRIS']].map((x) => `<button class="${kAcc == x[0] ? 'a' : ''}" onclick="kAcc='${x[0]}';R()">${x[1]}</button>`).join('')}</div><div class="srch" style="margin-top:8px"><input placeholder="Cari keterangan / kategori / petugas" value="${esc(kQ)}" onchange="kQ=this.value;R()"></div><div class="wrap" style="margin-top:8px"><button class="gh" onclick="expKas()">⬇ Excel buku kas</button><button class="gh" onclick="shareKas()">Bagikan ringkasan</button></div></div>
+${kasWhyH()}${perBar()}${kpi([['Saldo awal', rp(K.open)], ['Uang masuk', rp(K.inn), K.rows.filter((r) => r.d > 0).length + ' transaksi'], ['Uang keluar', rp(K.out), K.rows.filter((r) => r.d < 0).length + ' transaksi'], ['Saldo akhir', rp(K.close)]])}
+<div class="cd"><div class="seg" style="margin-top:0">${[['all', 'Kas + Bank'], ['1101', 'Tunai'], ['1102', 'Bank / QRIS']].map((x) => `<button class="${kAcc == x[0] ? 'a' : ''}" onclick="kAcc='${x[0]}';R()">${x[1]}</button>`).join('')}</div><div class="srch" style="margin-top:8px"><input placeholder="Cari keterangan / kategori / petugas" value="${esc(kQ)}" onchange="kQ=this.value;R()"></div><div class="wrap" style="margin-top:8px"><button class="gh" onclick="expKas()">⬇ Excel buku kas</button><button class="gh" onclick="shareKas()">Bagikan ringkasan</button></div>${kGrp ? `<div class="otags"><button class="gh a" onclick="kGrp='';R()">${esc(KGRP[kGrp][0])} ✕</button>${can('jur') ? `<button class="gh" onclick="jurGrp('${kGrp}')">Lihat di Jurnal</button>` : ''}</div>` : ''}</div>
 <div class="two"><div class="cd"><h3>▲ Uang masuk per kategori</h3>${bars(Object.entries(cin).map(([l, v]) => ({ l, v })).sort((a, b) => b.v - a.v), rp)}</div><div class="cd"><h3>▼ Uang keluar per kategori</h3>${bars(Object.entries(cat).map(([l, v]) => ({ l, v })).sort((a, b) => b.v - a.v), rp)}</div></div>
 <div class="cd"><h3>Uang masuk 14 hari terakhir</h3>${vbars(dd)}</div>
 ${Object.entries(byDay).map(([k, L]) => `<div class="cd"><div class="row" style="margin:0"><b>${dstr(L[0].e.t)}</b><small>▲ ${rp(L.filter((r) => r.d > 0).reduce((a, r) => a + r.d, 0))} · ▼ ${rp(L.filter((r) => r.d < 0).reduce((a, r) => a - r.d, 0))}</small></div>${L.map((r) => `<div class="row"><span><b class="${r.d > 0 ? 'gr' : 'rd'}">${r.d > 0 ? '＋' : '－'}${rp(Math.abs(r.d))}</b> <span class="chip ${r.d > 0 ? 'g' : 'r'}">${esc(r.cat)}</span><br><small class="mu">${hm(r.e.t)} · ${esc(r.e.d)}${r.e.u ? ' · ' + esc(r.e.u) : ''}</small></span><small class="mu">${rp(r.sd)}</small></div>`).join('')}</div>`).join('') || '<div class="cd mu">Belum ada pergerakan kas pada periode ini.</div>'}`;

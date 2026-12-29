@@ -71,15 +71,15 @@ const catsH = () => { const cs = [...new Set(actProds().map((p) => p.c).filter(B
 // filter cepat untuk mempermudah sales/kanvas order: per supplier, produk sedang promo, dan item fokus (target bulan ini)
 function pfiltH() {
   const sups = [...new Set(actProds().map((p) => p.sup).filter(Boolean))].sort(), fN = focusSet().size, promoN = (typeof promoSkuSet == 'function' ? promoSkuSet() : new Set()).size;
-  if (!sups.length && !fN && !promoN) return '';
-  return `<div class="row" style="margin:6px 0;gap:8px;flex-wrap:wrap">${sups.length ? `<select onchange="pSup=this.value;pgRedraw()" style="flex:1;min-width:140px"><option value="">🏭 Semua supplier</option>${sups.map((s) => `<option value="${esc(s)}" ${pSup == s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>` : ''}${promoN ? `<button class="gh ${pPromo ? 'a' : ''}" onclick="pPromo=!pPromo;pgRedraw()">🎁 Promo (${promoN})</button>` : ''}${fN ? `<button class="gh ${pFocus ? 'a' : ''}" onclick="pFocus=!pFocus;pgRedraw()">⭐ Item fokus (${fN})</button>` : ''}</div>`;
+  if (!sups.length && !fN && !promoN && !tierBtn()) return '';
+  return `<div class="row" style="margin:6px 0;gap:8px;flex-wrap:wrap">${sups.length ? `<select onchange="pSup=this.value;pgRedraw()" style="flex:1;min-width:140px"><option value="">🏭 Semua supplier</option>${sups.map((s) => `<option value="${esc(s)}" ${pSup == s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>` : ''}${promoN ? `<button class="gh ${pPromo ? 'a' : ''}" onclick="pPromo=!pPromo;pgRedraw()">🎁 Promo (${promoN})</button>` : ''}${tierBtn()}${fN ? `<button class="gh ${pFocus ? 'a' : ''}" onclick="pFocus=!pFocus;pgRedraw()">⭐ Item fokus (${fN})</button>` : ''}</div>`;
 }
 function pgRedraw() { const g = $('#pg'); if (g) g.innerHTML = gridH(); const f = $('#pfilt'); if (f) f.innerHTML = pfiltH(); }
 function creditInfo() {
   const c = cCu ? cust(cCu) : null; if (!c) return '';
-  if (c.term != 'kredit') return `<small class="mu">Outlet ${esc(c.n)}: tunai saja</small>`;
+  if (c.term != 'kredit') return `<small class="mu">Outlet ${esc(c.n)}: tunai saja</small>` + credWarnH();
   const out = outOf(c.id), od = overdue(c.id);
-  return `<small>Limit ${rp(c.lim)} · terpakai ${rp(out)} · <b class="${c.lim - out < 0 ? 'rd' : 'gr'}">sisa ${rp(c.lim - out)}</b>${od ? ` · <b class="rd">jatuh tempo ${rp(od)}</b>` : ''}</small>`;
+  return `<small>Limit ${rp(c.lim)} · terpakai ${rp(out)} · <b class="${c.lim - out < 0 ? 'rd' : 'gr'}">sisa ${rp(c.lim - out)}</b>${od ? ` · <b class="rd">jatuh tempo ${rp(od)}</b>` : ''}</small>` + credWarnH();
 }
 function cartH() {
   const items = cart.filter((i) => prod(i.id)), r = items.length ? calc(items.map((i) => ({ id: i.id, q: i.q, ld: i.ld, free: i.free })), cCd, cCdRp) : { lines: [], sub: 0, ldt: 0, cdA: 0, cdFlat: 0, disc: 0, tax: 0, tot: 0 };
@@ -189,7 +189,8 @@ async function pbayar() {
     const now = !(U.r == 'sales' || krOn() || cPay == 'Piutang');
     if (now && (cPay == 'QRIS' || cPay == 'Transfer') && typeof payShow == 'function') { const t = calc(cartItems(), cCd, cCdRp).tot; if (!(await payShow(cPay, t, (cCu && cust(cCu) ? cust(cCu).n + ' · ' : '') + 'Pembayaran ' + cPay))) return; }
     if (!(await stkLiveWarn(cartItems()))) return;
-    const s = mkSale({ items: cartItems(), cd: cCd, cdRp: cCdRp, pay: cPay, cu: cCu, dpay: cDp, dpm: cDpm, note: cNote, kirim: krOn(), asu: cAs });
+    const gate = await credGate(calc(cartItems(), cCd, cCdRp).tot); if (!gate) return; // limit kredit & faktur lewat tempo (js/kontrol.js)
+    const s = mkSale({ items: cartItems(), cd: cCd, cdRp: cCdRp, pay: cPay, cu: cCu, dpay: cDp, dpm: cDpm, note: cNote, kirim: krOn(), asu: cAs, ...gate });
     const asTxt = s.asu ? ' · omzet untuk ' + s.asu : ''; const ord = U.r == 'sales' || s.kirim || s.pay == 'Piutang'; resetCart(); R(); if (ord) orderDone(s); else receipt(s); if (PRN.auto) printReceipt(s, null, 'faktur'); if (asTxt) toast('Transaksi tersimpan' + asTxt, 4000);
   } catch (e) { if (e.message != 'Dibatalkan') toast(e.message, 5000); }
 }

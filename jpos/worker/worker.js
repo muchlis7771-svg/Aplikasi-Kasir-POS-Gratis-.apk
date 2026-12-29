@@ -44,7 +44,7 @@ const PIN = /^\d{4,8}$/, SID = /^[a-z0-9]{6,20}$/, NO = /^[A-Za-z0-9_-]{3,40}$/,
 const ROLES = ['owner', 'admin', 'akuntan', 'kasir', 'spg', 'sales', 'kanvas', 'dropping', 'barista', 'pelayan'];
 // kunci tema aplikasi yang valid (harus sama dengan THEMES di public/js/dash.js) — dipakai Head Admin utk tema layar login/registrasi semua pengguna
 const UI_THEMES = ['terang', 'gelap', 'modern', 'klasik', 'robot', 'minimalis', 'mewah', 'ceria', 'alam', 'cafe', 'cahaya'];
-const KINDS = new Set(['sale', 'pay', 'retur', 'stk', 'apay', 'opn', 'exp', 'cap', 'jm', 'pu', 'cu', 'set', 'in', 'out', 'visit', 'loc', 'vout', 'sup', 'po', 'rcv', 'dlv', 'kas', 'sec', 'face', 'bst', 'tgt', 'shf', 'shs', 'tsk', 'kvl', 'kvb', 'kvr', 'gji', 'preq', 'bdl', 'rst', 'rstSel']);
+const KINDS = new Set(['sale', 'pay', 'retur', 'stk', 'apay', 'opn', 'exp', 'cap', 'jm', 'pu', 'cu', 'set', 'in', 'out', 'visit', 'loc', 'vout', 'sup', 'po', 'rcv', 'dlv', 'kas', 'sec', 'face', 'bst', 'tgt', 'shf', 'shs', 'tsk', 'kvl', 'kvb', 'kvr', 'gji', 'preq', 'bdl', 'rst', 'rstSel', 'saleEdit', 'saleDelete', 'cred', 'rtb']); // saleEdit/saleDelete/cred baru diterima sejak v227 (dulu ditolak 'format' sehingga koreksi nota hanya ada di HP pembuatnya)
 // ---- Hak akses: tiap kejadian butuh salah satu FITUR; fitur ditentukan paket toko (Head Admin) & matrix peran (Owner) ----
 const ALWAYS = 'dash set';
 const DEFPERM = {
@@ -67,7 +67,7 @@ const PKG0 = {
   high: { n: 'High · Distributor', max: 100, pr: 100000, f: 'dash pos his hisAll prod prodEdit outlet abs absAll chat set usr retur lap keu kas beli xls onl backup perm ana jur kirim cek terima anti aud tgt tgtAll tgtSet shiftSet kiosMap dnet kanvas gaji gps meja tg' },
 };
 const ALLF = [...new Set(Object.values(PKG0).flatMap((x) => x.f.split(' ')).concat('terima'))];
-const KNEED = { sale: ['pos'], pay: ['pos', 'keu', 'terima'], retur: ['retur'], stk: ['prodEdit', 'beli'], apay: ['keu', 'beli'], opn: ['prodEdit', 'keu'], exp: ['jur', 'keu'], jm: ['jur'], pu: ['prodEdit'], cu: ['outlet', 'meja'], visit: ['outlet', 'cek'], vout: ['cek'], sup: ['beli'], po: ['beli'], rcv: ['beli'], dlv: ['kirim'], kas: ['kas'], sec: null, face: null, bst: ['prodEdit'], tgt: ['tgtSet'], shf: ['pos'], shs: ['shiftSet'], tsk: null, kvl: ['kanvas'], kvb: ['kanvas'], kvr: ['kanvas'], gji: null, in: null, out: null, loc: null, cap: 'owner', set: 'owner', preq: ['outlet', 'cek'], bdl: ['prodEdit'], cred: ['outlet'], rst: 'owner', rstSel: 'owner' };
+const KNEED = { sale: ['pos'], pay: ['pos', 'keu', 'terima'], retur: ['retur'], stk: ['prodEdit', 'beli'], apay: ['keu', 'beli'], opn: ['prodEdit', 'keu'], exp: ['jur', 'keu'], jm: ['jur'], pu: ['prodEdit'], cu: ['outlet', 'meja'], visit: ['outlet', 'cek'], vout: ['cek'], sup: ['beli'], po: ['beli'], rcv: ['beli'], dlv: ['kirim'], kas: ['kas'], sec: null, face: null, bst: ['prodEdit'], tgt: ['tgtSet'], shf: ['pos'], shs: ['shiftSet'], tsk: null, kvl: ['kanvas'], kvb: ['kanvas'], kvr: ['kanvas'], gji: null, in: null, out: null, loc: null, cap: 'owner', set: 'owner', preq: ['outlet', 'cek'], bdl: ['prodEdit'], cred: ['outlet'], saleEdit: 'owner', saleDelete: 'owner', rtb: ['beli'], rst: 'owner', rstSel: 'owner' };
 const pkgAll = () => { let o = null; try { const c = CFG || CFGL; o = c && c.pkg_feat ? JSON.parse(c.pkg_feat) : null; } catch (e) { } const r = {}; for (const t of Object.keys(PKG0)) { const ov = o && o[t] && o[t].v >= 31 ? o[t] : null; r[t] = { ...PKG0[t], ...(ov || {}) }; if (ov && !(ov.v >= 37) && t != 'biasa') r[t].f += ' kanvas'; if (ov && !(ov.v >= 38)) r[t].f += ' gaji'; if (ov && !(ov.v >= 39) && t != 'biasa') r[t].f += ' gps'; if (ov && !(ov.v >= 40) && t == 'biasa') r[t].f += ' kiosMap dnet'; if (ov && !(ov.v >= 40) && t == 'standar') r[t].f += ' dnet'; if (ov && !(ov.v >= 41) && t == 'high') r[t].f += ' tg'; } return r; }; // paket disusun ulang di v31 (Standar·Kios / Medium·Grosir / High·Distributor): setelan lama diganti default baru
 // fitur baru per versi: ikut aktif di paket & peran yang sudah disesuaikan sebelumnya
 const NEWF = [[25, 'tgt tgtAll tgtSet'], [30, 'shiftSet']], NEWR = [[25, { admin: 'tgt tgtAll tgtSet', akuntan: 'tgt tgtAll', kasir: 'tgt', sales: 'tgt' }], [30, { admin: 'shiftSet' }], [31, { admin: 'kiosMap', sales: 'kiosMap' }], [32, { admin: 'dnet' }], [37, { admin: 'kanvas' }], [39, { admin: 'gps' }], [40, { admin: 'dnet' }], [41, { akuntan: 'kiosMap', kasir: 'prod kiosMap', sales: 'prod', dropping: 'kiosMap', spg: 'kiosMap', kanvas: 'prod' }], [89, { admin: 'meja' }]];
@@ -620,6 +620,18 @@ const APP = {
         return J({ tok: await sign(env, { k: 'rst', sid, u: uname, exp: Date.now() + 10 * 6e4 }) });
       }
 
+      // persetujuan pemilik untuk satu nota kredit (limit terlampaui / faktur lewat tempo): PIN diperiksa di sini, hasilnya token yang hanya berlaku untuk nomor nota itu
+      if (p == '/api/ovr/auth' && M == 'POST') {
+        if (!NO.test(b.no || '')) return J({ e: 'Nomor nota tidak valid' }, 400);
+        if (await limited(env, 'ovrpin:' + sid + ':' + uname.toLowerCase(), 5, 6e5)) return J({ e: 'Terlalu banyak percobaan. Coba lagi 10 menit lagi' }, 429);
+        const O = (await env.DB.prepare("SELECT name,pin_hash FROM staff WHERE store_id=? AND role='owner' LIMIT 3").bind(sid).all()).results;
+        for (const o of O) if (PIN.test(String(b.pin || '')) && (await same(o.pin_hash, await hp(String(b.pin), sid, o.name)))) {
+          if (ctx) ctx.waitUntil(logAct(env, 'staff', uname, uname, sid, 'override kredit', 'disetujui ' + o.name + ' · nota ' + b.no, ip).catch(() => {}));
+          return J({ by: o.name, tok: await sign(env, { k: 'ovr', sid, u: uname, no: b.no, by: o.name, exp: Date.now() + 45 * DAY }) });
+        }
+        return J({ e: 'PIN pemilik salah' }, 400);
+      }
+
       if (p == '/api/ev') {
         if (M == 'POST') {
           if (EXP) return RO();
@@ -643,7 +655,10 @@ const APP = {
             if (x.k == 'bst' && role != 'owner' && role != 'admin') { rej.push({ no: x.no, e: 'bad stock & pemusnahan hanya oleh pemilik / admin' }); continue; }
             if (role != 'owner' && ((x.k == 'pu' && x.p && x.p.x) || (x.k == 'cu' && x.c && x.c.x) || (x.k == 'sup' && x.s && x.s.x))) { rej.push({ no: x.no, e: 'hapus/arsip data hanya oleh pemilik' }); continue; }
             if (x.k == 'sale' && role != 'owner' && (x.asu || x.asr)) { rej.push({ no: x.no, e: 'memberikan omzet ke karyawan lain hanya oleh pemilik' }); continue; }
-            const ev = { ...x, u: uname, r: role, rt }; delete ev.rtk; if (x.t > rt + 3e5 || (x.on && Math.abs(x.t - rt) > 3e5)) ev.fl = 'jam';
+            if (x.k == 'cred' && x.op && role != 'owner') { rej.push({ no: x.no, e: 'persetujuan limit kredit hanya oleh pemilik' }); continue; }
+            const ev = { ...x, u: uname, r: role, rt }; delete ev.rtk;
+            // persetujuan limit/tempo: token harus dari PIN pemilik untuk nota INI. Nota tidak pernah ditolak (barang sudah keluar), hanya ditandai supaya pemilik tahu.
+            if (x.k == 'sale' && x.ovr && typeof x.ovr == 'object') { const { tok, ...o } = x.ovr; delete o.bad; if (role == 'owner') o.by = uname; else { delete o.self; const v = tok ? await verify(env, tok) : null; if (v && v.k == 'ovr' && v.sid == sid && v.no == x.no && v.u == uname) { o.by = v.by; o.ok = 1; } else o.bad = 1; } ev.ovr = o; } if (x.t > rt + 3e5 || (x.on && Math.abs(x.t - rt) > 3e5)) ev.fl = 'jam';
             const d = JSON.stringify(ev);
             if (d.length > 150000) { rej.push({ no: x.no, e: 'terlalu besar' }); continue; }
             const tot = x.k == 'sale' ? Math.round(+x.tot) || 0 : x.k == 'retur' ? -Math.abs(Math.round(+x.tot) || 0) : 0;

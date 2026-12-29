@@ -615,6 +615,12 @@ const vanKey = (u) => String(u || '').toLowerCase();
 function vanAdd(u, id, q) { S.van = S.van || {}; const m = (S.van[vanKey(u)] = S.van[vanKey(u)] || {}); m[id] = Math.max(0, (m[id] || 0) + q); if (!m[id]) delete m[id]; }
 const vanQ = (u, id) => ((S.van || {})[vanKey(u)] || {})[id] || 0;
 const vanAll = (id) => Object.values(S.van || {}).reduce((a, m) => a + (m[id] || 0), 0);
+// posisi kredit outlet bila ditambah piutang baru: dipakai peringatan di keranjang, gerbang override, dan mkSale
+function credChk(cid, add = 0) {
+  const c = cust(cid); if (!c) return null; const now = Date.now(), L = S.sales.filter((s) => s.cu == cid && sOut(s) > 0), out = L.reduce((a, s) => a + sOut(s), 0), late = L.filter((s) => s.due < now), od = late.reduce((a, s) => a + sOut(s), 0), lim = c.lim || 0, over = c.term == 'kredit' ? Math.max(0, out + add - lim) : 0;
+  return { c, out, lim, add, over, od, nOd: late.length, days: late.length ? Math.max(1, Math.ceil((now - Math.min(...late.map((s) => s.due))) / 864e5)) : 0, why: [over > 0 ? 'limit' : '', od > 0 && S.set.od ? 'tempo' : ''].filter(Boolean) }; // why = hal yang mengunci transaksi (tempo hanya mengunci bila pemilik menyalakannya di Pengaturan)
+}
+const credMsg = (K) => [K.over > 0 ? 'Melebihi limit kredit ' + K.c.n + ' sebesar ' + rp(K.over) + ' (limit ' + rp(K.lim) + ', piutang ' + rp(K.out) + ' + transaksi ini ' + rp(K.add) + ')' : '', K.od > 0 ? K.c.n + ' punya ' + K.nOd + ' faktur lewat jatuh tempo, total ' + rp(K.od) + ', paling lama ' + K.days + ' hari' : ''].filter(Boolean).join('\n');
 function mkSale(o, t, by) { // o: {items,cd,pay,cu,dpay,dpm,note,kirim}; melempar Error(pesan) bila ditolak
   const a = by || U;
   if (!by && o.kirim && !o.cu) throw new Error('Penjualan kasir tanpa outlet / pelanggan tidak perlu dikirim. Pilih outlet tujuan dulu, atau matikan "Diantar tim dropping" untuk penjualan langsung.'); // pengiriman wajib punya tujuan
@@ -630,22 +636,14 @@ function mkSale(o, t, by) { // o: {items,cd,pay,cu,dpay,dpm,note,kirim}; melempa
   if (o.pay == 'Piutang' && !o.cod) {
     if (!c) throw new Error('Pilih outlet untuk penjualan kredit');
     if (c.term != 'kredit') throw new Error('Outlet ini hanya boleh bayar tunai (belum diberi fasilitas kredit oleh pemilik)');
-    const dp = Math.min(o.dpay || 0, r.tot), newAr = r.tot - dp, out = outOf(c.id);
-    if (out + newAr > (c.lim || 0)) {
-      const msg = 'Melebihi limit kredit ' + c.n + ': limit ' + rp(c.lim) + ', piutang ' + rp(out) + ' + transaksi ini ' + rp(newAr);
-      if (a.r != 'owner') throw new Error(msg);
-      if (!confirm(msg + '\n\nSebagai pemilik, tetap lanjutkan?')) throw new Error('Dibatalkan');
-    }
-    if (S.set.od && overdue(c.id) > 0) {
-      const msg = c.n + ' punya tagihan jatuh tempo ' + rp(overdue(c.id));
-      if (a.r != 'owner') throw new Error(msg + ' — lunasi dulu');
-      if (!confirm(msg + '\n\nLanjutkan?')) throw new Error('Dibatalkan');
-    }
+    // limit terlampaui / faktur lewat tempo: hanya lanjut bila sudah disetujui pemilik (o.ovr dari credGate). Persetujuan ikut tersimpan di nota.
+    const K = credChk(c.id, r.tot - Math.min(o.dpay || 0, r.tot));
+    if (K.why.length && !o.ovr) throw new Error(credMsg(K) + (a.r == 'owner' ? '' : ' — butuh persetujuan pemilik'));
   }
   const tm = t || Date.now();
   // pemilik bisa menginput penjualan atas nama sendiri tapi memberikan omzetnya ke sales/kanvas pilihan (mis. membetulkan kesalahan order karyawan) — hanya berlaku bila pemilik yang menginput
   const asg = !by && a.r == 'owner' && o.asu && typeof tgtUsers == 'function' ? tgtUsers().find((u) => u.n == o.asu && ['sales', 'kanvas'].includes(u.r)) : null;
-  const ev = emit('sale', { tot: r.tot, sub: r.sub, disc: r.disc, cdA: r.cdA, cd: o.cd || '', cdRp: r.cdFlat || 0, tax: r.tax, hpp: r.hpp, L: r.lines, pay: o.pay, cu: c ? c.id : '', cn: c ? c.n : '', dpay: o.pay == 'Piutang' ? Math.min(o.dpay || 0, r.tot) : 0, dpm: o.dpm || 'Tunai', due: o.pay == 'Piutang' ? tm + (o.cod ? 864e5 : (c.tempo || 30) * 864e5) : 0, note: o.note || '', ppn: S.set.ppn || 0, ...(o.kirim ? { kirim: 1 } : {}), ...(o.cod ? { cod: 1, cm: o.cm } : {}), ...(ci ? { ci } : {}), ...(asg ? { asu: asg.n, asr: asg.r } : {}) }, tm, by);
+  const ev = emit('sale', { tot: r.tot, sub: r.sub, disc: r.disc, cdA: r.cdA, cd: o.cd || '', cdRp: r.cdFlat || 0, tax: r.tax, hpp: r.hpp, L: r.lines, pay: o.pay, cu: c ? c.id : '', cn: c ? c.n : '', dpay: o.pay == 'Piutang' ? Math.min(o.dpay || 0, r.tot) : 0, dpm: o.dpm || 'Tunai', due: o.pay == 'Piutang' ? tm + (o.cod ? 864e5 : (c.tempo || 30) * 864e5) : 0, note: o.note || '', ppn: S.set.ppn || 0, ...(o.kirim ? { kirim: 1 } : {}), ...(o.cod ? { cod: 1, cm: o.cm } : {}), ...(ci ? { ci } : {}), ...(o.ovr ? { ovr: o.ovr } : {}), ...(o.crw ? { crw: o.crw } : {}), ...(o.no ? { no: o.no } : {}), ...(asg ? { asu: asg.n, asr: asg.r } : {}) }, tm, by);
   return S.sales.find((x) => x.no == ev.no);
 }
 // edit nota penjualan yang sudah tercatat (piutang ataupun kes) — khusus pemilik, utk membetulkan kesalahan input

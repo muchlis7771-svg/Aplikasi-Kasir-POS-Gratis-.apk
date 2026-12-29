@@ -55,7 +55,7 @@ function nAlerts() {
   }
   const d = daysLeft();
   if (['owner', 'admin'].includes(U.r) && S.plan != 'lifetime' && d != null && d <= 14) L.push({ id: 'exp', sig: d < 0 ? 'x' : d <= 3 ? d : d <= 7 ? 7 : 14, cat: 'lang', ic: 'crown', c: d <= 3 ? '#dc2626' : '#d97706', t: d < 0 ? 'Masa aktif toko sudah habis' : d == 0 ? 'Langganan berakhir hari ini' : 'Langganan berakhir ' + d + ' hari lagi', s: 's/d ' + dstr(S.exp) + ' · ketuk untuk perpanjang', go: () => (U.r == 'owner' && S.srv ? renewOpen() : go('set')) });
-  if (boss && can('keu')) { const kb = bal('1101') + bal('1102'); if (kb < 0) L.push({ id: 'kas', sig: 1, cat: 'sis', ic: 'kas', c: '#dc2626', t: 'Saldo kas + bank minus', s: rp(kb) + ' · cek catatan atau isi saldo awal', go: () => { if (can('kas')) { kAcc = 'all'; go('kas'); } else go('keu'); } }); }
+  if (boss && can('keu')) { const kb = bal('1101') + bal('1102'); if (kb < 0) L.push({ id: 'kas', sig: 1, cat: 'sis', ic: 'kas', c: '#dc2626', t: 'Saldo kas + bank minus', s: rp(kb) + ' · cek catatan atau isi saldo awal', go: () => { if (can('kas')) kasOpen(); else go('keu'); } }); }
   NAC = { k: SID + U.n, t: Date.now(), n: S.sales.length, v: L }; return L;
 }
 function nItems() {

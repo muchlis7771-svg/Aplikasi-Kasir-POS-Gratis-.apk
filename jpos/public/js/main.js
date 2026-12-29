@@ -61,18 +61,22 @@ function haSecretTap() {
 }
 const expTxt = () => { if (S.plan == 'lifetime') return '🔑 Lisensi sekali bayar · berlaku selamanya'; const d = daysLeft(); return d == null ? '-' : (S.plan == 'trial' ? 'Masa coba · ' : (S.plan ? S.plan + ' · ' : '')) + (d < 0 ? '<b class="rd">habis ' + dstr(S.exp) + '</b>' : 's/d ' + dstr(S.exp) + ' (' + (d == 0 ? 'berakhir hari ini' : d + ' hari lagi') + ')'); };
 
+// masa aktif: badge ringkas di samping judul halaman. Banner penuh hanya H-3 ke bawah (kecuali di Kasir, tetap badge) atau saat sudah habis
+function expBadge() {
+  const d = S.exp && S.plan != 'lifetime' ? daysLeft() : null; if (d == null || isExp() || !(U.r == 'owner' || U.r == 'admin') || !(d <= 7 || (S.plan == 'trial' && V == 'dash')) || (d <= 3 && V != 'pos')) return '';
+  return `<button class="expb ${d <= 3 ? 'r' : ''}" onclick="${U.r == 'owner' && S.srv ? 'renewOpen()' : "go('set')"}" title="${S.plan == 'trial' ? 'Masa coba' : 'Masa aktif'} s/d ${dstr(S.exp)}">${ico('wait')}${d == 0 ? 'Berakhir hari ini' : (S.plan == 'trial' ? 'Coba ' : 'Aktif ') + d + ' hari lagi'}</button>`;
+}
 function expBanner() {
   if (!S.exp) return '';
   const d = daysLeft(), info = LS.get('jpos:info', {}) || {}, boss = U.r == 'owner' || U.r == 'admin';
   const wa = info.wa ? `<a class="gh a" target="_blank" href="${esc(waLink(info.wa, 'Halo, saya ingin perpanjang J-POS untuk toko ' + S.name + ' (kode ' + SID + ').'))}">💬 Hubungi via WhatsApp</a>` : '';
   if (isExp()) return `<div class="cd warn"><b>⛔ Masa aktif toko sudah habis</b><br><small>Data tetap aman dan bisa dilihat, tetapi transaksi baru dikunci sampai diperpanjang oleh pemilik aplikasi.${info.price ? '<br>' + esc(info.price) : ''}</small><div class="wrap" style="margin-top:8px">${U.r == 'owner' && S.srv ? '<button class="gh pri" onclick="renewOpen()">💳 Perpanjang sekarang</button>' : ''}${wa}<button class="gh" onclick="sync().then(R)">Cek ulang</button></div></div>`;
-  if (boss && (d <= 7 || (S.plan == 'trial' && V == 'dash'))) return `<div class="cd ${d <= 7 ? 'warn' : 'info'}"><b>${S.plan == 'trial' ? '🎁 Masa coba gratis' : '⏳ Masa aktif'}: ${d == 0 ? 'berakhir hari ini' : d + ' hari lagi'}</b> <small class="mu">(s/d ${dstr(S.exp)})</small>${U.r == 'owner' && S.srv ? ' <button class="gh pri" onclick="renewOpen()">💳 Perpanjang</button>' : ''}${d <= 7 ? `<br><small>Perpanjang sekarang agar transaksi tidak terhenti.${info.price ? ' ' + esc(info.price) : ''}</small><div class="wrap" style="margin-top:6px">${wa}</div>` : ''}</div>`;
+  if (boss && d <= 3 && V != 'pos') return `<div class="cd ${d <= 7 ? 'warn' : 'info'}"><b>${S.plan == 'trial' ? '🎁 Masa coba gratis' : '⏳ Masa aktif'}: ${d == 0 ? 'berakhir hari ini' : d + ' hari lagi'}</b> <small class="mu">(s/d ${dstr(S.exp)})</small>${U.r == 'owner' && S.srv ? ' <button class="gh pri" onclick="renewOpen()">💳 Perpanjang</button>' : ''}${d <= 7 ? `<br><small>Perpanjang sekarang agar transaksi tidak terhenti.${info.price ? ' ' + esc(info.price) : ''}</small><div class="wrap" style="margin-top:6px">${wa}</div>` : ''}</div>`;
   return '';
 }
 
 function R() {
   const app = $('#app'); if (!app) return;
-  if (typeof chatBubbleSync == 'function') chatBubbleSync(); // ikon chat mengambang: nilai tampil/sembunyi dicek ulang tiap render, termasuk saat kembali ke layar login/mode lain
   if (typeof mapsDrop == 'function') mapsDrop();
   document.documentElement.toggleAttribute('data-ha', !!(HT && MODE == 'ha')); // tema terang Head Admin (css/ha.css), terpisah dari tema toko
   document.body.classList.toggle('in', MODE == 'buyer' || !!(U && S && !(HT && MODE == 'ha')));
@@ -89,11 +93,11 @@ function R() {
   try { body = VW[V](); } catch (e) { console.error(e); body = `<div class="cd"><h3>Terjadi kesalahan</h3><p class="rd">${esc(e.message)}</p></div>`; }
   const banner = S.locked ? `<div class="cd warn"><b>⛔ ${esc(S.locked)}</b><br><small>Hubungi pemilik aplikasi. Data di perangkat ini tetap aman.</small></div>` : S.reauth ? `<div class="cd info"><b>Sesi sinkron berakhir.</b> <button class="gh a" onclick="reauth()">Masuk ulang</button></div>` : '';
   const tabs = TABS[U.r].filter((k) => can(k)).slice(0, 4); // retail: Pesanan Meja tersembunyi → tab Outlet
-  app.innerHTML = `<header><button class="av" onclick="acctMenu()">${S.logo ? `<img src="${esc(S.logo)}" alt="">` : esc((S.name || '?')[0].toUpperCase())}</button><div class="hn"><b>${esc(S.name)}</b><small>${esc(roleLbl(U.n, U.r))}</small></div><span class="sp"></span><button class="hsrch" onclick="quickSearch()" title="Cari cepat (Ctrl+K)" aria-label="Cari cepat">${ico('search')}<span>Cari</span><kbd>Ctrl K</kbd></button>${typeof notifBellH == 'function' ? notifBellH() : ''}<span id="sy" class="bd" onclick="syTap()" role="button" title="Status sinkron"></span></header>
+  app.innerHTML = `<header><button class="av" onclick="acctMenu()">${S.logo ? `<img src="${esc(S.logo)}" alt="">` : esc((S.name || '?')[0].toUpperCase())}</button><div class="hn"><b>${esc(S.name)}</b><small>${esc(roleLbl(U.n, U.r))}</small></div><span class="sp"></span><button class="hsrch" onclick="quickSearch()" title="Cari cepat (Ctrl+K)" aria-label="Cari cepat">${ico('search')}<span>Cari</span><kbd>Ctrl K</kbd></button>${typeof notifBellH == 'function' ? notifBellH() : ''}${chatBtnH()}<span id="sy" class="bd" onclick="syTap()" role="button" title="Status sinkron"></span></header>
 <aside class="sb"><div class="sbh"><b>J-POS</b><small>${esc(S.name)}</small></div>${sbH()}<div class="sbo"><button onclick="logout()"><i>${ico('out')}</i><span>Keluar</span></button></div></aside>
-<main><div class="pt"><span style="--c:${pCol(V)}">${pIco(V)}</span><h2>${esc(pgName(V))}</h2></div>${banner}${expBanner()}${body}</main>
+<main><div class="pt"><span style="--c:${pCol(V)}">${pIco(V)}</span><h2>${esc(pgName(V))}</h2>${expBadge()}</div>${banner}${expBanner()}${body}</main>
 <nav class="bn">${tabs.map((k) => `<button class="${V == k ? 'a' : ''}" onclick="go('${k}')"><i style="--c:${pCol(k)}">${pIco(k)}</i><span>${esc(pgName(k))}</span>${k == 'chat' ? '<em id="nb-chat"></em>' : k == 'onl' ? '<em id="nb-onl"></em>' : ''}</button>`).join('')}<button class="${tabs.includes(V) ? '' : 'a'}" onclick="menuSheet()"><i>${ico('menu')}</i><span>Menu</span><em id="nb-menu"></em></button></nav>`;
-  sbAfter(); updBadge(); if (typeof almSync == 'function') almSync(); if (typeof notifCheck == 'function') notifCheck();
+  sbAfter(); updBadge(); chatBubbleSync(); if (typeof almSync == 'function') almSync(); if (typeof notifCheck == 'function') notifCheck();
   document.body.dataset.v = V; const f = VW[V].after; if (f) try { f(); } catch (e) { console.error(e); }
   if (S.srv && can('onl')) onlBadge();
   if (typeof CH != 'undefined' && CH.unread && V != 'chat') { const nb = $('#nb-chat') || $('#nb-menu'); if (nb) { nb.textContent = CH.unread; nb.style.display = 'grid'; } }
