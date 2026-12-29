@@ -1,4 +1,6 @@
-# J-POS v231: Rilis APK, JKS Fleksibel, Mesin F1–F4, Bagi Area, Sales TO
+# J-POS v232: Rilis APK, JKS Fleksibel, Mesin F1–F4, Bagi Area, Sales TO
+
+**v232:** saat JKS Fleksibel atau Statik aktif, Sales TO tidak lagi melihat F1–F4 dan W1–W4. Halaman Outlet, Beranda, Analisa, dan peta menampilkan tanggal **Kunjungan berikutnya**. Admin tetap melihat F1–F4 di Mesin F. Di mode Manual, F1–F4 tampil seperti sebelumnya. File: `salesto.js`, `mesin.js`.
 
 ## A. Rilis APK dan halaman produk (baru di v231)
 

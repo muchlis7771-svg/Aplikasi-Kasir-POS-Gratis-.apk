@@ -45,7 +45,7 @@ setInterval(() => {
 }, 20000);
 /* ---------- tampilan ---------- */
 const fqWhy = (k) => FQR[k] || k;
-const fqBadge = (c) => (c.frq_lock ? `<div class="fqb">${ico('lock')}<small><b>${esc(c.rks_freq || '-')}</b> diatur supervisor</small></div>` : c.frq && c.rks_freq ? `<div class="fqb">${ico('ana')}<small><b>${esc(c.frq.r)}</b> ${esc(fqWhy(c.frq.k))}${c.frq.b != c.frq.r ? ', seharusnya ' + esc(c.frq.b) : ''} <span class="mu">· keyakinan ${c.frq.c}%</span></small></div>` : '');
+const fqBadge = (c) => (toAuto() ? '' : c.frq_lock ? `<div class="fqb">${ico('lock')}<small><b>${esc(c.rks_freq || '-')}</b> diatur supervisor</small></div>` : c.frq && c.rks_freq ? `<div class="fqb">${ico('ana')}<small><b>${esc(c.frq.r)}</b> ${esc(fqWhy(c.frq.k))}${c.frq.b != c.frq.r ? ', seharusnya ' + esc(c.frq.b) : ''} <span class="mu">· keyakinan ${c.frq.c}%</span></small></div>` : '');
 const FQU = { s: '', f: 'ubah', n: 25 };
 function fqSuggest() { // usulan penanggung jawab: kecamatan yang ≥70% outletnya sudah dipegang satu Sales TO
   const K = {}; for (const c of arAct()) if (c.wil) { const o = (K[c.wil] = K[c.wil] || { n: 0, W: {}, L: [] }), w = toOwner(c); if (w) { o.n++; o.W[w] = (o.W[w] || 0) + 1; } else if (!c.sl) o.L.push(c.id); }
