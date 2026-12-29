@@ -80,6 +80,23 @@ Pakai toko percobaan, bukan toko pelanggan.
 | 11 | Terima sisa 6 | Status diterima, sisa diskon dan ongkir habis |
 | 12 | Absen, QRIS, unduh backup | Berjalan seperti biasa |
 
+## Kalau gagal: langkah mundur
+
+Sebelum mengirim, `deploy` menyimpan ke `..\jpos-backup`: versi server lama, salinan aplikasi lama, dan arsip kode. Kalau salah satu gagal disimpan, deploy tidak jalan.
+
+| Masalah | Perintah | Akibat |
+|---|---|---|
+| Tampilan, kasir, atau printer bermasalah di HP | `mundur-hp` | Isi aplikasi lama dikirim dengan nomor lebih tinggi (v228). Server tetap v227 |
+| Server error / tidak bisa sinkron | `mundur` | Server dan web kembali ke v225. HP v227 tetap jalan |
+
+1. Jangan hapus aplikasi di HP. Biarkan antrean tersimpan.
+2. Printer: uji cetak dulu dari HP lain dan nyalakan ulang printer. Kalau hanya v227 yang gagal, pakai `mundur-hp`.
+3. Setelah `mundur-hp`: buka J-POS, tunggu "Versi baru J-POS siap", tutup penuh, buka lagi.
+4. Setelah `mundur`: edit / hapus nota, pengajuan kredit, dan retur supplier dari HP v227 masuk daftar "Ditolak". Tekan Kirim ulang setelah server v227 lagi. Persetujuan PIN pemilik online juga tidak tersedia.
+5. Untuk rilis berikutnya, perbaiki dari paket ini lalu jalankan `ota "catatan"`. Nomornya naik otomatis.
+
+Database tidak ikut mundur di kedua cara.
+
 ## Sebelum menyatakan v227 live
 
 - [ ] `status`: versi laptop dan live sama-sama v227
@@ -87,7 +104,7 @@ Pakai toko percobaan, bukan toko pelanggan.
 - [ ] Uji 1 sampai 12 lolos di minimal 1 HP
 - [ ] Tidak ada status "ditolak" di HP karyawan
 - [ ] `..\jpos-backup\sebelum-deploy.json` ada
-- [ ] Kalau ada yang gagal: `mundur`
+- [ ] Kalau ada yang gagal: `mundur-hp` atau `mundur`
 
 ## Cek setelah live
 

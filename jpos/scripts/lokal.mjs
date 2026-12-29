@@ -1,5 +1,5 @@
-// Pembantu jpos-lokal.ps1 / jpos-lokal.sh. Semua dari laptop, tanpa GitHub Actions.   node jpos/scripts/lokal.mjs <catat|cek-live|versi-lama|rekon|apk-info>
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'; import { execSync, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
+// Pembantu jpos-lokal.ps1 / jpos-lokal.sh. Semua dari laptop, tanpa GitHub Actions.   node jpos/scripts/lokal.mjs <catat|cek-live|versi-lama|web-lama|rekon|apk-info>
+import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, rmSync } from 'node:fs'; import { execSync, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), PUB = new URL('../public/', import.meta.url), OUT = fileURLToPath(new URL('../../../jpos-backup/', import.meta.url)), CAT = OUT + 'sebelum-deploy.json';
 const URLB = process.env.JPOS_URL || 'https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev', W = process.env.JPOS_WRANGLER || 'npx --yes wrangler@4', tidur = (ms) => new Promise((r) => setTimeout(r, ms));
 const w = (a) => execSync(W + ' ' + a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 5e7 }), js = (t) => JSON.parse(t.slice(t.search(/[[{]/)));
@@ -12,7 +12,9 @@ const CMD = {
     const L = lokal(); if (live != null && live > L.v) gagal('Yang live (v' + live + ') lebih baru dari laptop (v' + L.v + '). Pakai kode terbaru, atau jalankan: ota "catatan"');
     let old = null; try { old = JSON.parse(readFileSync(CAT, 'utf8')); } catch (e) { }
     if (live === L.v && old && old.live < L.v) return console.log('Deploy ulang v' + L.v + ': titik kembali tetap v' + old.live); // jangan menimpa titik kembali dengan versi yang sama
-    mkdirSync(OUT, { recursive: true }); writeFileSync(CAT, JSON.stringify({ versi_worker: id, live, akan: L.v, database: bm, waktu: new Date().toISOString() }, null, 1)); console.log('Titik kembali disimpan: v' + (live ?? '?') + ' (' + id.slice(0, 8) + ')');
+    // salinan aplikasi yang sekarang live: dipakai mundur-hp, karena HP hanya mau pindah ke nomor versi yang lebih besar
+    let web = ''; try { const man = await (await get('/ota.json')).json(), dir = OUT + 'web-v' + man.v + '/', F = man.files.filter((f) => f.h); let i = 0; const kerja = async () => { while (i < F.length) { const f = F[i++], b = Buffer.from(await (await get('/' + f.p.split('/').map(encodeURIComponent).join('/'))).arrayBuffer()); if (!createHash('sha256').update(b).digest('hex').startsWith(f.h)) throw new Error(f.p + ' tidak cocok'); mkdirSync(dir + f.p.split('/').slice(0, -1).join('/'), { recursive: true }); writeFileSync(dir + f.p, b); } }; await Promise.all(Array.from({ length: 6 }, kerja)); writeFileSync(dir + 'ota.json', JSON.stringify(man)); web = dir; console.log('Salinan aplikasi v' + man.v + ' disimpan (' + F.length + ' file)'); } catch (e) { gagal('Salinan aplikasi yang live gagal disimpan (' + e.message + '). Deploy dihentikan supaya tetap bisa mundur. Ulangi saat internet stabil.'); }
+    mkdirSync(OUT, { recursive: true }); writeFileSync(CAT, JSON.stringify({ versi_worker: id, live, akan: L.v, web, database: bm, waktu: new Date().toISOString() }, null, 1)); console.log('Titik kembali disimpan: v' + (live ?? '?') + ' (' + id.slice(0, 8) + ')');
   },
   async 'cek-live'() { // bandingkan sidik setiap file kode yang live dengan yang di laptop
     const L = lokal(), F = L.files.filter((f) => f.h && /\.(js|css|html)$/.test(f.p) && !f.p.startsWith('vendor/')); let bad = [], v = null;
@@ -21,6 +23,13 @@ const CMD = {
     if (bad.length || !ping) gagal('BELUM COCOK: ' + (ping ? '' : 'server tidak menjawab; ') + bad.slice(0, 8).join(', ') + '\nTunggu 1 menit lalu jalankan: cek-live'); console.log('LIVE v' + v + ': ' + F.length + ' file kode sama persis dengan laptop, server menjawab.');
   },
   'versi-lama'() { if (!existsSync(CAT)) process.exit(2); const c = JSON.parse(readFileSync(CAT, 'utf8')); console.log(c.versi_worker); },
+  'web-lama'() { // kembalikan ISI aplikasi ke versi sebelum deploy, dengan nomor versi baru supaya HP mau mengambilnya. Server (jpos/worker) tidak diubah
+    let c; try { c = JSON.parse(readFileSync(CAT, 'utf8')); } catch (e) { gagal('Titik kembali belum ada.'); } if (!c.web || !existsSync(c.web + 'ota.json')) gagal('Salinan aplikasi lama tidak ada.');
+    const P = fileURLToPath(PUB), L = lokal(), O = JSON.parse(readFileSync(c.web + 'ota.json', 'utf8')), n = Math.max(L.v, c.live || 0, c.akan || 0) + 1, simpan = OUT + 'public-v' + L.v; if (L.dari === O.v) return console.log('Folder ini sudah berisi aplikasi v' + O.v + ' bernomor v' + L.v);
+    cpSync(P, simpan, { recursive: true }); const lama = new Set(O.files.map((f) => f.p)); for (const f of L.files) if (f.h && !lama.has(f.p)) rmSync(P + f.p, { force: true }); for (const f of O.files) if (f.h) cpSync(c.web + f.p, P + f.p);
+    writeFileSync(P + 'sw.js', readFileSync(P + 'sw.js', 'utf8').replace(/jpos-v\d+/, 'jpos-v' + n)); execSync('"' + process.execPath + '" "' + fileURLToPath(new URL('make-ota.js', import.meta.url)) + '" --min=134 "Kembali ke tampilan sebelumnya"', { stdio: 'inherit' });
+    const M = lokal(); M.dari = O.v; writeFileSync(new URL('ota.json', PUB), JSON.stringify(M)); console.log('Isi aplikasi v' + O.v + ' disiapkan sebagai v' + n + '. Folder sebelumnya disalin ke ' + simpan);
+  },
   rekon() { // hanya SELECT: jejak koreksi yang pernah dikirim HP tetapi tidak ada di database
     const q = (s) => js(w('d1 execute jpos --remote --json --command "' + s + '"'))[0].results, J = "(instr(det,'saleEdit')>0 OR instr(det,'saleDelete')>0 OR instr(det,'cred'||char(215))>0)";
     const ev = {}, T = {}; for (const r of q("SELECT store_id s,k,COUNT(*) n FROM ev WHERE k IN ('sale','saleEdit','saleDelete','cred') GROUP BY store_id,k")) (ev[r.s] = ev[r.s] || {})[r.k] = r.n;

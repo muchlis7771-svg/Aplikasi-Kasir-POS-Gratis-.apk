@@ -9,7 +9,7 @@ if [ -x node_modules/.bin/wrangler ]; then W="$PWD/node_modules/.bin/wrangler"; 
 export JPOS_WRANGLER="$W"
 bantu() { node jpos/scripts/lokal.mjs "$1"; }
 tanya() { [ "${YA:-}" = 1 ] && return; read -r -p "$1 Ketik YA untuk lanjut: " j; [ "$j" = YA ] || { echo "Dibatalkan. Tidak ada yang berubah."; exit 1; }; }
-arsip() { mkdir -p "$OUT"; tar --exclude=node_modules --exclude=.wrangler -czf "$OUT/kode-$NOW.tar.gz" jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v227.md; echo "Arsip kode: $OUT/kode-$NOW.tar.gz"; }
+arsip() { mkdir -p "$OUT"; tar --exclude=node_modules --exclude=.wrangler --exclude=apk-lokal/android --exclude=apk-lokal/public -czf "$OUT/kode-$NOW.tar.gz" jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v227.md apk-lokal; echo "Arsip kode: $OUT/kode-$NOW.tar.gz"; }
 OUT="../jpos-backup"; NOW=$(date +%Y%m%d-%H%M)
 ver_lokal() { node -p "JSON.parse(require('fs').readFileSync('jpos/public/ota.json','utf8')).v"; }
 ver_live() { node -e "fetch('$URL/ota.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>console.log(j.v)).catch(()=>console.log('tidak terbaca'))"; }
@@ -28,13 +28,15 @@ case "${1:-}" in
   cek) cek ;;
   deploy) cek; $W whoami | grep -q "not authenticated" && $W login; status; bantu catat; arsip; tanya "Kirim v$(ver_lokal) ke toko asli?"
     echo "Memperbarui info APK di website (paling lama 3 menit, boleh gagal)"; bantu apk-info || true
-    $W deploy; echo "Mencocokkan yang live dengan laptop..."; bantu cek-live; echo "SELESAI. Kalau ada masalah: bash jpos-lokal.sh mundur" ;;
+    $W deploy; echo "Mencocokkan yang live dengan laptop..."; bantu cek-live; echo "SELESAI. Kalau ada masalah di HP: mundur-hp. Kalau server bermasalah: mundur" ;;
   cek-live) butuh_node; bantu cek-live ;;
   mundur) butuh_node; ID=$(bantu versi-lama) || { echo "Titik kembali belum ada. Lihat: $W deployments list, lalu: $W rollback <version-id>"; exit 1; }
     cat "$OUT/sebelum-deploy.json"; echo; tanya "Kembalikan server dan web ke versi di atas? Database tidak diubah."; $W rollback "$ID" --yes --message "mundur lewat jpos-lokal"; sleep 6; status ;;
+  mundur-hp) butuh_node; echo "Aplikasi di HP dikembalikan ke versi sebelum deploy, dengan nomor versi baru. Server dan database tidak diubah."
+    tanya "Siapkan dan kirim ke semua HP?"; bantu web-lama; cek; $W deploy; bantu cek-live ;;
   rekon) butuh_node; bantu rekon ;;
   status) status ;;
-  simpan) [ -d .git ] || git init -q; git add -A jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v227.md .gitignore .gitattributes; git commit -m "${2:-Simpan perubahan $NOW} [skip ci]" || echo "Tidak ada perubahan baru."; git log --oneline -3 ;;
+  simpan) [ -d .git ] || git init -q; git add -A jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v227.md apk-lokal .gitignore .gitattributes; git commit -m "${2:-Simpan perubahan $NOW} [skip ci]" || echo "Tidak ada perubahan baru."; git log --oneline -3 ;;
   backup) arsip ;;
   backup-data) mkdir -p "$OUT"; $W d1 export jpos --remote --output "$OUT/data-toko-$NOW.sql"; echo "Tersimpan: $OUT/data-toko-$NOW.sql (berisi data semua toko, jangan dibagikan)" ;;
   *) cat <<'T'
@@ -47,6 +49,7 @@ Perintah:
   status        bandingkan versi laptop dengan yang live
   cek-live      cocokkan semua file kode yang live dengan laptop
   mundur        kembali ke versi sebelum deploy terakhir
+  mundur-hp     kembalikan aplikasi di HP ke versi sebelum deploy
   rekon         periksa jejak nota yang pernah ditolak server (hanya membaca)
   simpan "..."  simpan di git laptop saja (tidak push)
   backup        arsip kode ke folder ../jpos-backup

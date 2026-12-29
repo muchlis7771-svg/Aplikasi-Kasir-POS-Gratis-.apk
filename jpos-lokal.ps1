@@ -5,7 +5,7 @@ Set-Location $PSScriptRoot
 $Url = 'https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev'
 $env:WRANGLER_HIDE_BANNER = 'true'
 $Out = Join-Path $PSScriptRoot '..\jpos-backup'; $Now = Get-Date -Format 'yyyyMMdd-HHmm'
-$Isi = @('jpos', 'wrangler.toml', 'jpos-lokal.sh', 'jpos-lokal.ps1', 'PANDUAN-LOKAL.md', 'CATATAN-v227.md', '.gitignore', '.gitattributes') | Where-Object { Test-Path $_ }
+$Isi = @('jpos', 'wrangler.toml', 'jpos-lokal.sh', 'jpos-lokal.ps1', 'PANDUAN-LOKAL.md', 'CATATAN-v227.md', 'apk-lokal', '.gitignore', '.gitattributes') | Where-Object { Test-Path $_ }
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
 function Ada($n) { [bool](Get-Command $n -ErrorAction SilentlyContinue) }
 function Berhenti($t) { Write-Host $t -ForegroundColor Red; exit 1 }
@@ -53,7 +53,7 @@ switch ($Perintah) {
     Tanya "Kirim v$(VerLokal) ke toko asli?"
     Write-Host 'Memperbarui info APK di website (paling lama 3 menit, boleh gagal)'; Bantu 'apk-info'
     W deploy; Write-Host 'Mencocokkan yang live dengan laptop...'; Bantu 'cek-live'
-    Write-Host 'SELESAI. Kalau ada masalah: jalankan perintah mundur.' -ForegroundColor Green
+    Write-Host 'SELESAI. Kalau ada masalah di HP: mundur-hp. Kalau server bermasalah: mundur.' -ForegroundColor Green
   }
   'cek-live' { ButuhNode; Bantu 'cek-live' }
   'mundur' {
@@ -62,6 +62,11 @@ switch ($Perintah) {
     Get-Content (Join-Path $Out 'sebelum-deploy.json') | Write-Host
     Tanya 'Kembalikan server dan web ke versi di atas? Database tidak diubah.'
     W rollback $id --yes --message 'mundur lewat jpos-lokal'; Start-Sleep 6; Status
+  }
+  'mundur-hp' {
+    ButuhNode; ButuhLogin; Write-Host 'Aplikasi di HP dikembalikan ke versi sebelum deploy, dengan nomor versi baru. Server tetap versi sekarang. Database tidak diubah.'
+    Tanya 'Siapkan dan kirim ke semua HP?'; Bantu 'web-lama'; Cek; W deploy; Bantu 'cek-live'
+    Write-Host 'SELESAI. Di HP: buka J-POS, tunggu "Versi baru J-POS siap", tutup penuh, buka lagi.' -ForegroundColor Green
   }
   'rekon' { ButuhNode; ButuhLogin; Bantu 'rekon' }
   'status' { Status }
@@ -73,5 +78,5 @@ switch ($Perintah) {
   }
   'backup' { Backup }
   'backup-data' { ButuhLogin; New-Item -ItemType Directory -Force $Out | Out-Null; $s = Join-Path $Out "data-toko-$Now.sql"; W d1 export jpos --remote --output $s; Write-Host "Tersimpan: $s (berisi data semua toko, jangan dibagikan)" }
-  default { Write-Host 'Perintah: coba | hp | ota "catatan" | cek | deploy | cek-live | mundur | rekon | status | simpan "catatan" | backup | backup-data' }
+  default { Write-Host 'Perintah: coba | hp | ota "catatan" | cek | deploy | cek-live | mundur | mundur-hp | rekon | status | simpan "catatan" | backup | backup-data' }
 }

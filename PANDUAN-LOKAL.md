@@ -34,7 +34,8 @@ bash jpos-lokal.sh deploy
 | Cek versi | `status` | `bash jpos-lokal.sh status` |
 | Cocokkan live dengan laptop | `cek-live` | `bash jpos-lokal.sh cek-live` |
 | Jejak nota yang pernah ditolak (hanya membaca) | `rekon` | `bash jpos-lokal.sh rekon` |
-| Batal, kembali ke versi sebelum deploy | `mundur` | `bash jpos-lokal.sh mundur` |
+| Kembalikan aplikasi di HP | `mundur-hp` | `bash jpos-lokal.sh mundur-hp` |
+| Kembalikan server dan web | `mundur` | `bash jpos-lokal.sh mundur` |
 | Simpan di laptop | `simpan "catatan"` | `bash jpos-lokal.sh simpan "catatan"` |
 | Arsip kode | `backup` | `bash jpos-lokal.sh backup` |
 | Salinan database | `backup-data` | `bash jpos-lokal.sh backup-data` |
@@ -45,26 +46,36 @@ bash jpos-lokal.sh deploy
 - `hp` memakai kabel USB kalau `adb` terpasang dan USB debugging HP menyala. Kalau tidak, dibuat alamat https sementara.
 - Tanpa `git`, `simpan` membuat arsip. Dengan `git`, `simpan` hanya di laptop dan tidak pernah push.
 - `mundur` memakai titik kembali dari `deploy` terakhir. Database tidak diubah.
-- `mundur` mengembalikan server dan web. HP yang sudah mengambil versi baru tetap memakai versi itu sampai ada versi yang lebih tinggi.
+- HP yang sudah v227 tidak turun dengan `mundur`, karena HP hanya mau naik versi. Untuk HP pakai `mundur-hp`.
 - Termux: Wrangler tidak berjalan langsung di Android. Pakai laptop, atau Ubuntu di dalam Termux (`proot-distro`), belum diuji.
 
-## APK
+## Tutup-buka atau APK baru?
 
-Tidak perlu membuat APK baru. APK yang terpasang mengambil versi web lewat pembaruan otomatis saat dibuka.
+| Yang berubah | Yang dilakukan |
+|---|---|
+| Tampilan, menu, kasir, PO, laporan, struk, antrean, semua isi `jpos/public` | `deploy`, lalu tutup-buka |
+| Server, notifikasi, gateway, `jpos/worker` | `deploy`. HP tidak perlu apa-apa |
+| Izin Android baru, plugin baru / versi plugin, ikon atau nama aplikasi, target Android | APK baru |
 
-Bila suatu saat butuh APK baru (izin Android atau plugin berubah), sumbernya ada di branch `jpos`. Butuh JDK 21, Android SDK, Python + Pillow:
+v227 cukup tutup-buka. APK terpasang harus v134 atau lebih baru; yang lebih lama akan diminta memperbarui.
 
-```bash
-git clone --depth 1 -b jpos https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk.git jpos-apk
-cd jpos-apk
-npm install
-pip install pillow
-npx cap add android
-node scripts/patch-android.js && python3 scripts/make-icons.py
-npx cap sync android
-cp ci/debug.keystore android/app/debug.keystore
-cd android && ./gradlew assembleDebug
+Cara HP mengambil versi baru:
+
+1. Buka J-POS dengan internet, tunggu sekitar 15 detik ditambah waktu unduh, sampai muncul "Versi baru J-POS siap".
+2. Ketuk "Perbarui sekarang", atau tutup penuh (geser dari daftar aplikasi) lalu buka lagi.
+3. HP hanya memeriksa sekali per 30 menit. Untuk memaksa: menu Cek pembaruan. Mode hemat data Android menahan unduhan otomatis.
+
+**Jangan hapus aplikasi atau bersihkan datanya untuk memperbarui.** Antrean yang belum terkirim ikut hilang.
+
+## Membuat APK baru di laptop
+
+Butuh Node 22, JDK 21, Android SDK (`ANDROID_HOME`, dengan build-tools), Python + Pillow.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\apk-lokal\buat-apk.ps1 -VersionCode 2 -Keystore C:\kunci\NAMA.p12 -Alias NAMA_ALIAS
 ```
 
-Di Windows baris terakhir menjadi `cd android` lalu `.\gradlew.bat assembleDebug`.
-Hasil: `android/app/build/outputs/apk/debug/app-debug.apk`. APK debug ini memakai kunci debug. HP yang memasang APK rilis resmi menolak menimpanya, jadi pakai hanya di HP percobaan.
+- **Keystore wajib sama** dengan APK resmi. SHA-256: `94:46:28:E9:C2:5D:27:53:ED:2B:34:34:DD:2B:4C:2E:C0:6D:E1:09:80:D5:0D:5A:69:53:C7:26:B6:8B:9C:89`. Kunci tidak ada di paket ini. Memeriksa file kuncimu: `keytool -list -v -keystore NAMA.p12`.
+- Kalau kunci hilang, HP pelanggan tidak bisa menimpa APK lama. Mereka harus hapus lalu pasang, setelah semua antrean terkirim.
+- **versionCode** APK resmi sekarang 1. Pakai 2, lalu 3, dan seterusnya. Angka lebih kecil ditolak Android. Angka yang sama bisa terpasang, tetapi HP tetap membuka isi lama dari pembaruan sebelumnya.
+- Skrip menolak dan menghapus hasilnya kalau kuncinya berbeda.
