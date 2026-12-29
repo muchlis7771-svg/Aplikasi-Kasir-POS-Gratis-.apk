@@ -158,3 +158,5 @@ html[data-ha] .md .dg h3{font-size:17px;font-weight:600;margin:0}html[data-ha] .
   .hx-dl>div{grid-template-columns:104px 1fr}.hx-br>div{grid-template-columns:92px 1fr auto;gap:8px}.hx-fn>div{grid-template-columns:104px 1fr 48px 38px;gap:8px}.hx-rc b{font-size:13px}.hx-note{flex-wrap:wrap}html[data-ha][data-lay=m] .md>.dg{border-radius:16px 16px 0 0!important}
 }
 @media(prefers-reduced-motion:reduce){.ha *,.hx-side{transition:none!important;animation:none!important}}
+.vtl{display:block;overflow-wrap:anywhere}.vtl a{color:#1d4ed8;text-decoration:underline;text-underline-offset:2px}
+.hx-vt{margin:0 0 10px;justify-content:center;width:100%}

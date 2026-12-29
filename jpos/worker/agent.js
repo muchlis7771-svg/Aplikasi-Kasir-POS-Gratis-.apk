@@ -166,13 +166,13 @@ export async function agentCron(env, C, cfgSet, now) {
 // daftar aplikasi HomeTech untuk Hub (URL bisa diubah dari Head Admin)
 const APPS = [
   { id: 'jpos', n: 'J-POS', e: '🧾', d: 'Kasir & distribusi (aplikasi ini)', url: '', ver: '', admin: '' },
-  { id: 'jcoffe', n: 'JCOFFE POS', e: '☕', d: 'Kasir kafe & warkop', url: 'https://warkop-rafli.muchlis7771.workers.dev', ver: '', admin: 'https://warkop-rafli.muchlis7771.workers.dev/' },
-  { id: 'jdata', n: 'J-DATA Report', e: '📈', d: 'Laporan data sales distributor', url: 'https://jdata-sync.muchlis7771.workers.dev', ver: '', admin: '' },
-  { id: 'jparc', n: 'JParc (JagaAnak)', e: '🛡️', d: 'Pengawasan HP anak', url: 'https://jagaanak.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://jagaanak.muchlis7771.workers.dev/' },
-  { id: 'jkam', n: 'JKam', e: '📹', d: 'HP bekas jadi CCTV', url: 'https://jkam-api.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://jkam-api.muchlis7771.workers.dev/?app=owner' },
-  { id: 'jvc', n: 'JVC', e: '🎥', d: 'Live & video call', url: 'https://jvc.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://jvc.muchlis7771.workers.dev/' },
+  { id: 'jcoffe', n: 'JCOFFE POS', e: '☕', d: 'Kasir kafe & warkop', url: 'https://warkop-rafli.muchlis7771.workers.dev', ver: '', admin: 'https://warkop-rafli.muchlis7771.workers.dev/admin' },
+  { id: 'jdata', n: 'J-DATA Report', e: '📈', d: 'Laporan data sales distributor', url: 'https://jdata-sync.muchlis7771.workers.dev', ver: '', admin: 'https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev/jdata-web/index.html' },
+  { id: 'jparc', n: 'JParc (JagaAnak)', e: '🛡️', d: 'Pengawasan HP anak', url: 'https://jagaanak.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://jagaanak.muchlis7771.workers.dev/admin' },
+  { id: 'jkam', n: 'JKam', e: '📹', d: 'HP bekas jadi CCTV', url: 'https://jkam-api.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://jkam-api.muchlis7771.workers.dev/?app=headadmin' },
+  { id: 'jvc', n: 'JVC', e: '🎥', d: 'Live & video call', url: 'https://jvc.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://jvc.muchlis7771.workers.dev/#/login' },
   { id: 'jpres', n: 'JPres (PC Admin + PC Anak)', e: '📸', d: 'Screenshot HP anak (dengan izin anak)', url: 'https://parent-child-screenshot.muchlis7771.workers.dev', ver: '/download/latest.json', admin: 'https://parent-child-screenshot.muchlis7771.workers.dev/' },
-  { id: 'jtrading', n: 'JTRADING', e: '📊', d: 'Analisa saham & trading', url: 'https://trading-analisa.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://trading-analisa.muchlis7771.workers.dev/#/login' },
+  { id: 'jtrading', n: 'JTRADING', e: '📊', d: 'Analisa saham & trading', url: 'https://trading-analisa.muchlis7771.workers.dev', ver: '/api/public/apps', admin: 'https://trading-analisa.muchlis7771.workers.dev/#/admin' },
 ];
 export function hubApps(C) { let o = {}; try { o = JSON.parse(C.hub_apps || '{}'); } catch (e) { } return APPS.map((a) => ({ ...a, ...(o[a.id] || {}) })); }
 const okUrl = (s) => { s = String(s || '').trim(); return !s || /^https:\/\/[^\s"'<>]+$/.test(s) ? s.slice(0, 200) : null; };

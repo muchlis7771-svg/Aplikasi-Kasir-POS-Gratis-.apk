@@ -898,3 +898,12 @@ html[data-lay=m] .hero2 .spark svg,html[data-lay=m] .hero2 .hmain svg{max-width:
 @media(max-width:380px){html[data-lay=m] .kpi{padding:10px 8px;gap:8px}html[data-lay=m] .kpi i{width:34px;height:34px;font-size:18px}html[data-lay=m] .kpi b{font-size:14.5px}}
 #ct .cthd{top:-16px}
 .mg .thsw{display:flex;gap:5px;justify-content:center}.mg button .thsw i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px #0000001f;margin:0}
+
+/* v234: perangkat & sambungan, saran di layar scan, tab yang bisa digeser */
+.hwg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.hwg div{border:1px solid var(--bd);border-radius:12px;padding:8px 10px;min-width:0}.hwg small{display:block;color:var(--mu)}.hwg b{display:block;overflow-wrap:anywhere;font-size:14px}
+.hwb{display:none}[data-lay="d"] .hwb{display:inline-flex;gap:12px;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--bd);border-radius:10px;background:var(--cd);color:var(--mu);font-size:12.5px;white-space:nowrap}.hwb b{color:var(--tx);font-weight:600}
+.scan .scs{position:absolute;left:14px;right:14px;bottom:calc(82px + env(safe-area-inset-bottom,0px));display:grid;gap:6px}.scan .scs button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:8px 14px;border:0;border-radius:12px;background:#fff;color:#0e1525;text-align:left}.scan .scs b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scan .scs small{color:#4b5565;flex:none}.scan .bar input{min-width:0}.scan .bar .gh{flex:none}.scan .bar .gh.a{background:#ffd34d;color:#222;border-color:#ffd34d}
+[data-sw]{touch-action:pan-y}
+@media(max-width:1199px){[data-lay="d"] .hwb span+span{display:none}}
+.md.ctk .cd{margin:0 0 10px}.md.ctk .cd>.wrap{margin-top:8px}
+.md.ctk #ctb>.row{margin-bottom:12px!important}

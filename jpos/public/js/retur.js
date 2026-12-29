@@ -27,7 +27,7 @@ function rtrAnalisa(cu, pid, q) {
 function rtrAlloc(cu, pid, q) { const out = []; for (const h of sentHist(cu, pid)) { if (q <= 0) break; const k = Math.min(q, h.sisa); if (k > 0) { out.push({ no: h.no, q: k, h }); q -= k; } } return out; }
 
 VW.retur = () => {
-  const tabs = `<div class="seg"><button class="${RTO.tab == 'baru' ? 'a' : ''}" onclick="RTO.tab='baru';R()">↩️ Dari outlet</button>${can('beli') ? `<button class="${RTO.tab == 'beli' ? 'a' : ''}" onclick="RTO.tab='beli';R()">📤 Ke supplier</button>` : ''}<button class="${RTO.tab == 'ana' ? 'a' : ''}" onclick="RTO.tab='ana';R()">📊 Analisa</button>${['owner', 'admin'].includes(U.r) ? `<button class="${RTO.tab == 'bad' ? 'a' : ''}" onclick="RTO.tab='bad';R()">🗑️ Bad stock</button>` : ''}</div>`;
+  const tabs = `<div class="seg" data-sw><button class="${RTO.tab == 'baru' ? 'a' : ''}" onclick="RTO.tab='baru';R()">↩️ Dari outlet</button>${can('beli') ? `<button class="${RTO.tab == 'beli' ? 'a' : ''}" onclick="RTO.tab='beli';R()">📤 Ke supplier</button>` : ''}<button class="${RTO.tab == 'ana' ? 'a' : ''}" onclick="RTO.tab='ana';R()">📊 Analisa</button>${['owner', 'admin'].includes(U.r) ? `<button class="${RTO.tab == 'bad' ? 'a' : ''}" onclick="RTO.tab='bad';R()">🗑️ Bad stock</button>` : ''}</div>`;
   if (RTO.tab == 'beli' && can('beli')) return tabs + rtbView();
   return tabs + (RTO.tab == 'ana' ? rtrAnaView() : RTO.tab == 'bad' && ['owner', 'admin'].includes(U.r) ? badView() : rtrNewView());
 };

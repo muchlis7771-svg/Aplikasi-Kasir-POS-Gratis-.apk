@@ -22,7 +22,8 @@ import { auditable, auditOf, audit } from './audit.js';
 import { gwHook } from './gateway.js';
 import { RLSCHEMA, rilisPublic, rilisApi, rilisAdmin, apkServe, apkSweep } from './rilis.js';
 import { TFSCHEMA, tfRoutes } from './tofreq.js';
-import { PUSHSCHEMA, pushRoutes, pushCron } from './push.js';
+import { PUSHSCHEMA, pushRoutes, pushCron, pushPull } from './push.js';
+import { PRSCHEMA, printAgent, printRoutes, printCron, receiptPage } from './cetak.js';
 const TRYSCHEMA = ['CREATE TABLE IF NOT EXISTS web_try(id INTEGER PRIMARY KEY AUTOINCREMENT,t INTEGER,app TEXT,how TEXT,src TEXT,dv TEXT,inch TEXT,ip TEXT)'];
 import { aiJudge, ruleScore } from './agent.js';
 import { backupDaily, backupList, backupGet, backupPreReset } from './backup.js';
@@ -105,7 +106,7 @@ let READY = false;
 async function ready(env) {
   if (READY) return;
   await (async () => {
-    await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA, ...IBSCHEMA, ...SLSCHEMA, ...HASCHEMA, ...PUSHSCHEMA, ...TFSCHEMA, ...RLSCHEMA].map((q) => env.DB.prepare(q)));
+    await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA, ...IBSCHEMA, ...SLSCHEMA, ...HASCHEMA, ...PUSHSCHEMA, ...TFSCHEMA, ...RLSCHEMA, ...PRSCHEMA].map((q) => env.DB.prepare(q)));
     for (const c of [...SALTER, ...RALTER, ...LALTER, ...GALTER, ...IBALTER]) { try { await env.DB.prepare('ALTER TABLE ' + c).run(); } catch (e) { } }
     // kolom Head Admin v225: cukup sekali per database (ditandai di cfg) supaya start server tidak melambat
     const mg = await env.DB.prepare("SELECT v FROM cfg WHERE k='ha_mig'").first();
@@ -224,6 +225,7 @@ const APP = {
     // redirect otomatis Cloudflare) juga mematikan auto-index Cloudflare untuk folder (mis. /promo/
     // dulunya otomatis me-render /promo/index.html, sekarang jadi 404). Jadi di sini kita tangani
     // sendiri: URL yang berakhiran "/" diarahkan secara eksplisit ke index.html di folder itu.
+    { const m = M == 'GET' && p.match(/^\/struk\/([A-Za-z0-9_-]{20,24})$/); if (m) { await ready(env); return receiptPage(env, m[1]); } } // struk pelanggan 58 / 80 mm
     if (!p.startsWith('/api/')) {
       if (p.endsWith('/')) { const u2 = new URL(req.url); u2.pathname = p + 'index.html'; return env.ASSETS.fetch(new Request(u2, req)); }
       if ((p == '/index.html' && /^(login|reg|ha)$/.test(u.searchParams.get('m') || '')) || p.startsWith('/jdata-web/')) { const r = await env.ASSETS.fetch(req), h = new Headers(r.headers); h.set('X-Robots-Tag', 'noindex'); return new Response(r.body, { status: r.status, headers: h }); } // halaman masuk/daftar tidak bersaing dengan halaman produk di Google
@@ -250,6 +252,8 @@ const APP = {
       if (p == '/api/site/hit' && M == 'POST') return siteHit(env, ip, J, limited, b, req);
       if (p == '/api/app/hit' && M == 'POST') return appHit(env, ip, J, limited); // aplikasi dibuka tapi belum login — dipantau Head Admin
       if (p.startsWith('/api/public/products')) { const r = await rilisApi(env, p, M, J); if (r) return r; } // versi terbaru tiap aplikasi
+      if (p == '/api/push/msg' && M == 'POST') return pushPull(env, b, J);
+      if (p.startsWith('/api/print/agent/')) { const r = await printAgent({ env, p, M, b, J, bearer, ip, limited, C: await cfgAll(env), ctx }); if (r) return r; } // program cetak di PC kasir
       if (p == '/api/apk' && M == 'GET') return apkPublic(await cfgAll(env), J);
       if (p == '/api/apk/chunk' && M == 'GET') return apkChunkGet(env, u, ip, J, await cfgAll(env), limited);
       if (p == '/api/apk/dl' && M == 'POST') return apkDlCount(env, ip, J, limited);
@@ -614,6 +618,7 @@ const APP = {
       }
 
       { const r = await tfRoutes(env, p, M, u, b, { sid, name: uname, role, feats: featsOf(me, role), exp: EXP, RO, J, limited }); if (r) return r; } // mesin F1–F4 Sales TO
+      if (p.startsWith('/api/print')) { const r = await printRoutes(env, p, M, b, { sid, name: uname, role, feats: featsOf(me, role), exp: EXP, RO, J, limited, C: await cfgAll(env), ctx, origin: u.origin }); if (r) return r; } // antrean cetak & tautan struk
       if (p.startsWith('/api/push/')) { const r = await pushRoutes(env, p, M, b, sid, uname, J, limited); if (r) return r; }
       if (p == '/api/me/pin' && M == 'POST') {
         if (!PIN.test(String(b.pin || ''))) return J({ e: 'PIN baru harus 4-8 angka' }, 400);
@@ -832,6 +837,6 @@ const APP = {
     } catch (x) { console.error(x && x.stack || x); let pp = ''; try { pp = new URL(req.url).pathname; } catch (e) { } return J({ e: 'Server error' + (pp.startsWith('/api/admin/') ? ': ' + String(x && x.message || x).slice(0, 200) : '') }, 500); } // Head Admin melihat penyebab error supaya cepat diperbaiki
   },
   // Cron Trigger (tiap jam): laporan harian otomatis ke WA & email pemilik toko
-  async scheduled(ev, env, ctx) { await ready(env); const now = ev.scheduledTime || Date.now(); if (ev.cron == '*/5 * * * *') { ctx.waitUntil(pushCron(env, Date.now()).catch((e) => console.error('push', e && e.message))); return; } const CFG = await cfgAll(env); await syncAccess(env); ctx.waitUntil(apkSweep(env).catch((e) => console.error('apk', e && e.message))); ctx.waitUntil(runJobs(env, cronJobs(env, CFG, now))); }, // tiap jam: laporan harian + pengingat piutang/stok cadangan (kalau HP tidak aktif) + backup harian ke R2 (1×/hari per toko) + retry notifikasi gagal + hapus riwayat > 30 hari
+  async scheduled(ev, env, ctx) { await ready(env); const now = ev.scheduledTime || Date.now(); if (ev.cron == '*/5 * * * *') { ctx.waitUntil(pushCron(env, Date.now()).catch((e) => console.error('push', e && e.message))); ctx.waitUntil(cfgAll(env).then((C) => printCron(env, C)).catch((e) => console.error('cetak', e && e.message))); return; } const CFG = await cfgAll(env); await syncAccess(env); ctx.waitUntil(apkSweep(env).catch((e) => console.error('apk', e && e.message))); ctx.waitUntil(runJobs(env, cronJobs(env, CFG, now))); }, // tiap jam: laporan harian + pengingat piutang/stok cadangan (kalau HP tidak aktif) + backup harian ke R2 (1×/hari per toko) + retry notifikasi gagal + hapus riwayat > 30 hari
 };
 export default APP;

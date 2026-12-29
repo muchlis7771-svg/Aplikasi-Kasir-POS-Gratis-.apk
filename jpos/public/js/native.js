@@ -26,7 +26,8 @@ async function shareText(title, text) {
 // Lokasi GPS: {lat,lng,acc} atau null. Koordinat tidak valid (0,0 / di luar jangkauan) ditolak —
 // beberapa HP Android sesaat memberi 0,0 saat GPS belum "fix", yang membuat jarak terbaca ribuan km.
 const posOk = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 && !(Math.abs(p.lat) < 0.01 && Math.abs(p.lng) < 0.01);
-async function getPos1(fresh) {
+async function getPos1(fresh) { const p = await getPos0(fresh); posMark(p); return p; }
+async function getPos0(fresh) {
   const G = plug('Geolocation');
   if (isNative() && G) {
     try { if (G.requestPermissions) await G.requestPermissions(); const p = await G.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: fresh ? 0 : 10000 }); const r = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; if (posOk(r)) return r; } catch (e) { console.warn(e); }
@@ -91,17 +92,19 @@ async function scanCode(onCode, opt = {}) {
 // scan (jauh lebih cepat dari manusia mengetik) lalu arahkan otomatis ke aksi yang tepat sesuai layar yang sedang dibuka.
 let SCN = Object.assign({ hid: false }, LS.get('jpos:scn', {}));
 const scnSave = () => LS.set('jpos:scn', SCN);
-let HIDBUF = '', HIDT = 0, HIDCB = null; // HIDCB: dipasang sementara oleh scannerTest() untuk menangkap 1 kode ke field tes
+let HIDBUF = '', HIDT = 0, HIDMAX = 0, HIDL = '', HIDLT = 0, HIDCB = null; // HIDCB: dipasang sementara oleh scannerTest() untuk menangkap 1 kode ke field tes
 document.addEventListener('keydown', (e) => {
-  if (!SCN.hid && !HIDCB) return;
   const ae = document.activeElement, tag = ae && ae.tagName;
   if (tag == 'INPUT' || tag == 'TEXTAREA' || (ae && ae.isContentEditable)) return; // kolom sudah fokus — biarkan mengetik alami (sudah otomatis bekerja), tidak perlu ditangkap di sini
   const now = Date.now();
-  if (now - HIDT > 80) HIDBUF = ''; // jeda >80ms antar tombol = ketikan manusia biasa (bukan mesin scan) — buang, mulai kode baru
+  if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+  if (now - HIDT > 80) { HIDBUF = ''; HIDMAX = 0; } else HIDMAX = Math.max(HIDMAX, now - HIDT); // jeda >80ms antar tombol = ketikan manusia biasa (bukan mesin scan) — buang, mulai kode baru
   HIDT = now;
   if (e.key == 'Enter' || e.key == 'Tab') {
-    const v = HIDBUF; HIDBUF = '';
+    const v = HIDBUF, mx = HIDMAX; HIDBUF = ''; HIDMAX = 0;
     if (v.length < 3) return;
+    if (v == HIDL && now - HIDLT < 250) { e.preventDefault(); return; } HIDL = v; HIDLT = now; // satu tembakan yang terkirim dua kali oleh mesin. Dua barang sama yang di-scan berurutan tetap terhitung dua
+    if (!SCN.hid && !HIDCB) { if (SCN.off || !U || v.length < 6 || mx > 45 || !/^[\w.\-/]+$/.test(v)) return; SCN.hid = true; scnSave(); toast('Mesin scan terdeteksi dan langsung aktif', 3500); } // ketikan ≥6 huruf dengan jeda ≤45 ms tidak mungkin dari tangan
     e.preventDefault();
     if (HIDCB) { const cb = HIDCB; HIDCB = null; cb(v); } else hidDispatch(v);
     return;
@@ -125,11 +128,11 @@ function scannerSettings() {
 <b style="font-size:12px;display:block;margin-top:10px">🧪 Tes scan</b><small class="mu">Arahkan mesin scan ke sembarang barcode, lalu tembak/tekan tombolnya. Hasilnya muncul di bawah ini.</small>
 <input id="scti" placeholder="Hasil scan akan muncul di sini…" readonly style="margin-top:6px"><button class="pr" id="ok" style="margin-top:10px">Simpan</button>`);
   HIDCB = (v) => { if (!document.body.contains(m)) { HIDCB = null; return; } const i = $('#scti', m); if (i) { i.value = v; i.style.color = 'var(--gr,#2ecc71)'; } toast('Terbaca: ' + v, 2000); };
-  $('#ok', m).onclick = () => { SCN.hid = $('#sch', m).checked; scnSave(); HIDCB = null; m.close(); toast('Pengaturan scanner disimpan'); };
+  $('#ok', m).onclick = () => { SCN.hid = $('#sch', m).checked; SCN.off = !SCN.hid; scnSave(); HIDCB = null; m.close(); toast('Pengaturan scanner disimpan'); };
 }
 function openWebScanner(onCode, opt = {}) {
   const el = document.createElement('div'); el.className = 'scan';
-  el.innerHTML = `<video playsinline muted></video><div class="bx"></div><div class="scanlbl" id="sl"></div><div class="bar"><input placeholder="…atau ketik kode lalu Enter" inputmode="numeric"><button class="gh" id="sx">Tutup</button></div>`;
+  el.innerHTML = `<video playsinline muted></video><div class="bx"></div><div class="scanlbl" id="sl"></div><div class="scs" id="ss"></div><div class="bar"><input placeholder="Ketik kode / nama lalu Enter" enterkeyhint="done" autocomplete="off"><button class="gh" id="st" hidden aria-pressed="false">Senter</button><button class="gh" id="sx">Tutup</button></div>`;
   document.body.appendChild(el);
   const video = $('video', el), inp = $('input', el), lbl = $('#sl', el); let stream = null, stop = false, reader = null, lblT = null;
   const done = () => { stop = true; try { reader && reader.reset(); } catch (e) { } if (stream) stream.getTracks().forEach((t) => t.stop()); el.remove(); };
@@ -137,7 +140,11 @@ function openWebScanner(onCode, opt = {}) {
   const showLbl = (txt) => { if (!lbl) return; lbl.textContent = '✓ ' + txt; lbl.classList.add('show'); clearTimeout(lblT); lblT = setTimeout(() => lbl.classList.remove('show'), 1800); };
   const hit = (v) => { v = String(v || '').trim(); if (!v) return; if (scanDup(v)) return; if (navigator.vibrate) navigator.vibrate(60); const ok = onCode(v); if (typeof ok == 'string') showLbl(ok); if (!opt.multi || ok === false) done(); };
   $('#sx', el).onclick = done;
-  inp.addEventListener('keydown', (e) => { if (e.key == 'Enter') { hit(inp.value); inp.value = ''; } });
+  inp.addEventListener('keydown', (e) => { if (e.key == 'Enter') { const v = inp.value; inp.value = ''; sug(); hit(v); } });
+  // pencarian cepat: ketuk hasilnya = sama dengan memindai barcodenya
+  const sug = () => { const q = inp.value.trim().toLowerCase(), b = $('#ss', el), L = q.length < 2 || typeof actProds != 'function' || !S ? [] : actProds().filter((p) => (p.sku || p.kd) && (p.n + ' ' + (p.sku || '') + ' ' + (p.kd || '')).toLowerCase().includes(q)).slice(0, 5); b.innerHTML = L.map((p, i) => `<button data-i="${i}"><b>${esc(p.n)}</b><small>${esc(p.sku || p.kd)} · ${rp(p.pr)}</small></button>`).join(''); $$('button', b).forEach((x) => (x.onclick = () => { const p = L[+x.dataset.i]; inp.value = ''; sug(); SCANLAST = ''; hit(p.sku || p.kd); })); };
+  inp.addEventListener('input', sug);
+  const torch = () => { const t = stream && stream.getVideoTracks()[0], b = $('#st', el); let c = {}; try { c = t.getCapabilities ? t.getCapabilities() : {}; } catch (e) { } if (!c.torch) return; b.hidden = false; b.onclick = async () => { const on = b.getAttribute('aria-pressed') != 'true'; try { await t.applyConstraints({ advanced: [{ torch: on }] }); b.setAttribute('aria-pressed', on); b.classList.toggle('a', on); } catch (e) { toast('Senter tidak bisa dinyalakan'); } }; };
   (async () => {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('kamera tidak tersedia');
@@ -146,9 +153,9 @@ function openWebScanner(onCode, opt = {}) {
       if (bf.length) {
         const det = new BarcodeDetector({ formats: bf });
         stream = await navigator.mediaDevices.getUserMedia(c); if (stop) { stream.getTracks().forEach((t) => t.stop()); return; } video.srcObject = stream; await video.play();
-        const loop = async () => { if (stop) return; try { const r = await det.detect(video); if (r[0]) hit(r[0].rawValue); } catch (e) { } setTimeout(loop, 200); }; loop();
+        torch(); const loop = async () => { if (stop) return; try { const r = await det.detect(video); if (r[0]) hit(r[0].rawValue); } catch (e) { } setTimeout(loop, 200); }; loop();
       } else if (window.ZXing) {
-        stream = await navigator.mediaDevices.getUserMedia(c); if (stop) { stream.getTracks().forEach((t) => t.stop()); return; } video.srcObject = stream; await video.play(); zxLoop(video, () => stop, hit);
+        stream = await navigator.mediaDevices.getUserMedia(c); if (stop) { stream.getTracks().forEach((t) => t.stop()); return; } video.srcObject = stream; await video.play(); torch(); zxLoop(video, () => stop, hit);
       } else throw new Error('pemindai tidak tersedia');
     } catch (e) { toast(camErr(e) + ' Ketik kodenya, atau pakai mesin scan.', 5500); inp.focus(); }
   })();

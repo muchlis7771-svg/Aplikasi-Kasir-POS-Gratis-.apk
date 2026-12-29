@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// J-POS Bridge: mencetak struk J-POS dari PC kasir, tanpa APK dan tanpa paket tambahan (cukup Node.js 18+).
+//   node jpos-bridge.mjs --kunci=pd_xxx --printer="win:POS58"            printer Windows yang dibagikan (share name)
+//   node jpos-bridge.mjs --kunci=pd_xxx --printer="tcp://192.168.1.50:9100"  printer LAN / WiFi
+//   node jpos-bridge.mjs --kunci=pd_xxx --printer="file:/dev/usb/lp0"      printer USB di Linux
+// Pilihan lain: --lan (terima cetak langsung dari perangkat lain satu jaringan), --port=9123, --server=https://…, --tes (cetak tes lalu selesai)
+// Setelan disimpan di jpos-bridge.json di folder yang sama, jadi berikutnya cukup: node jpos-bridge.mjs
+import http from 'node:http'; import net from 'node:net'; import os from 'node:os'; import { createHash, timingSafeEqual } from 'node:crypto'; import { readFileSync, writeFileSync, mkdtempSync, rmSync, createWriteStream } from 'node:fs'; import { execFile } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import path from 'node:path';
+const DIR = path.dirname(fileURLToPath(import.meta.url)), CF = path.join(DIR, 'jpos-bridge.json'), A = Object.fromEntries(process.argv.slice(2).map((x) => { const m = x.match(/^--([a-z]+)(?:=([\s\S]*))?$/); return m ? [m[1], m[2] ?? true] : [x, true]; }));
+let C = {}; try { C = JSON.parse(readFileSync(CF, 'utf8')); } catch { }
+C = { server: 'https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev', port: 9123, lan: false, ...C }; if (A.kunci) C.kunci = String(A.kunci); if (A.printer) C.printer = String(A.printer); if (A.server) C.server = String(A.server).replace(/\/$/, ''); if (A.port) C.port = +A.port; if ('lan' in A) C.lan = A.lan !== 'tidak';
+if (!/^pd_[\w-]{30,50}$/.test(C.kunci || '') || !C.printer) { console.log('Kunci atau printer belum diisi. Buka J-POS > Pengaturan > Printer & antrean > Tambah program PC kasir, lalu salin perintahnya.'); process.exit(1); }
+try { writeFileSync(CF, JSON.stringify(C, null, 1), { mode: 0o600 }); } catch (e) { console.log('Setelan tidak bisa disimpan: ' + e.message); }
+const log = (...x) => console.log(new Date().toLocaleTimeString('id-ID'), ...x), wait = (ms) => new Promise((r) => setTimeout(r, ms)), fail = (m, clean) => Object.assign(new Error(m), { clean: !!clean });
+/* ---------- kirim byte ke printer. clean = belum ada yang terkirim, aman dicoba lagi ---------- */
+function tcp(host, port, buf) { return new Promise((ok, no) => { let on = false, end = false; const s = net.connect({ host, port }), done = (e) => { if (end) return; end = true; s.destroy(); e ? no(e) : ok(); }; s.setTimeout(10000, () => done(fail(on ? 'Printer berhenti menerima data. Cek kertasnya' : 'Printer ' + host + ' tidak menjawab', !on))); s.on('error', (e) => done(fail(on ? 'Printer terputus di tengah cetak' : 'Printer ' + host + ' tidak terjangkau (' + e.code + ')', !on))); s.on('connect', () => { on = true; s.end(buf); }); s.on('close', () => done()); }); }
+function win(share, buf) { return new Promise((ok, no) => { const d = mkdtempSync(path.join(os.tmpdir(), 'jpos-')), f = path.join(d, 's.bin'); writeFileSync(f, buf); const to = share.startsWith('\\\\') ? share : '\\\\localhost\\' + share; execFile('cmd.exe', ['/d', '/c', 'copy', '/b', f, to], { timeout: 20000, windowsHide: true }, (e, so, se) => { rmSync(d, { recursive: true, force: true }); e ? no(fail('Printer Windows "' + share + '" tidak ditemukan atau mati. Pastikan printernya dibagikan (Share). ' + String(se || so || '').trim().slice(0, 80), !e.killed)) : ok(); }); }); }
+function file(p, buf) { return new Promise((ok, no) => { let on = false; const w = createWriteStream(p, { flags: 'a' }); w.on('open', () => { on = true; w.end(buf); }); w.on('error', (e) => no(fail('Tidak bisa menulis ke ' + p + ' (' + e.code + ')', !on))); w.on('close', () => ok()); }); }
+let chain = Promise.resolve(); const seen = new Map(); // id → waktu: permintaan yang sama tidak dicetak dua kali
+function print(id, buf) {
+  const old = seen.get(id); if (old && Date.now() - old.t < 6e5) return old.p; const go = async () => { const P = C.printer; let m; if ((m = P.match(/^tcp:\/\/([^:/]+)(?::(\d+))?$/))) return tcp(m[1], +m[2] || 9100, buf); if (P.startsWith('win:')) return win(P.slice(4), buf); if (P.startsWith('file:')) return file(P.slice(5), buf); throw fail('Printer tidak dikenal: ' + P, true); };
+  const p = chain.then(go, go); chain = p.catch(() => { }); seen.set(id, { t: Date.now(), p }); p.catch((e) => { if (e.clean) seen.delete(id); }); for (const [k, v] of seen) if (Date.now() - v.t > 6e5) seen.delete(k); return p;
+}
+/* ---------- layanan lokal: dipakai J-POS di PC ini (127.0.0.1), atau satu jaringan bila --lan ---------- */
+const sh = (s) => createHash('sha256').update(String(s)).digest(), KEY = sh('Bearer ' + C.kunci), ORG = new Set([new URL(C.server).origin, 'https://localhost']);
+http.createServer((q, r) => {
+  const og = q.headers.origin || '', ok = ORG.has(og), out = (s, o) => { r.writeHead(s, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(ok ? { 'Access-Control-Allow-Origin': og, Vary: 'Origin', 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Private-Network': 'true', 'Access-Control-Max-Age': '600' } : {}) }); r.end(JSON.stringify(o)); };
+  if (og && !ok) return out(403, { e: 'Asal tidak diizinkan' }); if (q.method == 'OPTIONS') return out(200, {}); if (q.method != 'POST') return out(404, { e: 'Tidak ditemukan' }); if (!timingSafeEqual(sh(q.headers.authorization || ''), KEY)) return out(401, { e: 'Kunci tidak cocok dengan program di PC ini' });
+  let b = '', big = false; q.on('data', (d) => { b += d; if (b.length > 2e5) { big = true; q.destroy(); } }); q.on('end', async () => {
+    if (big) return; let j; try { j = JSON.parse(b || '{}'); } catch { return out(400, { e: 'Data rusak' }); } if (q.url == '/ping') return out(200, { ok: 1, printer: C.printer }); if (q.url != '/print') return out(404, { e: 'Tidak ditemukan' });
+    if (!/^[\w-]{6,60}$/.test(j.id || '') || typeof j.raw != 'string' || !/^[A-Za-z0-9+/]+=*$/.test(j.raw)) return out(400, { e: 'Data cetak tidak valid' }); try { await print(j.id, Buffer.from(j.raw, 'base64')); log('Tercetak (langsung)', j.id); out(200, { ok: 1 }); } catch (e) { log('GAGAL', e.message); out(502, { e: e.message, clean: e.clean }); }
+  });
+}).on('error', (e) => log('Layanan lokal tidak aktif: ' + (e.code == 'EADDRINUSE' ? 'port ' + C.port + ' sudah dipakai (program ini mungkin sudah berjalan)' : e.message))).listen(C.port, C.lan ? '0.0.0.0' : '127.0.0.1', () => { const ip = Object.values(os.networkInterfaces()).flat().filter((x) => x && x.family == 'IPv4' && !x.internal).map((x) => 'http://' + x.address + ':' + C.port); log('Siap di http://127.0.0.1:' + C.port + (C.lan && ip.length ? ' dan ' + ip.join(', ') : '')); });
+/* ---------- antrean server ---------- */
+async function call(p, b, ms) { const r = await fetch(C.server + '/api/print/agent/' + p, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + C.kunci }, body: JSON.stringify(b), signal: AbortSignal.timeout(ms || 40000) }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.e || 'Server menjawab ' + r.status), { status: r.status }); return j; }
+async function ack(b) { for (let i = 0; i < 8; i++) { try { return await call('done', b); } catch (e) { if (e.status && e.status < 500) return; await wait(3000 * (i + 1)); } } }
+async function loop() {
+  let bad = 0; const info = C.printer.slice(0, 60); log('Printer:', C.printer); for (;;) {
+    try { const w = await call('claim', { wait: 18, info }); if (bad) log('Tersambung lagi'); bad = 0; if (!w.ready) continue; const { job: j } = await call('claim', { wait: 0, info }); if (!j) continue; try { await print(j.id + '-' + j.claim, Buffer.from(j.raw, 'base64')); log('Tercetak', j.title); await ack({ id: j.id, claim: j.claim, ok: true }); } catch (e) { log('GAGAL', j.title, '-', e.message); await ack({ id: j.id, claim: j.claim, ok: false, clean: !!e.clean, err: e.message }); await wait(8000); } }
+    catch (e) { if (e.status == 401) { log(e.message); process.exitCode = 1; log('Antrean server berhenti. Cetak langsung dari PC ini tetap jalan.'); return; } if (!bad) log('Server tidak terjangkau, dicoba terus:', e.message); await wait(Math.min(60000, 3000 * 2 ** bad++)); }
+  }
+}
+if (A.tes) { const t = Buffer.from('\x1b@J-POS Bridge\nCetak tes berhasil\n' + new Date().toLocaleString('id-ID') + '\n\n\n\n\x1dVB\0', 'latin1'); print('tes' + Date.now(), t).then(() => { log('Cetak tes terkirim'); process.exit(0); }, (e) => { log('GAGAL', e.message); process.exit(1); }); } else loop();

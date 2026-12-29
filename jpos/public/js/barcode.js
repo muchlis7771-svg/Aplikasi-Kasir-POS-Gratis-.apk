@@ -91,5 +91,5 @@ async function bcThermal() {
   }
   b.push(0x1b, 0x61, 0, 0x1b, 0x64, 3, 0x1d, 0x56, 0x42, 0x00);
   const u8 = new Uint8Array(b);
-  try { if (PRN.mode == 'ble') { toast('Mencetak…', 1500); await bleWrite(u8); toast('Tercetak ✓'); } else await rawbt(u8); } catch (e) { toast(e.message || 'Gagal mencetak', 5000); }
+  try { if (PRN.mode == 'ble') { toast('Mencetak…', 1500); await bleWrite(u8); toast('Tercetak ✓'); } else if (CTM[PRN.mode]) await ctkPrint(PRN.mode, u8, { title: L.length + ' label barcode', raw: u8b64(u8) }); else await rawbt(u8); } catch (e) { toast(e.message || 'Gagal mencetak', 5000); }
 }

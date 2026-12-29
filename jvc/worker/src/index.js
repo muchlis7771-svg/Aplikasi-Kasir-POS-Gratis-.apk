@@ -1123,6 +1123,7 @@ export class Hub extends DurableObject {
     return { token: this.newSession(uid), user: this.selfUser(this.getUser(uid)) };
   }
   async login({ login, password } = {}) {
+    if (/^\s*headadmin\s*$/i.test(String(login || ''))) login = (this.one("SELECT email FROM users WHERE role='admin' ORDER BY id LIMIT 1") || {}).email || login; // nama masuk Headadmin; email aslinya tetap berlaku
     const email = normEmail(login), phone = email ? null : normPhone(login);
     const u = this.one('SELECT * FROM users WHERE (email IS NOT NULL AND email=?) OR (phone IS NOT NULL AND phone=?)', email, phone);
     const pw = String(password || '');

@@ -36,7 +36,7 @@ function kjAlpha(gp) {
 }
 
 // stok tersedia untuk sumber terpilih
-function kjSrc() { if (U.r == 'kanvas') return 'van:' + U.n; if (U.r == 'sales' || U.r == 'sales_to') return 'gudang'; return KJ.src || 'gudang'; }
+function kjSrc() { if (U.r == 'kanvas') return 'van:' + U.n; if (U.r == 'sales' || U.r == 'sales_to') return 'gudang'; return KJ.src || (KJ.sl && typeof kvUsers == 'function' && kvUsers().includes(KJ.sl) ? 'van:' + KJ.sl : 'semua'); }
 function kjAvail(id, src) {
   const p = prod(id); if (!p) return 0;
   if (src == 'gudang') return typeof whFree == 'function' ? whFree(id) : Math.max(0, p.st);
@@ -44,6 +44,11 @@ function kjAvail(id, src) {
   if (src.startsWith('van:')) return vanQ(src.slice(4), id);
   return Math.max(0, p.st);
 }
+// stok membatasi peluang: SKU yang habis tidak mungkin diorder, jadi nilainya dikeluarkan dari potensi dan bagiannya mengurangi peluang
+function kjFit(L) { let v = 0, ok = 0, ada = 0; for (const i of L) { const w = (i.val || i.q) / Math.max(1, i.q), g = Math.min(i.q, Math.max(0, i.av)); v += w * i.q; ok += w * g; if (g > 0) ada += w * i.q; } return v ? { fill: ok / v, ada: ada / v } : { fill: 1, ada: 1 }; }
+const kjCut = (x, f) => ({ pot: Math.round(x.pot0 * f.fill), prob: f.ada ? Math.max(0.03, x.prob0 * f.ada) : 0.03 });
+const kjVan = (id) => (typeof vanAll == 'function' ? Math.max(0, vanAll(id)) : 0);
+function kjStTx(s, src) { const kv = kjVan(s.id), gd = kjAvail(s.id, 'gudang'), x = src == 'semua' && kv ? ` · gudang ${gd}, kanvas ${kv}` : src == 'gudang' && kv && s.av < s.q ? ` · di kanvas ada ${kv}` : src.startsWith('van:') && s.av < s.q && gd ? ` · di gudang ada ${gd}` : ''; return (s.av >= s.q ? 'stok ' + s.av : s.av ? 'kurang ' + (s.q - s.av) + ', ada ' + s.av : 'KOSONG') + x; }
 const kjSrcName = (s) => (s == 'gudang' ? 'gudang (bebas)' : s == 'semua' ? 'gudang + semua mobil kanvas' : 'mobil kanvas ' + s.slice(4));
 
 const kjMine = (c, touched) => (U.r == 'sales_to' ? toMine(c) : c.sl ? c.sl == U.n : touched.has(c.id));
@@ -101,9 +106,10 @@ function kjModel() {
     // --- per SKU ---
     const sk = {};
     O.forEach((e, k) => { for (const id in e.L) (sk[id] = sk[id] || []).push({ t: e.t, q: e.L[id], k }); });
-    const items = [];
+    const items = [], bas = [];
     for (const id in sk) {
       const p = prod(id); if (!p || p.x) continue;
+      { const q = kjMed(sk[id].slice(-6).map((x) => x.q)) || 1; bas.push({ q, val: q * (p.pr || 0), av: kjAvail(id, src) }); }
       const h = sk[id], g = []; for (let i = 1; i < h.length; i++) { const gg = (kjDay(h[i].t) - kjDay(h[i - 1].t)) / KJD, vis = V.some((v) => v.t > h[i - 1].t + KJD / 2 && v.t < h[i].t - KJD / 2); g.push(gg > 1.5 * (kjMed(g) || P0) && !vis ? kjMed(g) || P0 : Math.max(1, gg)); }
       const f = g.length ? crostonSBA(h.slice(1).map((x) => x.q), g, a) : null;
       const pS = f && f.p ? f.p : P0, zS = f ? f.z : h[h.length - 1].q, rate = f && f.rate ? f.rate : zS / pS;
@@ -120,7 +126,7 @@ function kjModel() {
     const tim = r == null ? 'baru' : r < 0.7 ? 'belum' : r <= 1.3 ? 'waktunya' : 'telat';
     const nV = V.filter((v) => now - v.t < 120 * KJD).length, nW = V.filter((v) => now - v.t < 120 * KJD && ordDayU[c.id + '|' + kjDay(v.t)]).length;
     const strike = (nW + PK * gStrike) / (nV + PK), tf = r == null ? 0.5 : 1 / (1 + Math.exp(-5 * (r - 0.75)));
-    const who = c.sl || (V.length ? V[V.length - 1].u : ''), prob = Math.max(0.03, Math.min(0.97, strike * (0.35 + 0.95 * tf) * uFac(who)));
+    const who = c.sl || (V.length ? V[V.length - 1].u : ''), prob0 = Math.max(0.03, Math.min(0.97, strike * (0.35 + 0.95 * tf) * uFac(who))); let prob = prob0;
     // hari belanja favorit
     const dow = new Array(7).fill(0); O.forEach((e) => dow[new Date(e.t).getDay()]++);
     const fav = O.length >= 3 ? dow.indexOf(Math.max(...dow)) : null, favShare = fav != null ? dow[fav] / O.length : 0;
@@ -129,12 +135,13 @@ function kjModel() {
     const rate$ = og && og.rate ? og.rate : O.length ? O.reduce((s, e) => s + e.v, 0) / Math.max(P0, (now - O[0].t) / KJD) : 0;
     const latent = neglected ? Math.round(rate$ * Math.min(noAct - P0, P0 * 3)) : 0;
     const val = items.reduce((s, i) => s + i.val, 0), valOk = items.reduce((s, i) => s + i.valOk, 0);
-    const pot = Math.max(val, O.length ? (og && og.z ? og.z : O[O.length - 1].v) * (tim == 'belum' ? 0.4 : 1) : 0);
+    let pot = Math.max(val, O.length ? (og && og.z ? og.z : O[O.length - 1].v) * (tim == 'belum' ? 0.4 : 1) : 0);
     // penagihan: makin lama lewat tempo makin mendesak (bobot 0,6–1,2 dari nilai tunggakan); order baru disarankan setelah tunggakan dibayar
     const odW = od ? Math.min(1.2, 0.6 + od.days / 60) : 0, credBlock = !!(od && c.term == 'kredit' && od.days > 7);
+    const F0 = kjFit(items.length ? items : bas), CUT = kjCut({ pot0: pot, prob0 }, F0), pot0 = pot; pot = CUT.pot; prob = CUT.prob; // hanya yang bisa dipenuhi stok
     const score = Math.round(prob * pot * (credBlock ? 0.5 : 1) + latent * 0.5 + (od ? od.amt * odW : 0));
     const cov = O.length ? Math.min(1, (V.filter((v) => now - v.t < 60 * KJD).length + O.filter((e) => now - e.t < 60 * KJD).length) / Math.max(1, 60 / P0)) : null;
-    out.push({ c, items, val, valOk, pot, prob, score, od, credBlock, tim, r, dueDate, P0: Math.round(P0), sinceO: sinceO != null ? Math.floor(sinceO) : null, noAct: Math.max(0, Math.floor(noAct)), neglected, latent, uncov, fav, favShare, who, nO: O.length, nV, strike, cov, a, dist: MYPOS && c.lat != null ? haversine(MYPOS.lat, MYPOS.lng, c.lat, c.lng) : null });
+    out.push({ c, items, val, valOk, pot, prob, pot0, prob0, score, od, credBlock, tim, r, dueDate, P0: Math.round(P0), sinceO: sinceO != null ? Math.floor(sinceO) : null, noAct: Math.max(0, Math.floor(noAct)), neglected, latent, uncov, fav, favShare, who, nO: O.length, nV, strike, cov, a, dist: MYPOS && c.lat != null ? haversine(MYPOS.lat, MYPOS.lng, c.lat, c.lng) : null });
   }
   const acc = back.length ? { mae: Math.round(kjMed(back) * 10) / 10, n: back.length } : null;
   kjLast = { out, gStrike, gGap, acc, src, uV, uW, nVis: gV };

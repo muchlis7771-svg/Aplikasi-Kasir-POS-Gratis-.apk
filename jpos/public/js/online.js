@@ -33,7 +33,7 @@ setInterval(() => { if (U && S && S.srv) pollOrders(true); }, 30000);
 
 VW.onl = () => {
   if (!S.srv) return `<div class="cd"><h3>Pesanan meja (QR)</h3><p class="mu">Fitur ini butuh toko yang terdaftar di server (bukan mode lokal/demo).</p></div>`;
-  const tabs = `<div class="seg sc-tabs" style="margin-top:0">${[['ord', '📦 Pesanan'], ['set', '⚙️ Pengaturan']].map((t) => `<button class="${ONL.tab == t[0] ? 'a' : ''}" onclick="ONL.tab='${t[0]}';R()">${t[1]}${t[0] == 'ord' && ONL.orders.filter(needAct).length ? ' (' + ONL.orders.filter(needAct).length + ')' : ''}</button>`).join('')}</div>`;
+  const tabs = `<div class="seg sc-tabs" data-sw style="margin-top:0">${[['ord', '📦 Pesanan'], ['set', '⚙️ Pengaturan']].map((t) => `<button class="${ONL.tab == t[0] ? 'a' : ''}" onclick="ONL.tab='${t[0]}';R()">${t[1]}${t[0] == 'ord' && ONL.orders.filter(needAct).length ? ' (' + ONL.orders.filter(needAct).length + ')' : ''}</button>`).join('')}</div>`;
   if (ONL.tab == 'set') return tabs + `<div id="onlset" class="cd"><p class="mu">Memuat pengaturan…</p></div>`;
   const F = { act: (o) => needAct(o) || ['nego_toko', 'diproses', 'dikirim'].includes(o.status) || (!o.paid && o.status == 'selesai'), run: (o) => ['nego_toko', 'diproses', 'dikirim'].includes(o.status), done: (o) => o.status == 'selesai', unpaid: (o) => !o.paid && !['batal', 'ditolak'].includes(o.status), x: (o) => ['batal', 'ditolak'].includes(o.status), all: () => 1 };
   const L = ONL.orders.filter(F[ONL.f]), cnt = (k) => ONL.orders.filter(F[k]).length;

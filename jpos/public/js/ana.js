@@ -3,10 +3,11 @@
 const DAYMS = 864e5;
 // Pola beli tiap outlet per produk: rata-rata jarak antar pembelian & jumlah → produk yang "waktunya" dipesan lagi
 function reorderPlan(onlyMine) {
-  const now = Date.now(), out = [];
+  const now = Date.now(), out = [], src = U.r == 'kanvas' ? 'van:' + U.n : SLSR.includes(U.r) ? 'gudang' : 'semua';
   for (const c of S.c) {
-    if (c.x || (onlyMine && c.sl && c.sl != U.n)) continue;
-    const ss = S.sales.filter((s) => s.cu == c.id).sort((a, b) => a.t - b.t); if (!ss.length) continue;
+    if (c.x || (onlyMine && (U.r == 'sales_to' ? !toMine(c) : c.sl && c.sl != U.n))) continue;
+    const ss = U.r == 'sales_to' ? toIdx().H[c.id] || [] : S.sales.filter((s) => s.cu == c.id).sort((a, b) => a.t - b.t); // Sales TO: TO yang belum jadi nota ikut dihitung
+    if (!ss.length) continue;
     const lastT = ss[ss.length - 1].t, oInt = ss.length > 1 ? Math.max(1, (lastT - ss[0].t) / DAYMS / (ss.length - 1)) : null, since = (now - lastT) / DAYMS;
     const per = {};
     for (const s of ss) for (const i of s.L) { const q = i.q - (i.rq || 0); if (q <= 0) continue; (per[i.id] = per[i.id] || []).push({ t: s.t, q }); }
@@ -15,9 +16,9 @@ function reorderPlan(onlyMine) {
       const p = prod(pid); if (!p || p.x) continue;
       const last = h[h.length - 1], int = h.length > 1 ? Math.max(1, (last.t - h[0].t) / DAYMS / (h.length - 1)) : oInt || 14;
       const due = (last.t + int * DAYMS - now) / DAYMS, recent = h.slice(-3), qty = Math.max(1, Math.round(recent.reduce((a, x) => a + x.q, 0) / recent.length));
-      if (due <= 3) items.push({ id: pid, n: p.n, q: Math.min(qty, Math.max(0, p.st)) || qty, st: p.st, due: Math.round(due), int: Math.round(int), times: h.length, val: qty * p.pr });
+      if (due <= 3) { const av = kjAvail(pid, src); items.push({ id: pid, n: p.n, q: Math.min(qty, av) || qty, st: av, due: Math.round(due), int: Math.round(int), times: h.length, val: Math.min(qty, av) * p.pr }); } // nilai hanya dari stok yang benar-benar ada
     }
-    items.sort((a, b) => a.due - b.due || b.val - a.val);
+    items.sort((a, b) => (a.st > 0 ? 0 : 1) - (b.st > 0 ? 0 : 1) || a.due - b.due || b.val - a.val);
     const st = oInt == null ? (since > 14 ? 'lama' : 'baru') : since > oInt * 1.6 ? 'telat' : since >= oInt * 0.8 ? 'waktunya' : 'aman';
     if (items.length || st == 'telat' || st == 'lama')
       out.push({ c, items, val: items.reduce((a, i) => a + i.val, 0), since: Math.floor(since), int: oInt ? Math.round(oInt) : null, st, n: ss.length, dist: typeof MYPOS != 'undefined' && MYPOS && c.lat != null ? haversine(MYPOS.lat, MYPOS.lng, c.lat, c.lng) : null });
@@ -48,9 +49,9 @@ const GCOL = { A: 'g', B: '', C: 'o', D: 'r' }, STN = { telat: ['Terlambat order
 let ANA = { tab: 'jadwal' };
 VW.ana = () => {
   if (U.r == 'sales_to' && !ANA.to) { ANA.to = 1; ANA.tab = 'to'; }
-  const mine = SLSR.includes(U.r), tabs = [...(U.r == 'sales_to' ? [['to', '🎯 Potensi TO']] : []), ...(MGR(U.r) ? [['omzet', '📈 Omzet'], ['stok', '📦 Stok']] : []), ['jadwal', '📅 Jadwal kunjungan'], ...(U.r == 'sales_to' ? [] : [['order', '🎯 Saran order']]), ['tren', 'Tren produk'], ...(MGR(U.r) ? [['kredit', 'Kredit']] : [])];
+  const mine = SLSR.includes(U.r), tabs = [...(U.r == 'sales_to' ? [['to', '🎯 Potensi TO']] : []), ...(MGR(U.r) ? [['omzet', '📈 Omzet'], ['stok', '📦 Stok']] : []), ['jadwal', '📅 Jadwal kunjungan'], ['order', '🎯 Saran order'], ['tren', 'Tren produk'], ...(MGR(U.r) ? [['kredit', 'Kredit']] : [])];
   if (!tabs.some((t) => t[0] == ANA.tab)) ANA.tab = tabs[0][0];
-  let h = `<div class="seg" style="margin-top:0">${tabs.map((t) => `<button class="${ANA.tab == t[0] ? 'a' : ''}" onclick="ANA.tab='${t[0]}';R()">${t[1]}</button>`).join('')}</div>`;
+  let h = `<div class="seg" data-sw style="margin-top:0">${tabs.map((t) => `<button class="${ANA.tab == t[0] ? 'a' : ''}" onclick="ANA.tab='${t[0]}';R()">${t[1]}</button>`).join('')}</div>`;
   if (ANA.tab == 'to') return h + arScope(toAna);
   if (ANA.tab == 'omzet') return h + omzetView();
   if (ANA.tab == 'stok') return h + stokView();
@@ -60,8 +61,8 @@ VW.ana = () => {
     h += kpi([['Outlet perlu dikunjungi', P.filter((x) => x.st != 'aman').length], ['Potensi order', rp(tot)], ['Terlambat order', P.filter((x) => x.st == 'telat').length]])
       + `<div class="cd info"><small>Sistem membaca pola belanja tiap outlet (rata-rata jarak antar pembelian & jumlah tiap produk). Produk yang biasanya sudah waktunya dibeli lagi muncul di bawah, lengkap dengan jumlah saran.${mine ? ' Hanya outlet yang menjadi tanggung jawab Anda.' : ''}</small></div>`
       + (P.map((x, i) => `<div class="cd"><div class="row" style="margin:0"><span><b>${esc(x.c.n)}</b><br><small class="mu">Order terakhir ${x.since} hari lalu${x.int ? ' · biasanya tiap ' + x.int + ' hari' : ''} · ${x.n} transaksi${x.dist != null ? ' · ' + distStr(x.dist) : ''}${x.c.sl ? ' · sales ' + esc(x.c.sl) : ''}</small></span><span class="chip ${STN[x.st][1]}">${STN[x.st][0]}</span></div>
-${x.items.map((it) => `<div class="row" style="margin:4px 0"><span>${esc(it.n)}<br><small class="mu">${it.due < 0 ? 'lewat ' + -it.due + ' hari' : it.due == 0 ? 'hari ini' : it.due + ' hari lagi'} · tiap ±${it.int} hari · stok gudang ${it.st}</small></span><b>${it.q} <small class="mu">${rp(it.val)}</small></b></div>`).join('') || '<small class="mu">Belum ada pola produk — kunjungi untuk menawarkan.</small>'}
-<div class="wrap" style="margin-top:6px">${x.items.length && can('pos') ? `<button class="gh a" onclick="anaOrder(${i})">🛒 Buat order (${x.items.length} produk)</button>` : ''}${x.c.lat != null ? `<a class="gh" target="_blank" href="${mapsUrl(x.c)}">🧭 Navigasi</a>` : ''}${x.c.ph ? `<a class="gh" target="_blank" href="${esc(waLink(x.c.ph, 'Halo ' + x.c.n + ', stok ' + x.items.slice(0, 3).map((i) => i.n).join(', ') + ' sudah mau habis? Kami siap kirim.'))}">WA</a>` : ''}</div></div>`).join('') || '<div class="cd"><p class="mu">Belum ada data cukup. Saran muncul setelah outlet punya riwayat order.</p></div>');
+${x.items.map((it) => `<div class="row" style="margin:4px 0"><span>${esc(it.n)}<br><small class="mu">${it.due < 0 ? 'lewat ' + -it.due + ' hari' : it.due == 0 ? 'hari ini' : it.due + ' hari lagi'} · tiap ±${it.int} hari · ${it.st > 0 ? 'stok ' + (U.r == 'kanvas' ? 'mobil ' : SLSR.includes(U.r) ? 'gudang ' : '') + it.st : '<span class="rd">stok kosong, tidak dihitung</span>'}</small></span><b>${it.q} <small class="mu">${rp(it.val)}</small></b></div>`).join('') || '<small class="mu">Belum ada pola produk — kunjungi untuk menawarkan.</small>'}
+<div class="wrap" style="margin-top:6px">${x.items.some((it) => it.st > 0) && can('pos') ? `<button class="gh a" onclick="anaOrder(${i})">🛒 ${U.r == 'sales_to' ? 'Masukkan ke Keranjang TO' : 'Buat order'} (${x.items.filter((it) => it.st > 0).length} produk)</button>` : ''}${x.c.lat != null ? `<a class="gh" target="_blank" href="${mapsUrl(x.c)}">🧭 Navigasi</a>` : ''}${x.c.ph ? `<a class="gh" target="_blank" href="${esc(waLink(x.c.ph, 'Halo ' + x.c.n + ', stok ' + x.items.slice(0, 3).map((i) => i.n).join(', ') + ' sudah mau habis? Kami siap kirim.'))}">WA</a>` : ''}</div></div>`).join('') || '<div class="cd"><p class="mu">Belum ada data cukup. Saran muncul setelah outlet punya riwayat order.</p></div>');
     VW.ana.plan = P;
   } else if (ANA.tab == 'tren') {
     const T = prodTrend(), up = T.filter((x) => x.now > 0).sort((a, b) => b.g - a.g).slice(0, 8), down = T.filter((x) => x.prev > 0 && x.g < 0).sort((a, b) => a.g - b.g).slice(0, 8), run = T.filter((x) => x.cover != null && x.cover <= 14).sort((a, b) => a.cover - b.cover).slice(0, 8), dead = T.filter((x) => !x.now && !x.prev && x.p.st > 0).slice(0, 8);
@@ -77,6 +78,7 @@ ${x.items.map((it) => `<div class="row" style="margin:4px 0"><span>${esc(it.n)}<
 };
 function anaOrder(i) {
   const x = VW.ana.plan[i]; if (!x) return;
+  if (U.r == 'sales_to') return toPut(x.c.id, x.items.filter((it) => it.st > 0));
   if (cart.length && !confirm('Keranjang kasir saat ini akan diganti. Lanjut?')) return;
   cart = x.items.filter((it) => it.st > 0).map((it) => ({ id: it.id, q: Math.min(it.q, it.st), ld: '' })); cCu = x.c.id;
   go('pos'); setTimeout(() => cartOpen(true), 100); toast('Order untuk ' + x.c.n + ' disiapkan — periksa jumlah lalu simpan');

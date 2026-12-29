@@ -1,0 +1,50 @@
+# v234: cetak, scan, GPS, dan notifikasi tanpa APK
+
+## File
+| File | Isi |
+|---|---|
+| `public/js/capabilities.js` (baru) | `CAP` = kemampuan browser, `capGate(k, html)` = sembunyikan pilihan yang tidak didukung, lokasi terakhir, geser tab |
+| `public/js/cetak.js` (baru) | Jalur Serial/Bluetooth klasik, USB, PC kasir (LAN), relay, stasiun cetak, layar Printer & antrean |
+| `public/js/idbq.js` (baru) | Salinan antrean di IndexedDB: `pending / synced / conflict`, pemulihan, Background Sync |
+| `public/bridge/jpos-bridge.mjs` (baru) | Program cetak PC kasir, Node.js 18+, tanpa paket tambahan |
+| `worker/cetak.js` (baru) | `print_jobs`, `print_devices`, `receipt_links`, API, halaman `/struk/:tok`, cron |
+| `worker/push.js`, `worker/worker.js`, `public/sw.js` | Notifikasi selain absen, sambungan rute, `sync` |
+| `print.js`, `barcode.js`, `native.js`, `team.js`, `webcap.js`, `main.js`, `ha-vault.js`, `ha-tenant.js`, `worker/agent.js` | Tempelan kecil. Jalur lama (RawBT, BLE, driver, A4/A5, PDF, teks) tidak diubah |
+
+## Tabel D1 (dibuat otomatis, tidak ada tabel lama yang diubah)
+- `print_jobs(store_id,id,title,sale,kind,paper,copies,body,dev,status,maker,created,lease,claim,printer,tries,done,err,alerted)`; `status` hanya `queued / printed / failed`
+- `print_devices(store_id,id,name,kind,key_hash,info,seen,maker,created)`; `kind` = `bridge / station`
+- `receipt_links(tok,store_id,title,paper,body,created,exp)`; `push_msg(id,ep,title,body,tag,t)`
+
+## API
+| Rute | Siapa | Isi |
+|---|---|---|
+| `POST /api/print/jobs` | pengguna toko | `{id,title,sale,paper,copies,dev?,lines|raw}` → `{status,on}`. `id` sama = diabaikan |
+| `GET /api/print`, `GET /api/print/jobs/:id` | pengguna toko | daftar job dan stasiun / status satu job |
+| `POST /api/print/jobs/:id/retry`, `/cancel` | pengguna toko | |
+| `POST /api/print/claim`, `/done`, `/off` | tab stasiun | `wait:1-20` menunggu, `wait:0` mengambil satu job |
+| `POST /api/print/devices`, `DELETE …/:id` | pemilik, admin | kunci `pd_…` tampil sekali, server menyimpan SHA-256 |
+| `POST /api/print/agent/claim`, `/done` | bridge (`Bearer pd_…`) | sama dengan stasiun, hanya untuk tokonya |
+| `POST /api/print/link` → `GET /struk/:tok` | pengguna toko → siapa pun yang punya tautan | struk 58/80 mm, mati setelah 30 hari |
+| `POST http://127.0.0.1:9123/print` | J-POS di PC itu | `{id,raw}` base64 ESC/POS, `Bearer pd_…`, hanya dari alamat J-POS |
+
+## Aturan
+- Job yang sudah diambil tetapi tidak ada kabar 90 detik menjadi `failed` "cek kertas", tidak dicetak ulang sendiri. Yang aman diulang hanya kegagalan sebelum ada data terkirim (`clean`).
+- Job menunggu lebih dari 5 menit: notifikasi browser ke pembuat dan pemilik, serta WA / email / Telegram yang sudah diatur di laporan otomatis. Lebih dari 12 jam: kedaluwarsa.
+- Bridge memakai HTTP, bukan WebSocket.
+
+## Batas yang tidak bisa dilewati
+- iPhone tidak memberi browser akses Bluetooth / USB: pakai stasiun cetak atau AirPrint.
+- USB langsung di Windows biasanya ditolak karena drivernya sudah memegang printer: pakai driver atau bridge.
+- PC lain lewat LAN butuh Chrome 142+; Background Sync hanya Chrome / Edge.
+- Browser tidak bisa melacak GPS saat layar tertutup. Peran lapangan di browser mati secara bawaan (`set.webField`).
+
+## Mundur
+`npx wrangler rollback 7243096f-1259-4a3c-826b-3a4f51bca072` (v233). Tabel baru boleh dibiarkan.
+
+Alamat Head Admin tiap aplikasi: JCOFFE `/admin`, JParc `/admin`, JKam `/?app=headadmin`, JVC `/#/login`, JTRADING `/#/admin`, Jpres `/`.
+
+## Peluang order mengikuti stok
+- Bawaan pemilik / admin: gudang + kanvas (dirinci "gudang x, kanvas y"). Sales dan Sales TO: gudang tanpa barang di mobil kanvas. Kanvas: mobilnya sendiri.
+- Potensi hanya menghitung jumlah yang bisa dipenuhi; peluang dikalikan bagian SKU yang masih ada; semua kosong = 3% dan Rp0. Stok dibagi berurutan sepanjang rute. Kelas A/B/C tetap dari nilai belanja.
+- Sales TO: tab Saran order, pintasan Riwayat TO, Stok, Target, Peta kios, serta pengaturan printer dan scanner.
