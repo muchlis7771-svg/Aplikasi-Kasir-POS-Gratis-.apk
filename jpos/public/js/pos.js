@@ -79,31 +79,32 @@ function creditInfo() {
   const c = cCu ? cust(cCu) : null; if (!c) return '';
   if (c.term != 'kredit') return `<small class="mu">Outlet ${esc(c.n)}: tunai saja</small>` + credWarnH();
   const out = outOf(c.id), od = overdue(c.id);
-  return `<small>Limit ${rp(c.lim)} · terpakai ${rp(out)} · <b class="${c.lim - out < 0 ? 'rd' : 'gr'}">sisa ${rp(c.lim - out)}</b>${od ? ` · <b class="rd">jatuh tempo ${rp(od)}</b>` : ''}</small>` + credWarnH();
+  return `<small>Limit ${rp(c.lim)} · terpakai ${rp(out)} · <b class="${c.lim - out < 0 ? 'rd' : 'gr'}">sisa ${rp(c.lim - out)}</b>${od ? ` · <b class="rd">jatuh tempo ${rp(od)}</b>` : ''}</small>` + (crXo(c.id) ? `<small class="mu">TO kredit belum diproses ${rp(crXo(c.id))} ikut dihitung ke limit</small>` : '') + credWarnH();
 }
 function cartH() {
   const items = cart.filter((i) => prod(i.id)), r = items.length ? calc(items.map((i) => ({ id: i.id, q: i.q, ld: i.ld, free: i.free })), cCd, cCdRp) : { lines: [], sub: 0, ldt: 0, cdA: 0, cdFlat: 0, disc: 0, tax: 0, tot: 0 };
   const needCI = ciNeeded() && cCu && !(openCI(U.n) && openCI(U.n).cid == cCu); // outlet dipilih tapi belum check-in di sana — transaksi dikunci (khusus tim lapangan)
   const credOk = cCu && cust(cCu) && cust(cCu).term == 'kredit'; // kredit hanya untuk outlet yang diizinkan pemilik — cegah salah pilih di outlet tunai saja
-  const outs = S.c.filter((c) => !c.x).sort((a, b) => ((U.r == 'sales' || U.r == 'kanvas') ? (b.sl == U.n) - (a.sl == U.n) : 0) || a.n.localeCompare(b.n));
+  const outs = S.c.filter((c) => !c.x).sort((a, b) => (SLSR.includes(U.r) ? (b.sl == U.n) - (a.sl == U.n) : 0) || a.n.localeCompare(b.n));
   let h = `<div class="cthd"><h3>Keranjang</h3><button class="gh x" onclick="cartOpen(false)">Tutup ✕</button></div>`;
   h += r.lines.length ? r.lines.map((l, idx) => {
     const ci = items[idx], cidx = cart.indexOf(ci), autoPromo = l.free && ci.promoId;
     return `<div class="ci">${l.free ? `<small class="gr">🎁 Bonus (gratis)${autoPromo ? ' · otomatis dari promo' : ''}</small>` : ''}<div class="t"><b>${esc(l.n)}</b><b>${rp(l.p * l.q - l.dd)}</b></div><small>${rp(l.p)} × ${l.q}${l.dd ? ` · diskon ${rp(l.dd)}${l.tier ? ' (grosir ' + esc(l.tier) + '%)' : ''}` : ''}</small>${autoPromo ? '' : `<div class="qt" style="margin-top:6px"><button onclick="pstep(${cidx},-1)">−</button><input type="number" min="1" value="${l.q}" onchange="pset(${cidx},this.value)"><button onclick="pstep(${cidx},1)">+</button>${l.free ? '' : `<input placeholder="Disk % (5+2)" value="${esc(ci.ld || '')}" onchange="pld(${cidx},this.value)" style="flex:1">`}<button onclick="pdel(${cidx})">✕</button></div>`}${cartMgn(l, r)}</div>`;
   }).join('') : '<p class="mu">Belum ada item. Ketuk produk atau scan barcode.</p>';
   if (r.bdlApplied && r.bdlApplied.length) h += `<div class="cd" style="padding:8px;margin-top:6px"><small class="gr">🎁 Promo otomatis aktif: ${r.bdlApplied.map((a) => esc(a.n) + (a.mult > 1 ? ' ×' + a.mult : '') + ' (−' + rp(a.d) + ')').join(', ')}</small></div>`;
-  h += `<div class="wrap" style="margin-top:8px"><button class="gh opick" style="flex:1" onclick="outPick()">${cCu && cust(cCu) ? '📍 <b>' + esc(cust(cCu).n) + '</b>' + (cust(cCu).kd ? ' <small class="kd">' + esc(cust(cCu).kd) + '</small>' : '') : '🔎 ' + ((U.r == 'sales' || U.r == 'kanvas') ? 'Pilih / cari outlet…' : 'Pelanggan umum — cari outlet…')}</button><button class="gh" onclick="outletForm(null,function(id){pcu(id);R()})">+ Outlet</button></div>${creditInfo()}`;
-  if (U.r == 'owner' && typeof tgtUsers == 'function') { const SK = tgtUsers().filter((u) => ['sales', 'kanvas'].includes(u.r)); if (SK.length) h += `<details class="casw" ${cAs ? 'open' : ''}><summary>${ico('info')}<span>Omzet dicatat atas nama <b>${cAs ? esc(cAs) : 'Anda'}</b></span><u>Ubah</u></summary><small class="mu">Pilih karyawan bila order ini milik mereka, misalnya saat membetulkan nota.</small><select onchange="cAs=this.value;cartUp()">${['<option value="">— atas nama sendiri (pemilik) —</option>', ...SK.map((u) => `<option value="${esc(u.n)}" ${cAs == u.n ? 'selected' : ''}>${esc(u.n)} (${esc(ROLE[u.r] || u.r)})</option>`)].join('')}</select></details>`; }
+  h += `<div class="wrap" style="margin-top:8px"><button class="gh opick" style="flex:1" onclick="outPick()">${cCu && cust(cCu) ? '📍 <b>' + esc(cust(cCu).n) + '</b>' + (cust(cCu).kd ? ' <small class="kd">' + esc(cust(cCu).kd) + '</small>' : '') : '🔎 ' + (SLSR.includes(U.r) ? 'Pilih / cari outlet…' : 'Pelanggan umum — cari outlet…')}</button><button class="gh" onclick="outletForm(null,function(id){pcu(id);R()})">+ Outlet</button></div>${creditInfo()}`;
+  if (U.r == 'owner' && typeof tgtUsers == 'function') { const SK = tgtUsers().filter((u) => SLSR.includes(u.r)); if (SK.length) h += `<details class="casw" ${cAs ? 'open' : ''}><summary>${ico('info')}<span>Omzet dicatat atas nama <b>${cAs ? esc(cAs) : 'Anda'}</b></span><u>Ubah</u></summary><small class="mu">Pilih karyawan bila order ini milik mereka, misalnya saat membetulkan nota.</small><select onchange="cAs=this.value;cartUp()">${['<option value="">— atas nama sendiri (pemilik) —</option>', ...SK.map((u) => `<option value="${esc(u.n)}" ${cAs == u.n ? 'selected' : ''}>${esc(u.n)} (${esc(ROLE[u.r] || u.r)})</option>`)].join('')}</select></details>`; }
   if ((needCI || !credOk) && cPay == 'Piutang') cPay = 'Tunai';
   h += `<div class="seg">${['Tunai', 'QRIS', 'Transfer', 'Piutang'].map((m) => `<button class="${cPay == m ? 'a' : ''}" ${m == 'Piutang' && (needCI || !credOk) ? `disabled title="${needCI ? 'Check-in di outlet ini dulu untuk order kredit' : !cCu ? 'Pilih outlet pelanggan dulu' : 'Outlet ini tunai saja — kredit dinonaktifkan pemilik'}"` : ''} onclick="ppay('${m}')">${m == 'Piutang' ? 'Kredit' : m}</button>`).join('')}</div>`;
-  if ((cPay == 'QRIS' || cPay == 'Transfer') && typeof payBtn == 'function') { const b = payBtn(cPay, r.tot); if (b) h += `<div class="wrap" style="margin:6px 0">${b}</div>`; }
-  if (pkgHas('kirim') && S.srv && cCu && U.r != 'kanvas') h += `<label class="row" style="margin:6px 0"><span>🚚 Diantar tim dropping${krOn() && cPay != 'Piutang' ? '<br><small class="or">Dibayar ' + cPay + ' saat barang tiba (ditagih dropping)</small>' : ''}</span><input type="checkbox" style="width:auto" ${krOn() ? 'checked' : ''} onchange="cKr=this.checked;cartUp()"></label>`;
+  if (U.r != 'sales_to' && (cPay == 'QRIS' || cPay == 'Transfer') && typeof payBtn == 'function') { const b = payBtn(cPay, r.tot); if (b) h += `<div class="wrap" style="margin:6px 0">${b}</div>`; }
+  if (pkgHas('kirim') && S.srv && cCu && U.r != 'kanvas' && U.r != 'sales_to') h += `<label class="row" style="margin:6px 0"><span>🚚 Diantar tim dropping${krOn() && cPay != 'Piutang' ? '<br><small class="or">Dibayar ' + cPay + ' saat barang tiba (ditagih dropping)</small>' : ''}</span><input type="checkbox" style="width:auto" ${krOn() ? 'checked' : ''} onchange="cKr=this.checked;cartUp()"></label>`;
   if (ciNeeded() && cCu) { const cur = openCI(U.n); h += cur && cur.cid == cCu ? `<small class="gr">📍 Check-in aktif di outlet ini</small>` : `<div class="cinfo">${ico('info')}<span>Check-in dulu di outlet ini untuk menyimpan order</span><button class="gh a" onclick="checkIn('${cCu}').then(cartUp)">Check-in</button></div>`; }
-  if (cPay == 'Piutang') h += `<div class="fm2"><input type="number" placeholder="DP dibayar (opsional)" value="${cDp || ''}" onchange="cDp=num(this.value);cartUp()"><select onchange="cDpm=this.value"><option ${cDpm == 'Tunai' ? 'selected' : ''}>Tunai</option><option ${cDpm == 'Transfer' ? 'selected' : ''}>Transfer</option><option ${cDpm == 'QRIS' ? 'selected' : ''}>QRIS</option></select></div>`;
-  h += `<input placeholder="Catatan" value="${esc(cNote)}" onchange="cNote=this.value" style="margin-top:6px">`;
+  if (cPay == 'Piutang' && U.r != 'sales_to') h += `<div class="fm2"><input type="number" placeholder="DP dibayar (opsional)" value="${cDp || ''}" onchange="cDp=num(this.value);cartUp()"><select onchange="cDpm=this.value"><option ${cDpm == 'Tunai' ? 'selected' : ''}>Tunai</option><option ${cDpm == 'Transfer' ? 'selected' : ''}>Transfer</option><option ${cDpm == 'QRIS' ? 'selected' : ''}>QRIS</option></select></div>`;
+  h += `<input placeholder="Catatan" value="${esc(cNote)}" onchange="cNote=this.value;toDraftSave()" style="margin-top:6px">`;
   h += `<div class="tt" style="margin-top:8px">${row('Subtotal', rp(r.sub))}${row('Diskon item', rp(-r.ldt))}${r.cdPct ? row('Diskon total %', rp(-r.cdPct)) : ''}${r.cdFlat ? row('Diskon total Rp', rp(-r.cdFlat)) : ''}${row('PPN ' + (S.set.ppn || 0) + '%', rp(r.tax))}<h2>${rp(r.tot)}</h2></div>`;
-  if (cPay == 'Piutang' && r.tot) h += `<small>Piutang baru: <b>${rp(r.tot - Math.min(cDp, r.tot))}</b></small>`;
-  h += `<div class="seg"><button onclick="ptahan()">Tahan</button><button onclick="planjut()">Lanjut (${S.hold.length})</button></div><button class="pr" ${items.length && !needCI ? '' : 'disabled'} onclick="pbayar()">${needCI ? 'Check-in dulu untuk order' : (U.r == 'sales' || U.r == 'kanvas' || U.r == 'dropping') || krOn() || cPay == 'Piutang' ? '📝 Simpan order' : 'Bayar'}</button>`;
+  if (U.r == 'sales_to') h += (r.lines.length ? toDiscH(r) : cCu && toHist(cCu).length ? `<button class="gh" style="width:100%;margin-top:6px" onclick="reOrder('${cCu}')">${ico('redo')} Ulangi order terakhir outlet ini</button>` : '') + '<small class="mu">TO masuk antrean cetak admin. Stok dan piutang baru berubah setelah admin memprosesnya.</small>';
+  else if (cPay == 'Piutang' && r.tot) h += `<small>Piutang baru: <b>${rp(r.tot - Math.min(cDp, r.tot))}</b></small>`;
+  h += `<div class="seg"><button onclick="ptahan()">Tahan</button><button onclick="planjut()">Lanjut (${S.hold.length})</button></div><button class="pr" ${items.length && !needCI ? '' : 'disabled'} onclick="pbayar()">${needCI ? 'Check-in dulu untuk order' : U.r == 'sales_to' ? '📝 Simpan TO' : FLDR.includes(U.r) || krOn() || cPay == 'Piutang' ? '📝 Simpan order' : 'Bayar'}</button>`;
   return h;
 }
 const cbarH = () => { const n = cart.reduce((a, i) => a + i.q, 0), t = cart.filter((i) => prod(i.id)).length ? calc(cartItems(), cCd, cCdRp).tot : 0; return `<span>🛒 ${n} item${S.hold.length ? ' · ' + S.hold.length + ' ditahan' : ''}</span><span>${rp(t)} ›</span>`; };
@@ -123,13 +124,13 @@ function applyAutoPromos() {
   }
   return changed;
 }
-function cartUp() { applyAutoPromos(); const el = $('#ct'); if (!el) return; el.innerHTML = cartH(); const b = $('#cb'); if (b) b.innerHTML = cbarH(); }
+function cartUp() { applyAutoPromos(); toDraftSave(); const el = $('#ct'); if (!el) return; el.innerHTML = cartH(); const b = $('#cb'); if (b) b.innerHTML = cbarH(); }
 const cartOpen = (o) => { const el = $('#ct'); if (el) el.classList.toggle('open', o); };
 VW.pos = () => {
-  if ((U.r == 'sales' || U.r == 'kanvas') && !S.c.length && !cCu) { /* sales boleh tambah outlet langsung dari keranjang */ }
+  if (SLSR.includes(U.r) && !S.c.length && !cCu) { /* sales boleh tambah outlet langsung dari keranjang */ }
   return (typeof shBar == 'function' ? shBar() : '') + `<div class="pos"><section><div class="srch"><input id="pq" placeholder="Cari nama / SKU — Enter menambah" value="${esc(pQ)}" oninput="pQ=this.value;$('#pg').innerHTML=gridH()" onkeydown="pkey(event)"><button class="gh" onclick="scanAdd()" title="Scan barcode / kamera">${ico('scan')}</button></div><div id="pcats">${catsH()}</div><div id="pfilt">${pfiltH()}</div><div class="grid" id="pg">${gridH()}</div></section><aside class="cd" id="ct">${cartH()}</aside></div><div class="cartbar" id="cb" onclick="cartOpen(true)">${cbarH()}</div>`;
 };
-VW.pos.after = () => { if (applyAutoPromos()) cartUp(); };
+VW.pos.after = () => { if (U.r == 'sales_to' && TODL != toDK()) { toDraftLoad(); if (cart.length) cartUp(); } if (applyAutoPromos()) cartUp(); };
 function pkey(e) {
   if (e.key != 'Enter') return; const v = e.target.value.trim(); if (!v) return;
   const p = bySku(v) || (actProds().filter((x) => x.n.toLowerCase().includes(v.toLowerCase())).length == 1 ? actProds().find((x) => x.n.toLowerCase().includes(v.toLowerCase())) : null);
@@ -160,7 +161,7 @@ function outPick() {
     let L = S.c.filter((c) => !c.x && (!t || (c.n + ' ' + (c.kd || '') + ' ' + (c.ad || '')).toLowerCase().includes(t)));
     if (!all && !t && MYPOS) L = L.filter((c) => c.lat != null && haversine(MYPOS.lat, MYPOS.lng, c.lat, c.lng) <= oRad);
     L = L.map((c) => ({ c, d: dTo(c) })).sort((a, b) => (a.d ?? 1e12) - (b.d ?? 1e12) || a.c.n.localeCompare(b.c.n)).slice(0, 80);
-    $('#opl', m).innerHTML = (U.r != 'sales' && !t ? `<button data-id=""><b>Pelanggan umum</b><small class="mu">tanpa outlet</small></button>` : '') + (L.map(({ c, d }) => `<button data-id="${esc(c.id)}" class="${cCu == c.id ? 'a' : ''}"><span><b>${esc(c.n)}</b> ${c.kd ? '<small class="kd">' + esc(c.kd) + '</small>' : ''}<br><small class="mu">${esc(c.ad || '')}${c.term == 'kredit' ? ' · ★ kredit' : ''}</small></span><small>${d != null ? distStr(d) : ''}</small></button>`).join('') || `<p class="mu">${!all && !MYPOS ? '📡 Mengambil lokasi… atau ketuk "Semua".' : t ? 'Outlet tidak ditemukan.' : 'Tidak ada outlet dalam radius ' + oRad / 1000 + ' km. Ketuk "Semua" atau cari nama.'}</p>`);
+    $('#opl', m).innerHTML = (U.r != 'sales' && U.r != 'sales_to' && !t ? `<button data-id=""><b>Pelanggan umum</b><small class="mu">tanpa outlet</small></button>` : '') + (L.map(({ c, d }) => `<button data-id="${esc(c.id)}" class="${cCu == c.id ? 'a' : ''}"><span><b>${esc(c.n)}</b> ${c.kd ? '<small class="kd">' + esc(c.kd) + '</small>' : ''}<br><small class="mu">${esc(c.ad || '')}${c.term == 'kredit' ? ' · ★ kredit' : ''}</small></span><small>${d != null ? distStr(d) : ''}</small></button>`).join('') || `<p class="mu">${!all && !MYPOS ? '📡 Mengambil lokasi… atau ketuk "Semua".' : t ? 'Outlet tidak ditemukan.' : 'Tidak ada outlet dalam radius ' + oRad / 1000 + ' km. Ketuk "Semua" atau cari nama.'}</p>`);
     $$('#opl [data-id]', m).forEach((b) => (b.onclick = () => { m.close(); pcu(b.dataset.id); }));
   };
   $('#opq', m).oninput = (e) => { q = e.target.value; draw(); };
@@ -185,6 +186,7 @@ function ptahan() { if (!cart.length) return toast('Keranjang kosong'); S.hold.p
 function planjut() { if (!S.hold.length) return toast('Tidak ada transaksi ditahan'); if (cart.length && !confirm('Keranjang saat ini akan diganti. Lanjutkan?')) return; const h = S.hold.pop(); ({ cart, cCd, cPay, cCu, cDp, cDpm, cNote } = h); cCdRp = h.cCdRp || 0; cKr = h.cKr == null ? null : !!h.cKr; cAs = h.cAs || ''; save(); cartUp(); }
 async function pbayar() {
   try {
+    if (U.r == 'sales_to') return await toBayar(); // taking order murni: tidak membuat nota (js/salesto.js)
     // bayar langsung QRIS / Transfer → tampilkan QRIS / rekening toko ke pelanggan dulu
     const now = !(U.r == 'sales' || krOn() || cPay == 'Piutang');
     if (now && (cPay == 'QRIS' || cPay == 'Transfer') && typeof payShow == 'function') { const t = calc(cartItems(), cCd, cCdRp).tot; if (!(await payShow(cPay, t, (cCu && cust(cCu) ? cust(cCu).n + ' · ' : '') + 'Pembayaran ' + cPay))) return; }

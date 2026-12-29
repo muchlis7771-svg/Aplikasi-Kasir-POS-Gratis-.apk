@@ -1,6 +1,6 @@
 'use strict';
 /* ============ WAJIB ABSEN + ALARM PENGINGAT ============ */
-const ABSROLES = ['admin', 'akuntan', 'kasir', 'spg', 'sales', 'kanvas', 'dropping', 'barista', 'pelayan'];
+const ABSROLES = ['admin', 'akuntan', 'kasir', 'spg', 'sales', 'sales_to', 'kanvas', 'dropping', 'barista', 'pelayan'];
 const gNow = () => (typeof trustNow == 'function' && trustNow()) || Date.now();     // jam tepercaya (server) bila ada, agar tanggal HP tidak bisa dipakai mengakali
 const absReq = () => !!(U && S && !S.locked && S.set.absReq !== false && (ABSROLES.includes(U.r) || (U.r == 'owner' && S.set.absOwn === true)));
 const absDone = () => S.att.some((a) => a.u == U.n && a.k == 'in' && dkey(a.t) == dkey(gNow()));
@@ -39,7 +39,8 @@ function almToggleDev() { const on = LS.get('jpos:alm', '1') != '0'; LS.set('jpo
 /* ---------- alarm di HP (notifikasi terjadwal, tetap berbunyi walau aplikasi ditutup) ---------- */
 let almSig = '';
 async function almSync(force) {
-  const LN = typeof plug == 'function' && isNative() && plug('LocalNotifications'); if (!LN) return;
+  if (!isNative()) return pushSync(); // browser: pengingat lewat Web Push bila pengguna sudah mengizinkan (js/webcap.js)
+  const LN = typeof plug == 'function' && plug('LocalNotifications'); if (!LN) return;
   const on = !!(U && S && almOn()), sig = on ? [U.n, almTime(), S.set.almMg !== false, absDone(), dkey(gNow())].join('|') : 'off';
   if (!force && sig == almSig) return; almSig = sig;
   try {
@@ -65,7 +66,7 @@ function ringStart() {
   if ($('#almring') || $('.md,.scan')) return;   // jangan menutupi kamera selfie / dialog yang sedang dipakai
   const el = document.createElement('div'); el.id = 'almring';
   el.innerHTML = `<div class="rg"><div class="rb">⏰</div><h2>Waktunya absen masuk!</h2><p>${hm(gNow())} · ${esc(U.n)}</p><button class="gbtn" onclick="ringStop();clock('in')">Absen sekarang</button><button class="gh" onclick="ringSnooze()">Tunda 5 menit</button><button class="gh d" onclick="ringOff()">Matikan alarm hari ini</button></div>`;
-  document.body.appendChild(el);
+  document.body.appendChild(el); if (document.hidden) webNotif('Waktunya absen masuk', (S.name || 'J-POS') + ' · buka J-POS lalu tekan Absen masuk', 'absen');
   try { const AC = window.AudioContext || window.webkitAudioContext; ringCtx = new AC(); let f = 0; const beep = () => { const o = ringCtx.createOscillator(), g = ringCtx.createGain(); o.type = 'square'; o.frequency.value = f++ % 2 ? 660 : 990; g.gain.value = 1; o.connect(g); g.connect(ringCtx.destination); o.start(); o.stop(ringCtx.currentTime + 0.22); }; ringCtx.resume && ringCtx.resume(); beep(); ringT = setInterval(beep, 450); } catch (e) { }
   try { navigator.vibrate && (navigator.vibrate([500, 200, 500, 200, 500]), ringVib = setInterval(() => navigator.vibrate([500, 200, 500, 200, 500]), 2500)); } catch (e) { }
 }

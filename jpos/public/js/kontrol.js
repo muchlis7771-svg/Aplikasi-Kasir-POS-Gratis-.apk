@@ -13,7 +13,7 @@ function tierHelp() {
 
 /* ---------- kredit: peringatan di keranjang ---------- */
 function credWarnH() {
-  if (!cCu) return ''; const items = cart.filter((i) => prod(i.id)), tot = items.length && cPay == 'Piutang' ? calc(cartItems(), cCd, cCdRp).tot : 0, K = credChk(cCu, Math.max(0, tot - Math.min(cDp || 0, tot))); if (!K || (!K.over && !K.od)) return '';
+  if (!cCu) return ''; const items = cart.filter((i) => prod(i.id)), tot = items.length && cPay == 'Piutang' ? calc(cartItems(), cCd, cCdRp).tot : 0, K = credChk(cCu, Math.max(0, tot - Math.min(cDp || 0, tot)), crXo(cCu)); if (!K || (!K.over && !K.od)) return '';
   const lock = K.why.length && cPay == 'Piutang';
   return `<div class="mwarn ${K.why.length ? 'b' : ''}" role="alert" style="margin-top:6px">${ico('warn')}<span>${credMsg(K).split('\n').map(esc).join('<br>')}${lock ? '<br>' + (U.r == 'owner' ? 'Anda bisa tetap melanjutkan; keputusan ini dicatat.' : 'Order kredit perlu PIN pemilik. Bayar tunai tetap bisa.') : ''}</span></div>`;
 }
@@ -22,11 +22,11 @@ function credWarnH() {
    Toko online: PIN diperiksa SERVER lalu diberi token yang terikat ke nomor nota ini, jadi tidak bisa dipakai ulang.
    Tanpa internet: hanya bisa bila pemilik pernah login di HP ini (sidik PIN tersimpan lokal). */
 async function credGate(tot) {
-  if (cPay != 'Piutang' || !cCu) return {}; const K = credChk(cCu, Math.max(0, tot - Math.min(cDp || 0, tot))); if (!K) return {};
+  if (cPay != 'Piutang' || !cCu) return {}; const K = credChk(cCu, Math.max(0, tot - Math.min(cDp || 0, tot)), crXo(cCu)); if (!K) return {};
   const crw = K.od > 0 ? { crw: { od: K.od, n: K.nOd, d: K.days } } : {};
   if (U.r == 'owner') return !K.over && !K.od ? {} : confirm(credMsg(K) + '\n\nSebagai pemilik, tetap lanjutkan? Keputusan ini dicatat di log.') ? { ovr: { by: U.n, self: 1, why: K.why.length ? K.why : ['tempo'], over: K.over, od: K.od }, ...crw } : null;
   if (!K.why.length) return K.od > 0 ? (confirm(credMsg(K) + '\n\nTetap simpan order kredit ini? Peringatan ini dicatat di log.') ? crw : null) : {};
-  const no = 'sale-' + S.dv + TABX + '-' + S.seq++, r = await ovrAsk(K, no, tot); return r ? { ovr: r, no, ...crw } : null;
+  const no = (U.r == 'sales_to' ? 'to-' : 'sale-') + S.dv + TABX + '-' + S.seq++, r = await ovrAsk(K, no, tot); return r ? { ovr: r, no, ...crw } : null;
 }
 // PIN pemilik tanpa internet. Hanya di HP yang PIN pemiliknya pernah dibenarkan server dalam OVD hari terakhir, paling banyak OVM persetujuan menunggu kirim.
 // Bersama nota ikut bukti (HMAC dari PIN + nomor nota + outlet + total). Server memeriksanya dengan PIN pemilik yang berlaku; PIN sendiri tidak pernah dikirim / disimpan.

@@ -20,6 +20,7 @@ import { HASCHEMA, HAALTER, haAdmin, runJobs, kbJob, markTests, health } from '.
 import { storeStat } from './stat.js';
 import { auditable, auditOf, audit } from './audit.js';
 import { gwHook } from './gateway.js';
+import { PUSHSCHEMA, pushRoutes, pushCron } from './push.js';
 const TRYSCHEMA = ['CREATE TABLE IF NOT EXISTS web_try(id INTEGER PRIMARY KEY AUTOINCREMENT,t INTEGER,app TEXT,how TEXT,src TEXT,dv TEXT,inch TEXT,ip TEXT)'];
 import { aiJudge, ruleScore } from './agent.js';
 import { backupDaily, backupList, backupGet, backupPreReset } from './backup.js';
@@ -41,10 +42,10 @@ async function pbkdf2(pass, salt, it) {
 }
 const hp = (pin, sid, name) => pbkdf2(String(pin), sid + ':' + name.toLowerCase(), 20000);
 const PIN = /^\d{4,8}$/, SID = /^[a-z0-9]{6,20}$/, NO = /^[A-Za-z0-9_-]{3,40}$/, NAME = /^[\p{L}\p{N} ._-]{2,40}$/u;
-const ROLES = ['owner', 'admin', 'akuntan', 'kasir', 'spg', 'sales', 'kanvas', 'dropping', 'barista', 'pelayan'];
+const ROLES = ['owner', 'admin', 'akuntan', 'kasir', 'spg', 'sales', 'sales_to', 'kanvas', 'dropping', 'barista', 'pelayan'];
 // kunci tema aplikasi yang valid (harus sama dengan THEMES di public/js/dash.js) — dipakai Head Admin utk tema layar login/registrasi semua pengguna
 const UI_THEMES = ['terang', 'gelap', 'modern', 'klasik', 'robot', 'minimalis', 'mewah', 'ceria', 'alam', 'cafe', 'cahaya'];
-const KINDS = new Set(['sale', 'pay', 'retur', 'stk', 'apay', 'opn', 'exp', 'cap', 'jm', 'pu', 'cu', 'set', 'in', 'out', 'visit', 'loc', 'vout', 'sup', 'po', 'rcv', 'dlv', 'kas', 'sec', 'face', 'bst', 'tgt', 'shf', 'shs', 'tsk', 'kvl', 'kvb', 'kvr', 'gji', 'preq', 'bdl', 'rst', 'rstSel', 'saleEdit', 'saleDelete', 'cred', 'rtb']); // saleEdit/saleDelete/cred baru diterima sejak v227 (dulu ditolak 'format' sehingga koreksi nota hanya ada di HP pembuatnya)
+const KINDS = new Set(['sale', 'pay', 'retur', 'stk', 'apay', 'opn', 'exp', 'cap', 'jm', 'pu', 'cu', 'set', 'in', 'out', 'visit', 'loc', 'vout', 'sup', 'po', 'rcv', 'dlv', 'kas', 'sec', 'face', 'bst', 'tgt', 'shf', 'shs', 'tsk', 'kvl', 'kvb', 'kvr', 'gji', 'preq', 'bdl', 'rst', 'rstSel', 'saleEdit', 'saleDelete', 'cred', 'rtb', 'to', 'top', 'tox', 'nor', 'rks']); // saleEdit/saleDelete/cred baru diterima sejak v227 (dulu ditolak 'format' sehingga koreksi nota hanya ada di HP pembuatnya)
 // ---- Hak akses: tiap kejadian butuh salah satu FITUR; fitur ditentukan paket toko (Head Admin) & matrix peran (Owner) ----
 const ALWAYS = 'dash set';
 const DEFPERM = {
@@ -52,6 +53,7 @@ const DEFPERM = {
   akuntan: 'dash his hisAll ana lap keu jur abs absAll chat set kas tgt tgtAll kiosMap',
   kasir: 'dash pos his prod abs chat set tgt kiosMap',
   sales: 'dash pos his prod outlet ana abs chat set cek retur tgt kiosMap',
+  sales_to: 'dash pos his prod outlet ana abs chat set cek retur tgt kiosMap',
   dropping: 'dash kirim cek terima abs chat set retur kiosMap',
   spg: 'dash pos his prod abs chat set tgt kiosMap',
   kanvas: 'dash pos his prod outlet ana abs chat set cek retur terima tgt kiosMap kanvas',
@@ -67,7 +69,7 @@ const PKG0 = {
   high: { n: 'High · Distributor', max: 100, pr: 100000, f: 'dash pos his hisAll prod prodEdit outlet abs absAll chat set usr retur lap keu kas beli xls onl backup perm ana jur kirim cek terima anti aud tgt tgtAll tgtSet shiftSet kiosMap dnet kanvas gaji gps meja tg' },
 };
 const ALLF = [...new Set(Object.values(PKG0).flatMap((x) => x.f.split(' ')).concat('terima'))];
-const KNEED = { sale: ['pos'], pay: ['pos', 'keu', 'terima'], retur: ['retur'], stk: ['prodEdit', 'beli'], apay: ['keu', 'beli'], opn: ['prodEdit', 'keu'], exp: ['jur', 'keu'], jm: ['jur'], pu: ['prodEdit'], cu: ['outlet', 'meja'], visit: ['outlet', 'cek'], vout: ['cek'], sup: ['beli'], po: ['beli'], rcv: ['beli'], dlv: ['kirim'], kas: ['kas'], sec: null, face: null, bst: ['prodEdit'], tgt: ['tgtSet'], shf: ['pos'], shs: ['shiftSet'], tsk: null, kvl: ['kanvas'], kvb: ['kanvas'], kvr: ['kanvas'], gji: null, in: null, out: null, loc: null, cap: 'owner', set: 'owner', preq: ['outlet', 'cek'], bdl: ['prodEdit'], cred: ['outlet'], saleEdit: 'owner', saleDelete: 'owner', rtb: ['beli'], rst: 'owner', rstSel: 'owner' };
+const KNEED = { sale: ['pos'], pay: ['pos', 'keu', 'terima'], retur: ['retur'], stk: ['prodEdit', 'beli'], apay: ['keu', 'beli'], opn: ['prodEdit', 'keu'], exp: ['jur', 'keu'], jm: ['jur'], pu: ['prodEdit'], cu: ['outlet', 'meja'], visit: ['outlet', 'cek'], vout: ['cek'], sup: ['beli'], po: ['beli'], rcv: ['beli'], dlv: ['kirim'], kas: ['kas'], sec: null, face: null, bst: ['prodEdit'], tgt: ['tgtSet'], shf: ['pos'], shs: ['shiftSet'], tsk: null, kvl: ['kanvas'], kvb: ['kanvas'], kvr: ['kanvas'], gji: null, in: null, out: null, loc: null, cap: 'owner', set: 'owner', preq: ['outlet', 'cek'], bdl: ['prodEdit'], cred: ['outlet'], saleEdit: 'owner', saleDelete: 'owner', rtb: ['beli'], to: ['pos'], top: ['pos'], tox: ['pos'], nor: ['cek', 'outlet'], rks: ['outlet'], rst: 'owner', rstSel: 'owner' };
 const pkgAll = () => { let o = null; try { const c = CFG || CFGL; o = c && c.pkg_feat ? JSON.parse(c.pkg_feat) : null; } catch (e) { } const r = {}; for (const t of Object.keys(PKG0)) { const ov = o && o[t] && o[t].v >= 31 ? o[t] : null; r[t] = { ...PKG0[t], ...(ov || {}) }; if (ov && !(ov.v >= 37) && t != 'biasa') r[t].f += ' kanvas'; if (ov && !(ov.v >= 38)) r[t].f += ' gaji'; if (ov && !(ov.v >= 39) && t != 'biasa') r[t].f += ' gps'; if (ov && !(ov.v >= 40) && t == 'biasa') r[t].f += ' kiosMap dnet'; if (ov && !(ov.v >= 40) && t == 'standar') r[t].f += ' dnet'; if (ov && !(ov.v >= 41) && t == 'high') r[t].f += ' tg'; } return r; }; // paket disusun ulang di v31 (Standar·Kios / Medium·Grosir / High·Distributor): setelan lama diganti default baru
 // fitur baru per versi: ikut aktif di paket & peran yang sudah disesuaikan sebelumnya
 const NEWF = [[25, 'tgt tgtAll tgtSet'], [30, 'shiftSet']], NEWR = [[25, { admin: 'tgt tgtAll tgtSet', akuntan: 'tgt tgtAll', kasir: 'tgt', sales: 'tgt' }], [30, { admin: 'shiftSet' }], [31, { admin: 'kiosMap', sales: 'kiosMap' }], [32, { admin: 'dnet' }], [37, { admin: 'kanvas' }], [39, { admin: 'gps' }], [40, { admin: 'dnet' }], [41, { akuntan: 'kiosMap', kasir: 'prod kiosMap', sales: 'prod', dropping: 'kiosMap', spg: 'kiosMap', kanvas: 'prod' }], [89, { admin: 'meja' }]];
@@ -101,7 +103,7 @@ let READY = false;
 async function ready(env) {
   if (READY) return;
   await (async () => {
-    await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA, ...IBSCHEMA, ...SLSCHEMA, ...HASCHEMA].map((q) => env.DB.prepare(q)));
+    await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA, ...IBSCHEMA, ...SLSCHEMA, ...HASCHEMA, ...PUSHSCHEMA].map((q) => env.DB.prepare(q)));
     for (const c of [...SALTER, ...RALTER, ...LALTER, ...GALTER, ...IBALTER]) { try { await env.DB.prepare('ALTER TABLE ' + c).run(); } catch (e) { } }
     // kolom Head Admin v225: cukup sekali per database (ditandai di cfg) supaya start server tidak melambat
     const mg = await env.DB.prepare("SELECT v FROM cfg WHERE k='ha_mig'").first();
@@ -135,7 +137,7 @@ async function secret(env) {
 async function sign(env, payload) { const b = b64(E.encode(JSON.stringify(payload))); return b + '.' + (await hmac(await secret(env), b)); }
 // peran yang lokasinya dilacak GPS (sales/kanvas/dropping): login baru di perangkat lain otomatis mencabut sesi lama,
 // supaya 1 akun tidak pernah terpantau dari 2 titik GPS berbeda sekaligus (merusak jejak/riwayat perjalanan)
-const SINGLESESS = ['sales', 'kanvas', 'dropping'];
+const SINGLESESS = ['sales', 'sales_to', 'kanvas', 'dropping'];
 async function issueSess(env, sid, name, role) {
   if (!SINGLESESS.includes(role)) return null;
   const ssn = b64(crypto.getRandomValues(new Uint8Array(12)));
@@ -221,7 +223,10 @@ const APP = {
       if (p.endsWith('/')) { const u2 = new URL(req.url); u2.pathname = p + 'index.html'; return env.ASSETS.fetch(new Request(u2, req)); }
       return env.ASSETS.fetch(req);
     }
-    const cors = { 'Access-Control-Allow-Origin': env.ORIGIN || '*', 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' };
+    // Masuk memakai token di header Authorization, bukan cookie, dan 'Allow-Credentials' tidak pernah dikirim: situs lain tidak bisa menumpang sesi pengguna.
+    // Isi env.ORIGIN (boleh beberapa, dipisah koma) untuk membatasi asal; sertakan https://localhost agar aplikasi Android tetap tersambung.
+    const OL = String(env.ORIGIN || '*').split(',').map((x) => x.trim()).filter(Boolean), og = req.headers.get('Origin') || '';
+    const cors = { 'Access-Control-Allow-Origin': OL.includes('*') ? '*' : OL.includes(og) ? og : OL[0], ...(OL.includes('*') ? {} : { Vary: 'Origin' }), 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS', 'Access-Control-Max-Age': '7200' };
     const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     if (M == 'OPTIONS') return new Response(null, { headers: cors });
     let b = {};
@@ -600,6 +605,7 @@ const APP = {
         if (p == '/api/rpt/tg/clear' && M == 'POST') { const o = { ...rc, tg: [] }; await env.DB.prepare('UPDATE stores SET rpt=? WHERE id=?').bind(JSON.stringify(o), sid).run(); return J({ ok: 1 }); }
       }
 
+      if (p.startsWith('/api/push/')) { const r = await pushRoutes(env, p, M, b, sid, uname, J, limited); if (r) return r; }
       if (p == '/api/me/pin' && M == 'POST') {
         if (!PIN.test(String(b.pin || ''))) return J({ e: 'PIN baru harus 4-8 angka' }, 400);
         if (await limited(env, 'pin:' + sid + ':' + uname.toLowerCase(), 6, 6e5)) return J({ e: 'Terlalu banyak percobaan, coba lagi nanti' }, 429);
@@ -654,12 +660,22 @@ const APP = {
             if ((x.k == 'kvl' || x.k == 'kvb') && role != 'owner' && role != 'admin') { rej.push({ no: x.no, e: 'muat & balik barang kanvas harus disetujui admin / pemilik' }); continue; }
             if (x.k == 'bst' && role != 'owner' && role != 'admin') { rej.push({ no: x.no, e: 'bad stock & pemusnahan hanya oleh pemilik / admin' }); continue; }
             if (role != 'owner' && ((x.k == 'pu' && x.p && x.p.x) || (x.k == 'cu' && x.c && x.c.x) || (x.k == 'sup' && x.s && x.s.x))) { rej.push({ no: x.no, e: 'hapus/arsip data hanya oleh pemilik' }); continue; }
-            if (x.k == 'sale' && role != 'owner' && (x.asu || x.asr)) { rej.push({ no: x.no, e: 'memberikan omzet ke karyawan lain hanya oleh pemilik' }); continue; }
+            // Taking Order: dibuat Sales TO; cetak & penugasan outlet hanya admin / pemilik; batal oleh admin / pemilik atau pembuatnya
+            if (x.k == 'to' && role != 'sales_to') { rej.push({ no: x.no, e: 'Taking Order hanya dari peran Sales TO' }); continue; }
+            if (x.k == 'to' && !(Array.isArray(x.L) && x.L.length && x.cu)) { rej.push({ no: x.no, e: 'Taking Order tidak lengkap' }); continue; }
+            if (x.k == 'top' && role != 'owner' && role != 'admin') { rej.push({ no: x.no, e: 'status cetak hanya oleh admin / pemilik' }); continue; }
+            if (x.k == 'rks' && role != 'owner' && role != 'admin' && role != 'sales_to') { rej.push({ no: x.no, e: 'jadwal RKS hanya oleh admin / pemilik' }); continue; }
+            let TO = null; if (x.k == 'tox' || (x.k == 'sale' && x.to)) {
+              const r = await env.DB.prepare("SELECT data FROM ev WHERE store_id=? AND no=? AND k='to'").bind(sid, String(x.to || '')).first(); TO = r ? JSON.parse(r.data) : (b.items || []).find((y) => y && y.k == 'to' && y.no == x.to && x.k == 'tox') ? { u: uname } : null;
+              if (x.k == 'tox' && role != 'owner' && role != 'admin' && !(TO && String(TO.u).toLowerCase() == uname.toLowerCase())) { rej.push({ no: x.no, e: 'TO ini bukan milik Anda' }); continue; }
+              if (x.k == 'sale' && (!TO || !['owner', 'admin'].includes(role) || x.no != 'sale-' + x.to || x.asu != TO.u || x.asr != 'sales_to' || x.cu != TO.cu)) { rej.push({ no: x.no, e: 'nota tidak cocok dengan Taking Order asalnya' }); continue; }
+            }
+            if (x.k == 'sale' && role != 'owner' && !TO && (x.asu || x.asr)) { rej.push({ no: x.no, e: 'memberikan omzet ke karyawan lain hanya oleh pemilik' }); continue; }
             if (x.k == 'cred' && x.op && role != 'owner') { rej.push({ no: x.no, e: 'persetujuan limit kredit hanya oleh pemilik' }); continue; }
             const ev = { ...x, u: uname, r: role, rt }; delete ev.rtk;
             // persetujuan limit/tempo: token harus dari PIN pemilik untuk nota INI. Nota tidak pernah ditolak (barang sudah keluar), hanya ditandai supaya pemilik tahu.
-            if (x.k == 'sale' && x.ovr && typeof x.ovr == 'object') { const { tok, ...o } = x.ovr; delete o.bad; if (role == 'owner') o.by = uname; else {
-              delete o.self; delete o.ok; const v = tok ? await verify(env, tok) : null;
+            if ((x.k == 'sale' || x.k == 'to') && x.ovr && typeof x.ovr == 'object') { const { tok, ...o } = x.ovr; delete o.bad; if (role == 'owner' && !o.to) o.by = uname; else if (TO && TO.ovr && TO.ovr.ok && o.to && (+x.tot || 0) <= (+TO.tot || 0)) { o.by = TO.ovr.by; o.ok = 1; } /* persetujuan yang sudah terbukti di TO-nya */ else {
+              delete o.self; delete o.ok; delete o.to; const v = tok ? await verify(env, tok) : null;
               if (v && v.k == 'ovr' && v.sid == sid && v.no == x.no && v.u == uname && (v.amt == null || v.amt >= (+x.tot || 0))) { o.by = v.by; o.ok = 1; }
               else { let hit = ''; if (o.prf) for (const w of (await env.DB.prepare("SELECT name,pin_hash FROM staff WHERE store_id=? AND role='owner' LIMIT 3").bind(sid).all()).results) if (await same(o.prf, await hmac(w.pin_hash, [x.no, x.cu || '', x.tot].join('|')))) { hit = w.name; break; } if (hit) { o.by = hit; o.ok = 1; } else o.bad = 1; } // disetujui tanpa internet: bukti dicocokkan dengan PIN pemilik yang berlaku
             } delete o.prf; ev.ovr = o; } if (x.t > rt + 3e5 || (x.on && Math.abs(x.t - rt) > 3e5)) ev.fl = 'jam';
@@ -682,8 +698,8 @@ const APP = {
         }
         if (M == 'GET') {
           const since = +u.searchParams.get('since') || 0;
-          const kq = u.searchParams.get('k') == 'rtb'; // khusus menyusul retur beli (lihat net.js)
-          const r = await env.DB.prepare('SELECT seq,data FROM ev WHERE store_id=? AND seq>?' + (kq ? " AND k='rtb'" : '') + ' ORDER BY seq LIMIT 500').bind(sid, since).all();
+          const kq = { rtb: " AND k='rtb'", to: " AND k IN ('to','top','tox','nor','rks','rstAll','rstSel')" }[u.searchParams.get('k')] || ''; // khusus menyusul retur beli & catatan Sales TO (lihat net.js)
+          const r = await env.DB.prepare('SELECT seq,data FROM ev WHERE store_id=? AND seq>?' + kq + ' ORDER BY seq LIMIT 500').bind(sid, since).all();
           const items = r.results.map((x) => { const o = JSON.parse(x.data); o.seq = x.seq; return o; });
           return J({ items, cur: items.length ? items[items.length - 1].seq : since, more: items.length == 500, st: stInfo(me), role });
         }
@@ -728,11 +744,11 @@ const APP = {
       const sm = p.match(/^\/api\/staff(?:\/(.+))?$/);
       if (sm) {
         if (role != 'owner' && role != 'admin') return J({ e: 'Khusus pemilik / admin toko' }, 403);
-        const LOW = ['kasir', 'spg', 'sales', 'kanvas', 'dropping', 'barista', 'pelayan'], nm = sm[1] ? decodeURIComponent(sm[1]) : '';
+        const LOW = ['kasir', 'spg', 'sales', 'sales_to', 'kanvas', 'dropping', 'barista', 'pelayan'], nm = sm[1] ? decodeURIComponent(sm[1]) : '';
         if (M == 'GET') return J({ staff: (await env.DB.prepare('SELECT name,role FROM staff WHERE store_id=? ORDER BY created').bind(sid).all()).results });
         if (role == 'admin' && M != 'GET' && !featsOf(me, role).includes('usr')) return J({ e: 'Kelola pengguna hanya oleh pemilik toko' }, 403);
         if (EXP) return RO();
-        const NEWR = role == 'owner' ? ['admin', 'akuntan', 'kasir', 'spg', 'sales', 'kanvas', 'dropping', 'barista', 'pelayan'] : LOW;
+        const NEWR = role == 'owner' ? ['admin', 'akuntan', 'kasir', 'spg', 'sales', 'sales_to', 'kanvas', 'dropping', 'barista', 'pelayan'] : LOW;
         if (M == 'POST') {
           const n = String(b.name || '').trim();
           if (!NAME.test(n) || !PIN.test(String(b.pin || ''))) return J({ e: 'Data tidak valid (nama 2-40 huruf, PIN 4-8 angka)' }, 400);
@@ -806,6 +822,6 @@ const APP = {
     } catch (x) { console.error(x && x.stack || x); let pp = ''; try { pp = new URL(req.url).pathname; } catch (e) { } return J({ e: 'Server error' + (pp.startsWith('/api/admin/') ? ': ' + String(x && x.message || x).slice(0, 200) : '') }, 500); } // Head Admin melihat penyebab error supaya cepat diperbaiki
   },
   // Cron Trigger (tiap jam): laporan harian otomatis ke WA & email pemilik toko
-  async scheduled(ev, env, ctx) { await ready(env); const now = ev.scheduledTime || Date.now(), CFG = await cfgAll(env); ctx.waitUntil(runJobs(env, cronJobs(env, CFG, now))); }, // tiap jam: laporan harian + pengingat piutang/stok cadangan (kalau HP tidak aktif) + backup harian ke R2 (1×/hari per toko) + retry notifikasi gagal + hapus riwayat > 30 hari
+  async scheduled(ev, env, ctx) { await ready(env); const now = ev.scheduledTime || Date.now(); if (ev.cron == '*/5 * * * *') { ctx.waitUntil(pushCron(env, Date.now()).catch((e) => console.error('push', e && e.message))); return; } const CFG = await cfgAll(env); ctx.waitUntil(runJobs(env, cronJobs(env, CFG, now))); }, // tiap jam: laporan harian + pengingat piutang/stok cadangan (kalau HP tidak aktif) + backup harian ke R2 (1×/hari per toko) + retry notifikasi gagal + hapus riwayat > 30 hari
 };
 export default APP;

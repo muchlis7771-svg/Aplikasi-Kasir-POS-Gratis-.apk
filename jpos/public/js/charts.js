@@ -71,6 +71,6 @@ function vbars24(hours, curHour) {
     + `<line x1="${pad}" x2="${W - pad}" y1="${base}" y2="${base}" style="stroke:var(--bd)"/>${bars}${axis}</svg>`
     + `<small class="mu" style="display:block;text-align:center;margin-top:2px">Total ${tot.toLocaleString('id-ID')} aktivitas · batang biru = jam sekarang · arahkan kursor untuk detail</small>`;
 }
-const kpi = (items) => `<div class="kp">${items.map((k, i) => k[3] ? `<button type="button" class="cd k${i % 6} kpb ${k[4] ? 'on' : ''}" onclick="${k[3]}"><small>${esc(k[0])} ›</small><h2>${esc(k[1])}</h2>${k[2] ? `<small>${esc(k[2])}</small>` : ''}</button>` : `<div class="cd k${i % 6}"><small>${esc(k[0])}</small><h2>${esc(k[1])}</h2>${k[2] ? `<small>${esc(k[2])}</small>` : ''}</div>`).join('')}</div>`;
+const kpi = (items) => `<div class="kp">${items.map((k, i) => (String(k[1]).length > 11 ? [k[0], k[1], k[2], k[3], k[4], ' kw'] : k)).map((k, i) => k[3] ? `<button type="button" class="cd k${i % 6} kpb${k[5] || ''} ${k[4] ? 'on' : ''}" onclick="${k[3]}"><small>${esc(k[0])} ›</small><h2>${esc(k[1])}</h2>${k[2] ? `<small>${esc(k[2])}</small>` : ''}</button>` : `<div class="cd k${i % 6}${k[5] || ''}"><small>${esc(k[0])}</small><h2>${esc(k[1])}</h2>${k[2] ? `<small>${esc(k[2])}</small>` : ''}</div>`).join('')}</div>`;
 const row = (a, b, c) => `<div class="row ${c || ''}"><span>${a}</span><b>${b}</b></div>`;
 const days = (n) => { const o = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); o.push({ k: dkey(d), l: d.getDate() + '/' + (d.getMonth() + 1) }); } return o; };

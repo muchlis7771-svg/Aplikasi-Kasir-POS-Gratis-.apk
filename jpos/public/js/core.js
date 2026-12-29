@@ -41,7 +41,8 @@ const distStr = (m) => (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) 
 /* ============ akun ============ */
 const AC = { 1101: 'Kas', 1102: 'Bank & QRIS', 1103: 'Piutang Usaha', 1104: 'Uang Muka Pembelian', 1201: 'Persediaan', 2101: 'Utang PPN', 2102: 'Utang Usaha', 2103: 'Utang Pinjaman', 4201: 'Pendapatan Lain-lain', 3101: 'Modal Pemilik', 3102: 'Prive', 4101: 'Penjualan', 4102: 'Diskon Penjualan', 5101: 'Harga Pokok Penjualan', 6101: 'Beban Gaji', 6102: 'Beban Sewa', 6103: 'Beban Listrik & Air', 6104: 'Beban Lain-lain', 6105: 'Selisih Stok', 6106: 'Beban Transport & BBM', 6107: 'Komisi Sales', 6108: 'Beban Pemasaran', 6109: 'Beban Pengiriman & Dropping', 6110: 'Beban Pajak & Perizinan', 6111: 'Beban Perawatan & Perbaikan', 6112: 'Beban Pemusnahan Barang', 1202: 'Persediaan Bad Stock' };
 const EXPA = ['6101', '6102', '6103', '6104', '6106', '6107', '6108', '6109', '6110', '6111', '6112'];
-const ROLE = { owner: 'Pemilik (Owner)', admin: 'Admin Toko', akuntan: 'Akuntan', kasir: 'Kasir', spg: 'SPG / SPB', sales: 'Sales', kanvas: 'Sales Kanvas', dropping: 'Tim Dropping', barista: 'Barista', pelayan: 'Pelayan' };
+const ROLE = { owner: 'Pemilik (Owner)', admin: 'Admin Toko', akuntan: 'Akuntan', kasir: 'Kasir', spg: 'SPG / SPB', sales: 'Sales', sales_to: 'Sales TO (Taking Order)', kanvas: 'Sales Kanvas', dropping: 'Tim Dropping', barista: 'Barista', pelayan: 'Pelayan' };
+const SLSR = ['sales', 'sales_to', 'kanvas'], FLDR = [...SLSR, 'dropping']; // tim penjualan lapangan · semua tim lapangan (wajib check-in, GPS, HP Android)
 const MGR = (r) => r == 'owner' || r == 'admin' || r == 'akuntan';
 // Hak akses = (fitur peran) ∩ (fitur paket toko). Paket diatur Head Admin, matrix peran diatur Owner. Server memakai aturan yang sama.
 const ALWAYS = 'dash set';
@@ -50,6 +51,7 @@ const DEFPERM = {
   akuntan: 'dash his hisAll ana lap keu jur abs absAll chat set kas tgt tgtAll kiosMap',
   kasir: 'dash pos his prod abs chat set tgt kiosMap',
   sales: 'dash pos his prod outlet ana abs chat set cek retur tgt kiosMap',
+  sales_to: 'dash pos his prod outlet ana abs chat set cek retur tgt kiosMap', // taking order murni: order masuk antrean admin (js/salesto.js)
   dropping: 'dash kirim cek terima abs chat set retur kiosMap',
   spg: 'dash pos his prod abs chat set tgt kiosMap',
   kanvas: 'dash pos his prod outlet ana abs chat set cek retur terima tgt kiosMap kanvas',
@@ -79,10 +81,10 @@ function featSet(r) {
 // Toko lama (dibuat sebelum fitur jenis usaha ada) tidak punya S.set.biz tersimpan — dianggap 'retail' (bawaan),
 // bukan dibiarkan tanpa filter, supaya menu coffee shop/meja tetap tersembunyi di toko retail lama.
 const BIZHIDE = { cafe: new Set('outlet cek terima kirim kiosMap dnet kanvas gps ana'.split(' ')), retail: new Set(['meja', 'onl']) }; // J-POS retail/trader/distributor: Pesanan Meja (QR) tidak dipakai
-const can = (f, r) => { const bh = S && S.set && BIZHIDE[S.set.biz || 'retail']; if (bh && bh.has(f)) return false; return featSet(r || (U && U.r)).has(f); };
+const can = (f, r) => { if (f == 'toh' || f == 'toq') return !!(S && U && (S.set.biz || 'retail') == 'retail') && (f == 'toh' ? U.r == 'sales_to' && can('pos') : (U.r == 'owner' || U.r == 'admin') && can('pos') && can('outlet') && toHas()); const bh = S && S.set && BIZHIDE[S.set.biz || 'retail']; if (bh && bh.has(f)) return false; return featSet(r || (U && U.r)).has(f); };
 // peran karyawan "lapangan" (selain admin/akuntan) yang relevan per jenis bisnis — retail/grosir/distributor pakai sales/kanvas/dropping,
 // coffee shop/resto pakai barista/pelayan (sales keliling & kanvas/dropping tidak relevan untuk resto, fiturnya juga disembunyikan oleh BIZHIDE)
-const BIZROLES = { cafe: ['kasir', 'spg', 'barista', 'pelayan'], retail: ['kasir', 'spg', 'sales', 'kanvas', 'dropping'] };
+const BIZROLES = { cafe: ['kasir', 'spg', 'barista', 'pelayan'], retail: ['kasir', 'spg', 'sales', 'sales_to', 'kanvas', 'dropping'] };
 const lowRoles = () => BIZROLES[(S && S.set && S.set.biz) || 'retail'] || BIZROLES.retail;
 const pkgHas = (f) => new Set(((S && S.pf) || PKGHI).split(' ')).has(f);
 // Masa aktif toko (trial / langganan) — dicek juga saat offline dari data terakhir server.
@@ -98,7 +100,7 @@ const REG = () => LS.get('jpos:reg', []);
 const setReg = (id, n, demo) => { const r = REG().filter((x) => x.id != id); r.push({ id, n, demo: !!demo }); LS.set('jpos:reg', r); };
 const TK = () => (U ? tkOf(U.n) : LS.get('jpos:tk:' + SID, '')); // token milik pengguna yang sedang masuk (js/antrean.js)
 function newStore(id, name, email, srv) {
-  return { v4: 1, exp: 0, plan: '', id, name, email: email || '', srv: !!srv, set: { ppn: 11, tempo: 30, addr: '', tel: '', jin: '08:00', od: false }, logo: '', p: [], c: [], sales: [], j: [], ap: [], att: [], users: [], done: {}, pend: {}, eq: [], cq: [], cs: {}, ec: 0, seq: 1, dv: Math.random().toString(36).slice(2, 7), hold: [], staff: [], sup: [], po: [], kn: [], tgt: [], ses: [], pst: [] };
+  return { v4: 1, exp: 0, plan: '', id, name, email: email || '', srv: !!srv, set: { ppn: 11, tempo: 30, addr: '', tel: '', jin: '08:00', od: false }, logo: '', p: [], c: [], sales: [], j: [], ap: [], att: [], users: [], done: {}, pend: {}, eq: [], cq: [], cs: {}, ec: 0, seq: 1, dv: Math.random().toString(36).slice(2, 7), hold: [], staff: [], sup: [], po: [], kn: [], tgt: [], ses: [], pst: [], to: [], nor: [] };
 }
 let saveT = null;
 function save() { if (!S) return; clearTimeout(saveT); saveT = setTimeout(flushSave, 400); }
@@ -113,7 +115,7 @@ function slimStore() {
 }
 function flushSave() { clearTimeout(saveT); saveT = null; SY.full = 0; if (S && !LS.set('jpos:s:' + SID, S) && !(slimStore() && LS.set('jpos:s:' + SID, S)) && (SY.full = 1) && !flushSave.w) { flushSave.w = 1; toast('Penyimpanan perangkat penuh! Ekspor backup lalu kosongkan data lama.', 7000); } else if (S && !SY.full) LS.del(QJK()); }
 addEventListener('pagehide', flushSave); document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
-function loadStore(id) { const s = LS.get('jpos:s:' + id, null); if (!s) return false; SID = id; S = s; for (const k of ['p', 'c', 'sales', 'j', 'ap', 'att', 'users', 'eq', 'cq', 'hold', 'staff', 'sup', 'po', 'kn', 'rtr', 'bst', 'tgt', 'ses', 'tsk', 'kv', 'kvq', 'creq', 'pst']) S[k] = S[k] || []; S.done = S.done || {}; S.pend = S.pend || {}; S.cs = S.cs || {}; S.set = Object.assign({ ppn: 11, tempo: 30, jin: '08:00' }, S.set || {});
+function loadStore(id) { const s = LS.get('jpos:s:' + id, null); if (!s) return false; SID = id; S = s; for (const k of ['p', 'c', 'sales', 'j', 'ap', 'att', 'users', 'eq', 'cq', 'hold', 'staff', 'sup', 'po', 'kn', 'rtr', 'bst', 'tgt', 'ses', 'tsk', 'kv', 'kvq', 'creq', 'pst', 'to', 'nor']) S[k] = S[k] || []; S.done = S.done || {}; S.pend = S.pend || {}; S.cs = S.cs || {}; S.set = Object.assign({ ppn: 11, tempo: 30, jin: '08:00' }, S.set || {});
   { const old = Date.now() - 14 * 864e5; S.att.forEach((a) => { if (a.ph && a.t < old) delete a.ph; }); S.sales.forEach((x) => { if (x.dl) x.dl.log.forEach((l) => { if (l.ph && l.t < old) delete l.ph; }); }); } // foto bukti lama dibuang agar penyimpanan HP tidak penuh
   if (!S.v4) { const o = S.users.find((u) => u.r == 'admin'); if (o && !S.users.some((u) => u.r == 'owner')) o.r = 'owner'; S.v4 = 1; }
   S.c.forEach((c) => { if (c.lat == null || c.lng == null || (Math.abs(c.lat) < 0.01 && Math.abs(c.lng) < 0.01)) { c.lat = null; c.lng = null; } }); kdFill(); qjMerge(); return true; }
@@ -320,7 +322,7 @@ const Ap = {
   // Produk (nama/harga), pelanggan/outlet, pengguna/karyawan, pemasok, target, dan pengaturan toko TIDAK dihapus — supaya tidak perlu setup ulang dari awal.
   // Hanya pemilik (sudah diverifikasi PIN di sisi UI sebelum kejadian ini dikirim) yang boleh melakukan ini.
   rstAll(e) {
-    S.sales = []; S.rtr = []; S.j = []; S.ap = []; S.kn = []; S.po = []; S.rtb = []; S.pod = []; S.bst = []; S.kv = []; S.kvq = []; S.notif = []; S.pend = {}; S.van = {};
+    S.to = []; S.toV = (S.toV || 0) + 1; S.sales = []; S.rtr = []; S.j = []; S.ap = []; S.kn = []; S.po = []; S.rtb = []; S.pod = []; S.bst = []; S.kv = []; S.kvq = []; S.notif = []; S.pend = {}; S.van = {};
     for (const p of S.p) { p.st = 0; p.bad = 0; p.bv = 0; }
     S.lastRst = e.t; S.lastRstAll = e.t;
     notif(e, 'reset', '🧹 RESET TOTAL DATA oleh ' + e.u + ' — stok, penjualan, retur, piutang/utang, jurnal, kas & mutasi kanvas semua dimulai dari nol. Produk, pelanggan & pengguna tetap ada.');
@@ -330,7 +332,7 @@ const Ap = {
   rstSel(e) {
     const OK = ['akun', 'stok', 'piutang', 'utang', 'penjualan', 'po', 'kanvas'], P = new Set((Array.isArray(e.parts) ? e.parts : []).filter((x) => OK.includes(x)));
     if (!P.size) return;
-    if (P.has('penjualan')) { S.sales = []; S.rtr = []; }
+    if (P.has('penjualan')) { S.sales = []; S.rtr = []; S.to = []; S.toV = (S.toV || 0) + 1; }
     else if (P.has('piutang')) for (const s of S.sales) { const out = sOut(s); if (out > 0) { s.pa = (s.pa || 0) + out; (s.pays = s.pays || []).push({ t: e.t, amt: out, m: 'Reset piutang', u: e.u }); } }
     if (P.has('utang')) S.ap = [];
     if (P.has('po')) { S.po = []; S.pod = []; S.rtb = []; }
@@ -371,7 +373,7 @@ const Ap = {
   },
   cu(e) {
     const q = e.c || {}; if (!/^[\w-]{1,40}$/.test(String(q.id))) return; let c = cust(q.id);
-    if (!c) { c = { id: q.id, n: '', ph: '', ad: '', lat: null, lng: null, term: 'cash', lim: 0, tempo: S.set.tempo || 30, sl: e.r == 'sales' ? e.u : '', note: '', t: e.t, by: e.u, tbl: !!q.tbl }; c.kd = kdOk(q.kd, S.c, c) ? String(q.kd).toUpperCase() : nextKd('OT', S.c); S.c.push(c); } // tbl = meja (coffee shop), bukan outlet/pelanggan sungguhan
+    if (!c) { c = { id: q.id, n: '', ph: '', ad: '', lat: null, lng: null, term: 'cash', lim: 0, tempo: S.set.tempo || 30, sl: e.r == 'sales' || e.r == 'sales_to' ? e.u : '', note: '', t: e.t, by: e.u, tbl: !!q.tbl }; c.kd = kdOk(q.kd, S.c, c) ? String(q.kd).toUpperCase() : nextKd('OT', S.c); S.c.push(c); } // tbl = meja (coffee shop), bukan outlet/pelanggan sungguhan
     if ('lat' in q && q.lat != null && !(Math.abs(+q.lat) <= 90 && Math.abs(+q.lng) <= 180 && !(Math.abs(+q.lat) < 0.01 && Math.abs(+q.lng) < 0.01))) { q.lat = null; q.lng = null; } // titik 0,0 = GPS belum terkunci → abaikan
     if (c.lat == null || c.lng == null || (Math.abs(c.lat) < 0.01 && Math.abs(c.lng) < 0.01)) { c.lat = null; c.lng = null; } // titik tidak lengkap / 0,0 = belum punya titik
     const lock = c.lat != null && !MGR(e.r); // titik outlet yang sudah ada hanya bisa diubah owner/admin/akuntan
@@ -421,7 +423,7 @@ const Ap = {
   },
   // pengajuan fasilitas kredit outlet oleh sales/kanvas ke pemilik (owner tetap bisa memberi kredit langsung lewat form outlet)
   cred(e) {
-    if (!['owner', 'sales', 'kanvas'].includes(e.r)) return;
+    if (e.r != 'owner' && !SLSR.includes(e.r)) return;
     S.creq = S.creq || [];
     if (e.op == 'approve' || e.op == 'reject') {
       if (e.r != 'owner') return; const q = S.creq.find((x) => x.id == e.id); if (!q || q.st != 'pending') return; const c = cust(q.cid);
@@ -431,7 +433,7 @@ const Ap = {
       notif(e, 'kredit', '✅ Kredit ' + (c ? c.n : q.cid) + ' disetujui pemilik, limit ' + rp(q.lim));
       return;
     }
-    if (e.r != 'sales' && e.r != 'kanvas') return;
+    if (!SLSR.includes(e.r)) return;
     const cid = e.cid, c = cid ? cust(cid) : null; if (!c) return;
     if (c.term == 'kredit') return; // sudah kredit, tidak perlu diajukan lagi
     if (S.creq.some((x) => x.cid == cid && x.st == 'pending')) return; // sudah ada pengajuan menunggu
@@ -640,11 +642,11 @@ function vanAdd(u, id, q) { S.van = S.van || {}; const m = (S.van[vanKey(u)] = S
 const vanQ = (u, id) => ((S.van || {})[vanKey(u)] || {})[id] || 0;
 const vanAll = (id) => Object.values(S.van || {}).reduce((a, m) => a + (m[id] || 0), 0);
 // posisi kredit outlet bila ditambah piutang baru: dipakai peringatan di keranjang, gerbang override, dan mkSale
-function credChk(cid, add = 0) {
-  const c = cust(cid); if (!c) return null; const now = Date.now(), L = S.sales.filter((s) => s.cu == cid && sOut(s) > 0), out = L.reduce((a, s) => a + sOut(s), 0), late = L.filter((s) => s.due < now), od = late.reduce((a, s) => a + sOut(s), 0), lim = c.lim || 0, over = c.term == 'kredit' ? Math.max(0, out + add - lim) : 0;
-  return { c, out, lim, add, over, od, nOd: late.length, days: late.length ? Math.max(1, Math.ceil((now - Math.min(...late.map((s) => s.due))) / 864e5)) : 0, why: [over > 0 ? 'limit' : '', od > 0 && S.set.od ? 'tempo' : ''].filter(Boolean) }; // why = hal yang mengunci transaksi (tempo hanya mengunci bila pemilik menyalakannya di Pengaturan)
+function credChk(cid, add = 0, xo = 0) { // xo: TO kredit yang belum jadi nota (hanya Sales TO)
+  const c = cust(cid); if (!c) return null; const now = Date.now(), L = S.sales.filter((s) => s.cu == cid && sOut(s) > 0), out = L.reduce((a, s) => a + sOut(s), xo), late = L.filter((s) => s.due < now), od = late.reduce((a, s) => a + sOut(s), 0), lim = c.lim || 0, over = c.term == 'kredit' ? Math.max(0, out + add - lim) : 0;
+  return { c, out, xo, lim, add, over, od, nOd: late.length, days: late.length ? Math.max(1, Math.ceil((now - Math.min(...late.map((s) => s.due))) / 864e5)) : 0, why: [over > 0 ? 'limit' : '', od > 0 && S.set.od ? 'tempo' : ''].filter(Boolean) }; // why = hal yang mengunci transaksi (tempo hanya mengunci bila pemilik menyalakannya di Pengaturan)
 }
-const credMsg = (K) => [K.over > 0 ? 'Melebihi limit kredit ' + K.c.n + ' sebesar ' + rp(K.over) + ' (limit ' + rp(K.lim) + ', piutang ' + rp(K.out) + ' + transaksi ini ' + rp(K.add) + ')' : '', K.od > 0 ? K.c.n + ' punya ' + K.nOd + ' faktur lewat jatuh tempo, total ' + rp(K.od) + ', paling lama ' + K.days + ' hari' : ''].filter(Boolean).join('\n');
+const credMsg = (K) => [K.over > 0 ? 'Melebihi limit kredit ' + K.c.n + ' sebesar ' + rp(K.over) + ' (limit ' + rp(K.lim) + ', piutang ' + rp(K.out) + (K.xo ? ' termasuk TO belum diproses ' + rp(K.xo) : '') + ' + transaksi ini ' + rp(K.add) + ')' : '', K.od > 0 ? K.c.n + ' punya ' + K.nOd + ' faktur lewat jatuh tempo, total ' + rp(K.od) + ', paling lama ' + K.days + ' hari' : ''].filter(Boolean).join('\n');
 function mkSale(o, t, by) { // o: {items,cd,pay,cu,dpay,dpm,note,kirim}; melempar Error(pesan) bila ditolak
   const a = by || U;
   if (!by && o.kirim && !o.cu) throw new Error('Penjualan kasir tanpa outlet / pelanggan tidak perlu dikirim. Pilih outlet tujuan dulu, atau matikan "Diantar tim dropping" untuk penjualan langsung.'); // pengiriman wajib punya tujuan
@@ -653,10 +655,11 @@ function mkSale(o, t, by) { // o: {items,cd,pay,cu,dpay,dpm,note,kirim}; melempa
   for (const i of o.items) { const p = prod(i.id); if (!p) throw new Error('Produk tidak ditemukan'); if (p.st < i.q) throw new Error('Stok ' + p.n + ' kurang (sisa ' + p.st + ')'); if (a.r == 'kanvas' && vanQ(a.n, i.id) < i.q) throw new Error('Stok ' + p.n + ' di mobil kurang (sisa ' + vanQ(a.n, i.id) + '). Muat barang dulu di menu Kanvas.'); }
   if (a.r == 'kanvas') o = { ...o, kirim: false };
   const c = o.cu ? cust(o.cu) : null, r = calc(o.items, o.cd, o.cdRp);
-  if ((a.r == 'sales' || a.r == 'kanvas' || a.r == 'dropping') && !c) throw new Error('Pilih outlet pelanggan dulu');
+  if (a.r == 'sales_to') throw new Error('Sales TO membuat Taking Order, bukan nota');
+  if (FLDR.includes(a.r) && !c) throw new Error('Pilih outlet pelanggan dulu');
   let ci = '';
   if (!by && a.r == 'kasir' && typeof shReq == 'function' && shReq() && !mySes()) throw new Error('Buka kasir (mulai shift) dulu di halaman Kasir');
-  if (!by && typeof ciNeeded == 'function' && c && (a.r == 'sales' || a.r == 'kanvas' || a.r == 'dropping')) { const cur = openCI(a.n); if (ciNeeded() && (!cur || cur.cid != c.id)) throw new Error('Check-in dulu di outlet ' + c.n + ' (radius ' + distStr(CIR()) + ') sebelum membuat order'); if (cur && cur.cid == c.id) ci = cur.no; }
+  if (!by && typeof ciNeeded == 'function' && c && FLDR.includes(a.r)) { const cur = openCI(a.n); if (ciNeeded() && (!cur || cur.cid != c.id)) throw new Error('Check-in dulu di outlet ' + c.n + ' (radius ' + distStr(CIR()) + ') sebelum membuat order'); if (cur && cur.cid == c.id) ci = cur.no; }
   if (o.pay == 'Piutang' && !o.cod) {
     if (!c) throw new Error('Pilih outlet untuk penjualan kredit');
     if (c.term != 'kredit') throw new Error('Outlet ini hanya boleh bayar tunai (belum diberi fasilitas kredit oleh pemilik)');
@@ -666,8 +669,8 @@ function mkSale(o, t, by) { // o: {items,cd,pay,cu,dpay,dpm,note,kirim}; melempa
   }
   const tm = t || Date.now();
   // pemilik bisa menginput penjualan atas nama sendiri tapi memberikan omzetnya ke sales/kanvas pilihan (mis. membetulkan kesalahan order karyawan) — hanya berlaku bila pemilik yang menginput
-  const asg = !by && a.r == 'owner' && o.asu && typeof tgtUsers == 'function' ? tgtUsers().find((u) => u.n == o.asu && ['sales', 'kanvas'].includes(u.r)) : null;
-  const ev = emit('sale', { tot: r.tot, sub: r.sub, disc: r.disc, cdA: r.cdA, cd: o.cd || '', cdRp: r.cdFlat || 0, tax: r.tax, hpp: r.hpp, L: r.lines, pay: o.pay, cu: c ? c.id : '', cn: c ? c.n : '', dpay: o.pay == 'Piutang' ? Math.min(o.dpay || 0, r.tot) : 0, dpm: o.dpm || 'Tunai', due: o.pay == 'Piutang' ? tm + (o.cod ? 864e5 : (c.tempo || 30) * 864e5) : 0, note: o.note || '', ppn: S.set.ppn || 0, ...(o.kirim ? { kirim: 1 } : {}), ...(o.cod ? { cod: 1, cm: o.cm } : {}), ...(ci ? { ci } : {}), ...(o.ovr ? { ovr: o.ovr } : {}), ...(o.crw ? { crw: o.crw } : {}), ...(o.no ? { no: o.no } : {}), ...(asg ? { asu: asg.n, asr: asg.r } : {}) }, tm, by);
+  const asg = !by && a.r == 'owner' && o.asu && typeof tgtUsers == 'function' ? tgtUsers().find((u) => u.n == o.asu && SLSR.includes(u.r)) : !by && o.to && MGR(a.r) && o.asu ? { n: o.asu, r: 'sales_to' } : null;
+  const ev = emit('sale', { tot: r.tot, sub: r.sub, disc: r.disc, cdA: r.cdA, cd: o.cd || '', cdRp: r.cdFlat || 0, tax: r.tax, hpp: r.hpp, L: r.lines, pay: o.pay, cu: c ? c.id : '', cn: c ? c.n : '', dpay: o.pay == 'Piutang' ? Math.min(o.dpay || 0, r.tot) : 0, dpm: o.dpm || 'Tunai', due: o.pay == 'Piutang' ? tm + (o.cod ? 864e5 : (c.tempo || 30) * 864e5) : 0, note: o.note || '', ppn: S.set.ppn || 0, ...(o.kirim ? { kirim: 1 } : {}), ...(o.cod ? { cod: 1, cm: o.cm } : {}), ...(ci ? { ci } : {}), ...(o.ovr ? { ovr: o.ovr } : {}), ...(o.crw ? { crw: o.crw } : {}), ...(o.no ? { no: o.no } : {}), ...(asg ? { asu: asg.n, asr: asg.r } : {}), ...(o.to ? { to: o.to, toT: o.toT } : {}) }, tm, by);
   return S.sales.find((x) => x.no == ev.no);
 }
 // edit nota penjualan yang sudah tercatat (piutang ataupun kes) — khusus pemilik, utk membetulkan kesalahan input

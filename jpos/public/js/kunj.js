@@ -36,7 +36,7 @@ function kjAlpha(gp) {
 }
 
 // stok tersedia untuk sumber terpilih
-function kjSrc() { if (U.r == 'kanvas') return 'van:' + U.n; if (U.r == 'sales') return 'gudang'; return KJ.src || 'gudang'; }
+function kjSrc() { if (U.r == 'kanvas') return 'van:' + U.n; if (U.r == 'sales' || U.r == 'sales_to') return 'gudang'; return KJ.src || 'gudang'; }
 function kjAvail(id, src) {
   const p = prod(id); if (!p) return 0;
   if (src == 'gudang') return typeof whFree == 'function' ? whFree(id) : Math.max(0, p.st);
@@ -46,9 +46,9 @@ function kjAvail(id, src) {
 }
 const kjSrcName = (s) => (s == 'gudang' ? 'gudang (bebas)' : s == 'semua' ? 'gudang + semua mobil kanvas' : 'mobil kanvas ' + s.slice(4));
 
-const kjMine = (c, touched) => (c.sl ? c.sl == U.n : touched.has(c.id));
+const kjMine = (c, touched) => (U.r == 'sales_to' ? toMine(c) : c.sl ? c.sl == U.n : touched.has(c.id));
 function kjModel() {
-  const now = Date.now(), today = kjDay(now), mine = U.r == 'sales' || U.r == 'kanvas', src = kjSrc();
+  const now = Date.now(), today = kjDay(now), mine = SLSR.includes(U.r), src = kjSrc();
   // --- indeks: order per outlet (digabung per hari), kunjungan per outlet ---
   const ordC = {}, visC = {}, ordDayU = {};
   for (const s of S.sales) {
@@ -186,7 +186,7 @@ ${mgr ? `<select onchange="KJ.src=this.value;R()"><option value="gudang" ${M.src
 <select onchange="KJ.only=this.value;R()"><option value="pot" ${KJ.only == 'pot' ? 'selected' : ''}>Tampilkan: berpotensi order</option><option value="abai" ${KJ.only == 'abai' ? 'selected' : ''}>Tampilkan: outlet terabaikan</option><option value="tagih" ${KJ.only == 'tagih' ? 'selected' : ''}>Tampilkan: piutang lewat tempo</option><option value="all" ${KJ.only == 'all' ? 'selected' : ''}>Tampilkan: semua outlet aktif</option></select>
 <select onchange="KJ.sort=this.value;R()"><option value="skor" ${KJ.sort == 'skor' ? 'selected' : ''}>Urut: skor potensi</option><option value="waktu" ${KJ.sort == 'waktu' ? 'selected' : ''}>Urut: jatuh tempo order</option><option value="jarak" ${KJ.sort == 'jarak' ? 'selected' : ''}>Urut: jarak dari saya</option></select>
 <select onchange="KJ.n=+this.value;R()">${[6, 8, 10, 12, 15, 20].map((n) => `<option value="${n}" ${KJ.n == n ? 'selected' : ''}>Rute: ${n} outlet teratas</option>`).join('')}</select></div>
-${MGR(U.r) ? '<button class="gh" style="margin:6px 0" onclick="pjOpen(KJ.sl)">👥 Atur penanggung jawab outlet</button><br>' : ''}<small class="mu">Stok dibandingkan dengan <b>${esc(kjSrcName(M.src))}</b>${U.r == 'kanvas' ? ' (mobil Anda)' : U.r == 'sales' ? ' — barang Anda dikirim dari gudang' : ''}. ${U.r == 'sales' || U.r == 'kanvas' ? 'Hanya outlet tanggung jawab akun Anda (' + esc(U.n) + ').' : 'Akumulasi semua outlet' + (KJ.sl ? ' milik ' + esc(KJ.sl) : '') + '.'}</small></div>`;
+${MGR(U.r) ? '<button class="gh" style="margin:6px 0" onclick="pjOpen(KJ.sl)">👥 Atur penanggung jawab outlet</button><br>' : ''}<small class="mu">Stok dibandingkan dengan <b>${esc(kjSrcName(M.src))}</b>${U.r == 'kanvas' ? ' (mobil Anda)' : U.r == 'sales' ? ' — barang Anda dikirim dari gudang' : ''}. ${SLSR.includes(U.r) ? 'Hanya outlet tanggung jawab akun Anda (' + esc(U.n) + ').' : 'Akumulasi semua outlet' + (KJ.sl ? ' milik ' + esc(KJ.sl) : '') + '.'}</small></div>`;
   // peta rute
   h += `<div class="cd"><div class="row" style="margin:0"><h3 style="margin:0">🗺️ Rute kunjungan potensial</h3><span>${(R0.list || []).length ? `<b>${R0.list.length} outlet · ±${R0.km.toFixed(1)} km</b>` : ''}</span></div>
 <div class="map" id="kjmap" style="height:360px;margin-top:8px"></div>

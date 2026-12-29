@@ -142,15 +142,14 @@ function openWebScanner(onCode, opt = {}) {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('kamera tidak tersedia');
       const c = { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false };
-      if ('BarcodeDetector' in window) {
-        const fm = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'codabar', 'itf', 'qr_code', 'data_matrix'], sup = await BarcodeDetector.getSupportedFormats().catch(() => fm);
-        const det = new BarcodeDetector({ formats: fm.filter((f) => sup.includes(f)) });
-        stream = await navigator.mediaDevices.getUserMedia(c); video.srcObject = stream; await video.play();
+      const bf = await bcFormats(); if (!bf.length) await zxLoad().catch((e) => { throw e; }); if (stop) return;
+      if (bf.length) {
+        const det = new BarcodeDetector({ formats: bf });
+        stream = await navigator.mediaDevices.getUserMedia(c); if (stop) { stream.getTracks().forEach((t) => t.stop()); return; } video.srcObject = stream; await video.play();
         const loop = async () => { if (stop) return; try { const r = await det.detect(video); if (r[0]) hit(r[0].rawValue); } catch (e) { } setTimeout(loop, 200); }; loop();
       } else if (window.ZXing) {
-        const hints = new Map(); try { hints.set(ZXing.DecodeHintType.TRY_HARDER, true); } catch (e) { } reader = new ZXing.BrowserMultiFormatReader(hints, 300);
-        await reader.decodeFromConstraints(c, video, (res) => { if (res && !stop) hit(res.getText()); });
+        stream = await navigator.mediaDevices.getUserMedia(c); if (stop) { stream.getTracks().forEach((t) => t.stop()); return; } video.srcObject = stream; await video.play(); zxLoop(video, () => stop, hit);
       } else throw new Error('pemindai tidak tersedia');
-    } catch (e) { toast('Kamera tidak bisa dibuka (' + (e.message || e) + '). Ketik kode secara manual.', 4500); inp.focus(); }
+    } catch (e) { toast(camErr(e) + ' Ketik kodenya, atau pakai mesin scan.', 5500); inp.focus(); }
   })();
 }

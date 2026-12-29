@@ -22,7 +22,7 @@ const JWD = 864e5, JWH = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat',
 const JW_ANCHOR = new Date('2026-01-05T00:00:00').getTime(); // Senin acuan siklus minggu 1
 const jwWeekOf = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); const mon = d.getTime() - ((d.getDay() + 6) % 7) * JWD; return ((Math.round((mon - JW_ANCHOR) / (7 * JWD)) % 4) + 4) % 4; };
 const jwDays = () => (JW.hk == 5 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6]);
-const jwWho = () => (U.r == 'sales' || U.r == 'kanvas' ? U.n : JW.u || ''); // owner/admin: '' = akumulasi semua outlet
+const jwWho = () => (SLSR.includes(U.r) ? U.n : JW.u || ''); // owner/admin: '' = akumulasi semua outlet
 const jwCfg = () => { const s = (S.set && S.set.jwc) || {}; for (const k of ['hk', 'jam', 'svc', 'kmh', 'mul']) if (s[k] && !JW['_' + k]) JW[k] = s[k]; };
 
 // frekuensi (kunjungan per 4 minggu) → pola minggu
@@ -66,7 +66,7 @@ function jwPlan(name) {
   KJ.ch = ''; if (MGR(U.r)) KJ.sl = name;
   let M; try { M = kjModel(); } finally { Object.assign(KJ, sv); }
   const byId = {}; M.out.forEach((x) => (byId[x.c.id] = x));
-  const role = U.r == 'sales' || U.r == 'kanvas', touched = new Set(); if (role) { for (const s of S.sales) if (s.cu && s.u == U.n) touched.add(s.cu); for (const a of S.att || []) if (a.k == 'visit' && a.u == U.n) touched.add(a.cid); }
+  const role = SLSR.includes(U.r), touched = new Set(); if (role) { for (const s of S.sales) if (s.cu && s.u == U.n) touched.add(s.cu); for (const a of S.att || []) if (a.k == 'visit' && a.u == U.n) touched.add(a.cid); }
   const mine = S.c.filter((c) => !c.x && !c.tbl && (role ? kjMine(c, touched) : !name || c.sl == name));
   // nilai bulanan & kelas ABC
   const L = mine.map((c) => { const x = byId[c.id]; const mv = x ? (x.pot / Math.max(1, x.P0)) * 28 : 0; return { c, x, mv }; }).sort((a, b) => b.mv - a.mv);
@@ -195,7 +195,7 @@ const JWN = { on: false, id: null, w: null };
   s.textContent = '.jwpop .leaflet-popup-content,.jwpop .leaflet-popup-content *{font-size:12px!important;line-height:1.4!important}.jwpop .leaflet-popup-content b{font-size:12.5px!important}.jwpop .leaflet-popup-content .gh{padding:5px 9px!important;min-height:0!important;border-radius:9px!important}.jwpop .leaflet-popup-content{margin:8px 10px!important}.jwpop .leaflet-popup-content-wrapper{border-radius:12px}.jwp b{font-size:13px}.jwp .m{color:#64748b;font-size:11.5px}.jwp .sk{margin-top:4px;font-size:11.5px}.jwp .bt,.jwnv .bt,#jwnav .bt{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.jwp .gh,#jwnav .gh{padding:5px 9px!important;font-size:12px!important;min-height:0!important;line-height:1.3!important;border-radius:9px!important;margin:0!important;width:auto!important;flex:0 0 auto!important}#jwnav{padding:10px 12px!important;font-size:13px}#jwnav b{font-size:14px}#jwnav .dd{font-size:17px}.jwsh .row{margin:3px 0!important;font-size:12.5px}.jwsh h3,.jwsh>b{font-size:14px}.jwbt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.jwbt .gh{padding:7px 11px!important;font-size:13px!important;min-height:0!important;width:auto!important;flex:0 0 auto!important;margin:0!important}';
   document.head.appendChild(s); })();
 let jwMk = [], jwMe = null, jwAcc = null;
-function jwVisToday() { const d = new Date().toDateString(), name = jwLast ? jwLast.name : ''; const s = new Set(); (S.att || []).forEach((a) => { if (a.k == 'visit' && new Date(a.t).toDateString() == d && (U.r == 'sales' || U.r == 'kanvas' ? a.u == U.n : !name || a.u == name)) s.add(a.cid); }); return s; }
+function jwVisToday() { const d = new Date().toDateString(), name = jwLast ? jwLast.name : ''; const s = new Set(); (S.att || []).forEach((a) => { if (a.k == 'visit' && new Date(a.t).toDateString() == d && (SLSR.includes(U.r) ? a.u == U.n : !name || a.u == name)) s.add(a.cid); }); return s; }
 const jwDist = (m) => (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 10000 ? 2 : 1) + ' km');
 const jwEta = (m) => { const min = Math.max(1, Math.round(((m * 1.3) / 1000 / (JW.kmh || 25)) * 60)); return min < 60 ? min + ' menit' : Math.floor(min / 60) + ' jam ' + (min % 60) + ' menit'; };
 function jwSkuH(o, lim) {

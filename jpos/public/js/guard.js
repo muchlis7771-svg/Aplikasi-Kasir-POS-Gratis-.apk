@@ -144,7 +144,7 @@ function openCI(u) {
 }
 const CIMAX = () => (+(S && S.set.ciMax) || 4) * 36e5;
 // wajib check-in berlaku untuk semua tim lapangan (sales/kanvas/dropping), tidak tergantung paket/hak akses 'cek' — kasir (stay di toko) & owner selalu dikecualikan
-const ciNeeded = () => S.set.cireq !== false && (U.r == 'sales' || U.r == 'kanvas' || U.r == 'dropping');
+const ciNeeded = () => S.set.cireq !== false && FLDR.includes(U.r);
 async function checkIn(cid, why) {
   const c = cust(cid); if (!c) return;
   const cur = openCI(U.n);
@@ -190,8 +190,8 @@ async function checkOut(silent) {
 function ciBar() {
   if (!(pkgHas('cek') && can('cek'))) return '';
   const cur = openCI(U.n);
-  return cur ? `<div class="cd hero" style="padding:14px"><small>📍 Sedang check-in</small><h3 style="margin:2px 0">${esc(cur.cn)}</h3><small>Sejak ${hm(cur.t)} · ${cur.dist != null ? 'jarak ' + distStr(cur.dist) : 'tanpa jarak'}</small><div class="wrap" style="margin-top:8px"><button class="gh a" onclick="checkOut()">Check-out</button>${cust(cur.cid) && (U.r == 'sales' || U.r == 'kanvas') ? `<button class="gh" onclick="orderFor('${cur.cid}')">Order</button>` : ''}${typeof preqForm == 'function' ? `<button class="gh" onclick="preqForm('${cur.cid}','${esc(cur.cn).replace(/'/g, '&#39;')}')">📝 Barang diminta</button>` : ''}</div></div>`
-    : `<div class="cd" style="padding:12px"><small class="mu">📍 Belum check-in di outlet. ${(U.r == 'sales' || U.r == 'kanvas') ? 'Check-in dulu di outlet (radius ' + distStr(CIR()) + ') sebelum membuat order.' : 'Check-in di outlet tujuan saat tiba.'}</small></div>`;
+  return cur ? `<div class="cd hero" style="padding:14px"><small>📍 Sedang check-in</small><h3 style="margin:2px 0">${esc(cur.cn)}</h3><small>Sejak ${hm(cur.t)} · ${cur.dist != null ? 'jarak ' + distStr(cur.dist) : 'tanpa jarak'}</small><div class="wrap" style="margin-top:8px"><button class="gh a" onclick="checkOut()">Check-out</button>${cust(cur.cid) && SLSR.includes(U.r) ? `<button class="gh" onclick="orderFor('${cur.cid}')">Order</button>` : ''}${typeof preqForm == 'function' ? `<button class="gh" onclick="preqForm('${cur.cid}','${esc(cur.cn).replace(/'/g, '&#39;')}')">📝 Barang diminta</button>` : ''}</div></div>`
+    : `<div class="cd" style="padding:12px"><small class="mu">📍 Belum check-in di outlet. ${SLSR.includes(U.r) ? 'Check-in dulu di outlet (radius ' + distStr(CIR()) + ') sebelum membuat order.' : 'Check-in di outlet tujuan saat tiba.'}</small></div>`;
 }
 
 /* ---------- audit lapangan (pemilik) ---------- */
@@ -204,7 +204,7 @@ VW.aud = () => {
   const names = [...new Set(S.att.map((a) => a.u))].sort(), rows = audRows(AUD.d, AUD.u), flagged = rows.filter((a) => fxTxt(a).length || (a.dist != null && a.dist > CIR()));
   const KN = { in: ['🟢', 'Absen masuk'], out: ['🔴', 'Absen pulang'], visit: ['📍', 'Check-in'], vout: ['🏁', 'Check-out'] };
   const sec = (S.sec || []).filter((x) => dkey(x.t) == AUD.d && (!AUD.u || x.u == AUD.u));
-  const ords = S.sales.filter((s) => dkey(s.t) == AUD.d && (!AUD.u || s.u == AUD.u) && s.r == 'sales');
+  const ords = S.sales.filter((s) => dkey(s.t) == AUD.d && (!AUD.u || s.u == AUD.u) && (s.r == 'sales' || s.r == 'sales_to')).concat((S.to || []).filter((t) => dkey(t.t) == AUD.d && (!AUD.u || t.u == AUD.u) && toStat(t) != 'batal'));
   const noci = ords.filter((s) => !s.ci);
   return `<div class="cd hero"><small>Audit lapangan · ${dstr(new Date(AUD.d + 'T12:00:00').getTime())}</small><h2>${rows.length} catatan</h2><small>${flagged.length || sec.length ? '<b>⚠ ' + (flagged.length + sec.length) + ' mencurigakan</b>' : '✅ Tidak ada anomali'}${sec.length ? ' · ' + (sec.filter((x) => x.w != 'wajah').length ? sec.filter((x) => x.w != 'wajah').length + ' perubahan jam HP ' : '') + (sec.filter((x) => x.w == 'wajah').length ? sec.filter((x) => x.w == 'wajah').length + ' wajah tidak cocok' : '') : ''}</small></div>
 ${U.r == 'owner' ? alogCard() : ''}<div class="cd"><div class="fm2"><input type="date" value="${AUD.d}" onchange="AUD.d=this.value;R()"><select onchange="AUD.u=this.value;R()"><option value="">Semua karyawan</option>${names.map((n) => `<option ${AUD.u == n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div></div>

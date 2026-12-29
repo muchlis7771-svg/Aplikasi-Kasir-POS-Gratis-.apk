@@ -2,7 +2,7 @@
 /* ============ PANTAU GPS LANGSUNG (pemilik / admin) ============
    Posisi sales, sales kanvas & tim dropping dikirim HP karyawan ±1 menit sekali selama jam kerja
    (setelah absen masuk & aplikasi terbuka). Karyawan melihat pemberitahuan bahwa lokasinya dibagikan. */
-const GPSR = ['sales', 'kanvas', 'dropping'];
+const GPSR = FLDR;
 let GPSU = '', GMAP = null, GLAY = null, GSIG = '', GPSD = 7, GTR = null, GTRQ = 0;
 const GDAYS = [[1, 'Hari ini'], [2, '2 hari'], [3, '3 hari'], [7, '7 hari'], [14, '14 hari'], [30, '30 hari'], [60, '60 hari'], [90, '90 hari (maks)']], GPCOL = ['#22366e', '#c9772a', '#1f8a5e', '#8e3b8a', '#b8392f', '#2b7fa8', '#6b6f1f'];
 const gpsSt = (t) => { const m = t ? (Date.now() - t) / 6e4 : 1e9; return m <= 3 ? ['live', 'Live', '#15803d'] : m <= 15 ? ['near', 'Baru saja', '#b45309'] : ['off', 'Tidak aktif', '#94a3b8']; };

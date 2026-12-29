@@ -112,7 +112,7 @@ function dlCard(s, i) {
   return `<div class="cd ${st == 'selesai' ? '' : ''}"><div class="row" style="margin:0"><b>${i != null ? '<span class="chip">' + (i + 1) + '</span> ' : ''}${esc(s.cn || 'Umum')}</b><span class="chip ${DST[st][1]}">${DST[st][0]}</span></div>${(() => { const f = s.dl && s.dl.log.slice().reverse().find((l) => l.st == 'selesai'); return f && f.lok ? '<small style="display:block;margin-top:4px">📍 ' + lokTxt({ lok: f.lok, d: f.dist }) + '</small>' : ''; })()}
 <small class="mu">${esc(c.ad || 'Alamat belum diisi')}${c.ph ? ' · ' + esc(c.ph) : ''}${d != null ? ' · <b>' + distStr(d) + '</b>' : ''}</small>
 <div style="margin:6px 0">${payTag(s)}</div>
-<details><summary class="mu" style="font-size:12px">${s.L.reduce((a, x) => a + x.q, 0)} item · ${rp(s.tot)} · ${esc(s.no)} · sales ${esc(s.u)}</summary>${s.L.map((x) => `<div class="row"><small>${esc(x.n)}</small><b>×${x.q}</b></div>`).join('')}${s.note ? `<small>Catatan sales: ${esc(s.note)}</small>` : ''}</details>
+<details><summary class="mu" style="font-size:12px">${s.L.reduce((a, x) => a + x.q, 0)} item · ${rp(s.tot)} · ${esc(s.no)} · sales ${esc(s.asu || s.u)}</summary>${s.L.map((x) => `<div class="row"><small>${esc(x.n)}</small><b>×${x.q}</b></div>`).join('')}${s.note ? `<small>Catatan sales: ${esc(s.note)}</small>` : ''}</details>
 ${dl && dl.by ? `<small class="mu">Petugas: <b>${esc(dl.by)}</b>${dl.t ? ' · ' + hm(dl.t) : ''}</small>` : ''}
 ${dl && dl.log.filter((l) => l.fx).length ? `<small class="rd">⚠ ${esc(fxTxt({ fx: dl.log.map((l) => l.fx).join(',') }).join(' · '))}</small>` : ''}
 ${st == 'gagal' && dl ? `<small class="rd">Alasan: ${esc((dl.log[dl.log.length - 1] || {}).note || '-')}</small>` : ''}

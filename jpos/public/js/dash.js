@@ -19,7 +19,7 @@ const ownOk = () => U && (U.r == 'owner' || S.set.uiOwn !== false); // karyawan 
 function themeNow() { const p = ownOk() ? LS.get(thKey(), '') : ''; return thNorm(p || (S && S.set.uiTheme) || 'terang'); } // toko baru / belum pernah memilih = Terang
 function dlayNow() {
   const p = ownOk() ? LS.get(dlKey(), '') : '', v = p && p != 'org' ? p : ((S.set.uiModel || {})[U.r] || 'auto');
-  if (v != 'auto') return v; if ((typeof vwE == "function" ? vwE() : innerWidth) >= 1000) return 'lengkap'; return ['owner', 'admin', 'akuntan'].includes(U.r) ? 'lengkap' : ['sales', 'kanvas', 'dropping'].includes(U.r) ? 'lapangan' : 'ringkas';
+  if (v != 'auto') return v; if ((typeof vwE == "function" ? vwE() : innerWidth) >= 1000) return 'lengkap'; return ['owner', 'admin', 'akuntan'].includes(U.r) ? 'lengkap' : FLDR.includes(U.r) ? 'lapangan' : 'ringkas';
 }
 // tema Terang ikut tombol Otomatis / Terang / Gelap di Pengaturan: saat gelap, palet Gelap yang dipakai
 const thShown = () => { const t = themeNow(); return t == 'terang' && wantDark() ? 'gelap' : t; };
@@ -55,12 +55,13 @@ let UTH = null;
 function uiOrgSave() { const md = {}; $$('[data-um]').forEach((s) => (md[s.dataset.um] = s.value)); emit('set', { set: { uiTheme: UTH || thNorm(S.set.uiTheme), uiModel: md, uiOwn: $('#uown').checked } }); toast('Tampilan semua karyawan disimpan — berlaku setelah sinkron'); LS.set(thKey(), ''); if (themeNow() == 'terang') LS.set('jpos:theme', 'light'); R(); }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ut]'); if (!b) return; UTH = b.dataset.ut; $$('[data-ut]').forEach((x) => x.classList.toggle('a', x == b)); document.body.dataset.th = document.documentElement.dataset.th = UTH; applyTheme(); });
 /* ---- pemberitahuan penting untuk semua karyawan & pemilik — lonceng pojok kanan atas, muncul otomatis tiap ada perubahan (promo, harga, stok, pembelian dll) ---- */
-const NOTIF_ICO = { promo: '🎁', harga: '💲', stok: '📦', beli: '📥', produk: '🆕', kredit: '💳', mitra: '🤝', reset: '🔄' };
+const NOTIF_ICO = { promo: '🎁', harga: '💲', stok: '📦', beli: '📥', produk: '🆕', kredit: '💳', mitra: '🤝', reset: '🔄', to: '🧾' };
 const notifSeenKey = () => 'jpos:notifSeen:' + (U ? U.n.toLowerCase() : '');
 function notifBellUpd() { const b = $('#notifbell'); if (b) b.outerHTML = notifBellH(); }
 // klik notifikasi → langsung ke halaman terkait; promo yang masih menunggu persetujuan langsung buka dialog persetujuan pemilik
 function notifGo(x) {
   if (x.kind == 'promo') { go('prod'); if (U.r == 'owner' && /menunggu persetujuan/.test(x.msg) && typeof bundleAtur == 'function') setTimeout(bundleAtur, 150); return; }
+  if (x.kind == 'to') return go(can('toq') ? 'toq' : can('toh') ? 'toh' : 'dash');
   if (x.kind == 'harga' || x.kind == 'produk' || x.kind == 'stok') return go('prod');
   if (x.kind == 'beli') return pkgHas('beli') && can('beli') ? go('beli') : go('prod');
   if (x.kind == 'kredit') { go('outlet'); if (U.r == 'owner' && /menunggu persetujuan/.test(x.msg) && typeof creditApproveGo == 'function') setTimeout(() => creditApproveGo(x), 150); return; }
@@ -77,7 +78,7 @@ function notifCheck() {
   notifBellUpd();
 }
 const dashWrap = (h) => { const l = dlayNow(), t = (THEMES.find((x) => x[0] == themeNow()) || THEMES[0]); return `<div class="dlay dl-${l}">${typeof tgtMini == 'function' && U.r != 'dropping' ? tgtMini() : ''}${['owner', 'admin'].includes(U.r) && typeof kvPend == 'function' && kvPend().length ? '<button class="cd fbar" style="width:100%;text-align:left;cursor:pointer" onclick="go(\'kanvas\')"><b>⏳ ' + kvPend().length + ' permintaan muat / balik barang kanvas</b><small class="mu">Ketuk untuk menyiapkan & menyetujui</small></button>' : ''}<div class="dlbar"><button class="gh" onclick="dlayPick()">🎨 ${esc(t[2])} · ${esc((DLAY.find((x) => x[0] == l) || DLAY[1])[2])}${ownOk() ? '' : ' 🔒'}</button></div>${l == 'grafik' ? h.replace('<details class="more"', '<details class="more" open') : h}</div>`; };
-VW.dash = () => (U.r == 'dropping' ? VW.kirim() : dashWrap(U.r == 'kasir' || U.r == 'spg' ? dashKasir() : U.r == 'sales' || U.r == 'kanvas' ? (typeof kvMini == 'function' ? kvMini() : '') + dashSales() : S.set.biz == 'cafe' ? dashCafe() : dashAdmin()));
+VW.dash = () => (U.r == 'dropping' ? VW.kirim() : dashWrap(U.r == 'kasir' || U.r == 'spg' ? dashKasir() : U.r == 'sales_to' ? dashTO() : U.r == 'sales' || U.r == 'kanvas' ? (typeof kvMini == 'function' ? kvMini() : '') + dashSales() : S.set.biz == 'cafe' ? dashCafe() : dashAdmin()));
 VW.dash.after = () => { if (U.r == 'dropping') return VW.kirim.after(); if (teamMapPending) { teamMapPending = 0; drawTeamMap(); } };
 
 /* ---- pantau lokasi & kehadiran tim lapangan (untuk owner/admin) ---- */
@@ -85,7 +86,7 @@ let teamMapPending = 0, tmap = null;
 const agoTxt = (t) => { if (!t) return 'belum pernah'; const m = Math.floor((Date.now() - t) / 6e4); return m < 1 ? 'baru saja' : m < 60 ? m + ' mnt lalu' : m < 1440 ? Math.floor(m / 60) + ' jam lalu' : dstr(t); };
 function teamStatus() {
   const field = (S.srv ? (S.staff || []).map((u) => ({ name: u.name, role: u.role })) : S.users.map((u) => ({ name: u.n, r: u.r }))).map((u) => ({ name: u.name, role: u.role || u.r }))
-    .filter((u) => u.role == 'sales' || u.role == 'kanvas' || u.role == 'kasir' || u.role == 'dropping');
+    .filter((u) => SLSR.includes(u.role) || u.role == 'kasir' || u.role == 'dropping');
   const td = dkey(Date.now()), locs = S.locs || {};
   return field.map((u) => {
     const at = S.att.filter((a) => a.u == u.name && dkey(a.t) == td), inn = at.filter((a) => a.k == 'in').sort((a, b) => a.t - b.t)[0], out = at.filter((a) => a.k == 'out').sort((a, b) => b.t - a.t)[0];
@@ -123,7 +124,7 @@ const greet = () => { const h = new Date().getHours(); return h < 11 ? 'Selamat 
 const todayLong = () => new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 // grafik mini 7 hari: label tanggal di bawah, nilai muncul saat disentuh / diarahkan
 const spark = (D) => { const vals = D.map((d) => d.v), mx = Math.max(1, ...vals), n = vals.length, w = 100, h = 40, pts = vals.map((v, i) => [((i + 0.5) / n) * w, h - (v / mx) * (h - 7) - 3]); const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' '); return `<div class="spw"><small>${n} hari terakhir</small><div class="spb"><svg class="spk" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d} L${pts[n - 1][0]} ${h} L${pts[0][0]} ${h}Z" fill="currentColor" opacity=".13"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><div>${D.map((x) => `<button type="button" data-tip="${esc(x.l)} · ${rp(x.v)}" aria-label="${esc(x.l)}: ${rp(x.v)}"></button>`).join('')}</div></div><div class="spx">${D.map((x) => `<i>${esc(x.l)}</i>`).join('')}</div></div>`; };
-const heroCard = (title, val, sub, chg, extra, vals, cafe) => `<div class="cd hero hero2${cafe ? ' hero-cafe' : ''}"><div class="row" style="margin:0;align-items:flex-start"><span><b class="hg">${greet()}, ${esc(U.n)}</b><br><small>${todayLong()}</small></span><span class="hbadge">${esc({ owner: 'Pemilik', admin: 'Admin', akuntan: 'Akuntan', kasir: 'Kasir', sales: 'Sales', dropping: 'Dropping' }[U.r] || U.r)}</span></div>
+const heroCard = (title, val, sub, chg, extra, vals, cafe) => `<div class="cd hero hero2${cafe ? ' hero-cafe' : ''}"><div class="row" style="margin:0;align-items:flex-start"><span><b class="hg">${greet()}, ${esc(U.n)}</b><br><small>${todayLong()}</small></span><span class="hbadge">${esc({ owner: 'Pemilik', admin: 'Admin', akuntan: 'Akuntan', kasir: 'Kasir', sales: 'Sales', sales_to: 'Sales TO', kanvas: 'Kanvas', dropping: 'Dropping' }[U.r] || U.r)}</span></div>
 <div class="hmain"><span><small>${title}</small><h2>${val}</h2><small>${sub}${chg != null ? ` <b class="hchip ${chg < 0 ? 'dn' : ''}" title="Dibanding kemarin">${chg >= 0 ? '▲' : '▼'} ${Math.abs(chg)}%</b> <span class="hvs">dari kemarin</span>` : ''}</small></span>${vals ? spark(vals) : ''}</div>${extra ? `<div class="hsplit">${extra.map((x) => `<span><small>${x[0]}</small><b>${x[1]}</b></span>`).join('')}</div>` : ''}</div>`;
 const tiles2 = (L) => `<div class="qt2">${L.filter((q) => can(q[0])).map((q) => `<button onclick="${q[3] || `go('${q[0]}')`}"><i style="--c:${q[4] || '#22366e'}">${tIco(q)}</i><span>${q[2]}</span>${q[5] ? `<em>${q[5]}</em>` : ''}</button>`).join('')}</div>`;
 const lineItem = (ic, col, l, sub, v, cls, on) => `<button class="li2" ${on ? `onclick="${on}"` : ''}><i style="--c:${col}">${eIco(ic)}</i><span><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</span><b class="${cls || ''}">${v}</b>${on ? '<u>›</u>' : ''}</button>`;
@@ -163,7 +164,8 @@ function dashAdmin() {
   const dq = can('kirim') ? deliveries().filter((x) => dlSt(x) == 'baru').length : 0, dgo = can('kirim') ? deliveries().filter((x) => ['tugas', 'ambil', 'jalan', 'tiba'].includes(dlSt(x))).length : 0;
   const fl = can('aud') ? S.att.filter((a) => dkey(a.t) == dkey(Date.now()) && (fxTxt(a).length || (a.dist != null && a.dist > CIR()))).length + (S.sec || []).filter((x) => dkey(x.t) == dkey(Date.now())).length : 0;
   const poW = can('beli') ? (S.po || []).filter((x) => x.st == 'dipesan' || x.st == 'sebagian').length : 0, apOd = (can('beli') || can('keu')) ? S.ap.filter((a) => apOut(a) > 0 && a.due < Date.now()) : [];
-  const todo = [
+  const nTo = can('toq') ? toNew() : 0, todo = [
+    nTo ? lineItem('🧾', '#d97706', nTo + ' TO menunggu dicetak', 'Order dari Sales TO', 'Antrean', 'or', "TOQ.tab='antre';TOQ.c='belum_dicetak';TOQ.s='';go('toq')") : '',
     fl ? lineItem('🛡️', '#e17055', fl + ' catatan mencurigakan hari ini', 'Jam HP diubah, wajah tidak cocok, lokasi janggal', 'Audit', 'rd', "go('aud')") : '',
     dq ? lineItem('🚚', '#e17055', dq + ' order menunggu pengantaran', dgo + ' sedang diantar', 'Papan', 'or', "go('kirim')") : '',
     apOd.length ? lineItem('🏦', '#ff5d73', apOd.length + ' utang supplier lewat tempo', apOd.slice(0, 2).map((a) => esc(a.sup)).join(', '), rp(apOd.reduce((t, a) => t + apOut(a), 0)), 'rd', can('beli') ? "bTab='ut';go('beli')" : "go('keu')") : '',

@@ -1,0 +1,280 @@
+'use strict';
+/* ============ SALES TO (Taking Order murni) ============
+   Kejadian (disimpan di tabel ev yang sudah ada, tanpa tabel baru):
+   to  = order dari sales_to. TIDAK mengurangi stok, tidak membuat piutang / jurnal.
+   top = admin menandai status cetak · tox = TO dibatalkan · nor = No Order · rks = penugasan & jadwal outlet
+   Dua status yang berdiri sendiri:
+   status_cetak_admin : belum_dicetak | sudah_dicetak           → disimpan di S.to[].status_cetak_admin
+   status_order       : to_tersimpan | diproses_dropping | terkirim | batal → toStat(t), dibaca dari nota & pengantarannya
+   Admin memproses TO → jadi nota penjualan biasa bernomor 'sale-'+nomor TO. Nomor yang pasti ini mencegah satu TO menjadi dua nota. */
+const TOC = { belum_dicetak: ['Belum dicetak admin', 'o'], sudah_dicetak: ['Sudah dicetak admin', 'g'] };
+const TOS = { to_tersimpan: ['TO tersimpan', ''], diproses_dropping: ['Diproses dropping', 'o'], terkirim: ['Terkirim', 'g'], batal: ['Batal', 'r'] };
+const RKST = { scheduled_today: ['Jadwal hari ini', 'o'], completed: ['Sudah dikunjungi', 'g'], no_order_valid: ['No order (sah)', 'g'], overdue: ['Terlewat', 'r'], upcoming: ['Belum waktunya', ''], unset: ['RKS belum diatur', ''] };
+const TOK = ['to', 'top', 'tox', 'nor', 'rks'];
+const lc = (s) => String(s || '').toLowerCase(), isTO = () => !!U && U.r == 'sales_to', toBoss = () => !!U && (U.r == 'owner' || U.r == 'admin');
+const toBump = () => { S.toV = (S.toV || 0) + 1; TOX = null; };
+let TOX = null, TOMUTE = 0;
+const toFind = (no) => (S.to || []).find((x) => x.no == no);
+
+Ap.to = (e) => {
+  S.to = S.to || []; if (e.r != 'sales_to' || !Array.isArray(e.L) || S.to.some((x) => x.no == e.no)) return;
+  S.to.push({ ...e, pa: 0, status_cetak_admin: 'belum_dicetak' }); toBump();
+  if (!TOMUTE) notif(e, 'to', '📝 TO baru ' + (e.cn || '') + ' ' + rp(e.tot) + ' dari ' + e.u + ' — menunggu cetak admin');
+};
+Ap.top = (e) => { if (e.r != 'owner' && e.r != 'admin') return; const t = toFind(e.to); if (!t) return; t.status_cetak_admin = e.v ? 'sudah_dicetak' : 'belum_dicetak'; t.pby = e.v ? e.u : ''; t.pt = e.v ? e.t : 0; toBump(); };
+// batal oleh admin / pembuatnya. Bila nota sudah terbit, notanya yang berlaku (lihat toStat), apa pun urutan kedatangannya
+Ap.tox = (e) => { const t = toFind(e.to); if (!t || !(e.r == 'owner' || e.r == 'admin' || lc(e.u) == lc(t.u))) return; t.x = 1; t.xby = e.u; t.xt = e.t; t.xw = String(e.why || '').slice(0, 120); toBump(); if (!TOMUTE) notif(e, 'to', '❌ TO ' + (t.cn || '') + ' ' + rp(t.tot) + ' dibatalkan ' + e.u + (t.xw ? ' — ' + t.xw : '')); };
+Ap.nor = (e) => { S.nor = S.nor || []; if (!NORW[e.why] || !e.cid || S.nor.some((x) => x.no == e.no)) return; S.nor.push({ no: e.no, t: e.t, u: e.u, cid: e.cid, cn: e.cn, why: e.why, note: String(e.note || '').slice(0, 160), ci: e.ci || '' }); toBump(); };
+Ap.rks = (e) => {
+  const boss = e.r == 'owner' || e.r == 'admin';
+  for (const x of Array.isArray(e.L) ? e.L : []) {
+    const c = cust(x.id); if (!c || (!boss && !(e.r == 'sales_to' && lc(c.by) == lc(e.u) && !c.rks_freq))) continue;
+    if ('to' in x) c.sales_to_id = boss ? String(x.to || '') : e.u;
+    if ('f' in x) { const a = [c.rks_freq, c.rks_day, rksWeeksOf(c).join()].join('|'); c.rks_freq = RKSF[x.f] ? x.f : ''; c.rks_weeks = Array.isArray(x.w) ? x.w.map(Number) : []; c.rks_weeks = rksWeeksOf(c); c.rks_day = +x.d >= 1 && +x.d <= 6 ? +x.d : 0; if (a != [c.rks_freq, c.rks_day, rksWeeksOf(c).join()].join('|') || !c.rks_since) c.rks_since = e.t; }
+  }
+  toBump();
+};
+// perangkat yang baru diperbarui: susun ulang catatan TO yang lewat saat masih memakai versi lama (dipanggil sekali dari sync)
+async function toCatchup() {
+  const S0 = S, A = []; let since = 0;
+  for (let more = true; more;) { const r = await api('/api/ev?k=to&since=' + since); if (S !== S0) return; if (r.items.some((e) => !TOK.includes(e.k) && !/^rst/.test(e.k))) return; A.push(...r.items); since = r.cur; more = r.more; }
+  const own = S.eq.filter((e) => TOK.includes(e.k) && !A.some((x) => x.no == e.no)); S.to = []; S.nor = []; TOMUTE = 1;
+  try { for (const e of [...A, ...own]) { if (/^rst/.test(e.k)) { if (e.k == 'rstAll' || (e.parts || []).includes('penjualan')) S.to = []; continue; } S.done[e.no] = 1; try { Ap[e.k](e); } catch (x) { console.error('TO', e.no, x); } } } finally { TOMUTE = 0; }
+  S.toCk = 1; toBump(); return A.length;
+}
+
+/* ---------- indeks (dihitung ulang paling sering tiap 2 detik) ---------- */
+function toIdx() {
+  const k = [SID, S.toV || 0, S.sales.length, S.att.length, S.c.length, (S.staff || []).length].join('|'), now = Date.now(); if (TOX && TOX.k == k && now - TOX.at < 2000) return TOX;
+  const X = { k, at: now, sale: {}, V: {}, H: {}, P: {}, nO: 0, who: new Set(), st: {}, mem: {} }, V = (cid, o) => (X.V[cid] = X.V[cid] || []).push(o), H = (cid, o) => (X.H[cid] = X.H[cid] || []).push(o);
+  for (const s of S.sales) if (s.to) X.sale[s.to] = s;
+  (S.staff || []).forEach((u) => u.role == 'sales_to' && X.who.add(u.name)); (S.users || []).forEach((u) => u.r == 'sales_to' && ![...X.who].some((n) => lc(n) == lc(u.n)) && X.who.add(u.n)); X.low = new Set([...X.who].map(lc));
+  for (const t of S.to || []) { const st = (X.st[t.no] = toStat(t, X)); if (st == 'batal') continue; V(t.cu, { t: t.t, u: t.u, k: 'to', cid: t.cu }); H(t.cu, { t: t.t, tot: t.tot, net: t.sub - t.disc, L: t.L, u: t.u }); }
+  for (const s of S.sales) { if (!s.cu || s.to) continue; H(s.cu, { t: s.t, tot: s.tot - (s.rtot || 0), net: netSale(s), L: s.L, u: s.asu || s.u }); if (s.r == 'sales' || s.r == 'sales_to') V(s.cu, { t: s.t, u: s.u, k: 'to', cid: s.cu }); } // order lama sebelum pindah ke Sales TO tetap ikut riwayat
+  for (const a of S.att) if (a.k == 'visit' && a.cid) V(a.cid, { t: a.t, u: a.u, k: 'visit', cid: a.cid });
+  for (const n of S.nor || []) V(n.cid, { t: n.t, u: n.u, k: 'nor', cid: n.cid, why: n.why });
+  for (const c in X.H) { X.nO++; X.H[c].sort((a, b) => a.t - b.t); for (const h of X.H[c]) for (const i of h.L || []) { const q = i.q - (i.rq || 0); if (i.free || q <= 0) continue; const p = (X.P[i.id] = X.P[i.id] || {}); (p[c] = p[c] || []).push({ t: h.t, q }); } }
+  return (TOX = X);
+}
+function toStat(t, X) {
+  const s = (X || toIdx()).sale[t.no]; if (s) return s.kirim && !(s.dl && s.dl.st == 'selesai') ? 'diproses_dropping' : 'terkirim';
+  return t.x || (S.done || {})['sale-' + t.no] ? 'batal' : 'to_tersimpan'; // nota pernah terbit lalu dihapus pemilik = batal
+}
+/* ---------- satu-satunya penentu "outlet milik siapa" (dipakai Beranda, Outlet, Analisa, dan admin) ---------- */
+function toOwner(c) { if (c.sales_to_id != null) return c.sales_to_id; return c.sl && (toIdx().low.has(lc(c.sl)) || (isTO() && lc(c.sl) == lc(U.n))) ? c.sl : ''; } // sales_id lama (sl) tetap berlaku sampai admin mengganti
+const toMine = (c, n) => !!c && lc(toOwner(c)) == lc(n || U.n) && !!(n || U.n);
+const toOuts = (n) => S.c.filter((c) => !c.x && !c.tbl && toMine(c, n));
+const toFree = () => S.c.filter((c) => !c.x && !c.tbl && !toOwner(c) && !c.sl); // belum ada penanggung jawab sama sekali
+function toRks(c) { const X = toIdx(), m = X.mem; if (m[c.id]) return m[c.id]; const o = lc(toOwner(c)), H = X.H[c.id] || [], V = (X.V[c.id] || []).filter((v) => !o || lc(v.u) == o); return (m[c.id] = { ...rksState(c, V, X.at), ...rksPotential(c, H, X.at), H }); }
+const toVis = (f, t, u) => Object.values(toIdx().V).flat().filter((v) => v.t >= f && v.t <= t && (!u || lc(v.u) == lc(u)));
+const toVal = (f, t, u) => Object.values(toIdx().H).flat().filter((h) => h.t >= f && h.t <= t && lc(h.u) == lc(u)).reduce((a, h) => a + h.net, 0);
+function toDay(u) { const [f, t] = todayR(), O = toOuts(u), V = toVis(f, t, u), seen = new Set(V.map((v) => v.cid)), plan = O.filter((c) => toRks(c).today); return { O, plan, done: plan.filter((c) => seen.has(c.id)).length, left: plan.filter((c) => !seen.has(c.id)), late: O.filter((c) => toRks(c).overdue_flag), ...rksMetric(V), val: toVal(f, t, u) }; }
+const toOpenCr = (cid) => (S.to || []).filter((t) => t.cu == cid && t.pay == 'Piutang' && toStat(t) == 'to_tersimpan').reduce((a, t) => a + t.tot, 0);
+const crXo = (cid) => (isTO() && cid ? toOpenCr(cid) : 0); // TO kredit yang belum jadi nota ikut dihitung ke limit
+const toHist = (cid) => (toIdx().H[cid] || []).slice().reverse();
+/* ---------- SKU gap ---------- */
+function toGap(c, n = 6) {
+  const X = toIdx(), now = X.at, R0 = toRks(c), nO = R0.H.length, cyc = R0.cyc || 14, out = [];
+  for (const p of S.p) {
+    if (p.x || p.ing) continue; const av = pStock(p); if (av <= 0) continue; const P = X.P[p.id]; if (!P) continue; const h = P[c.id];
+    if (h) { const l = h.reduce((a, x) => (x.t > a.t ? x : a), h[0]), f = Math.min(...h.map((x) => x.t)), int = h.length > 1 ? Math.max(1, (l.t - f) / 864e5 / (h.length - 1)) : cyc, due = (l.t + int * 864e5 - now) / 864e5; if (due > 3) continue; const q = Math.max(1, Math.round(h.slice(-3).reduce((a, x) => a + x.q, 0) / Math.min(3, h.length))), few = nO >= 3 && h.length / nO <= 1 / 3; out.push({ id: p.id, n: p.n, q: Math.min(q, av), av, why: few ? 'jarang' : 'waktunya', r: few ? 1 : 0, val: Math.min(q, av) * p.pr, tx: few ? 'jarang dibeli, ' + h.length + ' dari ' + nO + ' order' : due <= -0.5 ? 'lewat ' + Math.round(-due) + ' hari dari kebiasaan' : 'sudah waktunya' }); }
+    else { const k = Object.keys(P).length, pen = X.nO ? k / X.nO : 0; if (k < 2 || pen < 0.25) continue; const Q = Object.values(P).map((L) => L[L.length - 1].q).sort((a, b) => a - b), q = Math.max(1, Q[Q.length >> 1]); out.push({ id: p.id, n: p.n, q: Math.min(q, av), av, why: 'belum', r: 2 - pen, val: Math.min(q, av) * p.pr, tx: 'belum pernah beli, dibeli ' + Math.round(pen * 100) + '% outlet lain' }); }
+  }
+  const pick = (w) => out.filter((x) => x.why == w).sort((a, b) => a.r - b.r || b.val - a.val), W = pick('waktunya'), G = [...pick('belum'), ...pick('jarang')], g = Math.min(G.length, Math.max(2, n - W.length)); return [...W.slice(0, n - g), ...G.slice(0, g)];
+}
+/* ---------- keranjang TO ---------- */
+function toPut(cid, L) {
+  if (cart.length && cCu != cid) { if (!confirm('Keranjang berisi order outlet lain dan akan diganti. Lanjutkan?')) return; resetCart(); }
+  const skip = []; let n = 0;
+  for (const i of L) { const p = prod(i.id), mx = !p || p.x ? 0 : pStock(p), x = cart.find((y) => y.id == i.id && !y.free), q = Math.min(i.q, mx); if (q < 1) { skip.push(p ? p.n : i.id); continue; } if (x) x.q = Math.max(x.q, q); else cart.push({ id: i.id, q, ld: '' }); n++; }
+  orderFor(cid); setTimeout(() => cartOpen(true), 100); toast(n + ' produk masuk ke Keranjang TO' + (skip.length ? ' · stok kosong: ' + skip.join(', ') : ''), 3500);
+}
+const toPutGap = (cid, one) => { const c = cust(cid); if (!c) return; const G = toGap(c); toPut(cid, one ? G.filter((x) => x.id == one) : G); };
+const toDK = () => 'jpos:todr:' + SID + ':' + lc(U && U.n); let TODL = '';
+function toDraftSave() { if (!isTO() || TODL != toDK()) return; if (cart.length) LS.set(toDK(), { cart, cCd, cCdRp, cPay, cCu, cNote, t: Date.now() }); else LS.del(toDK()); }
+function toDraftLoad() { if (!isTO() || TODL == toDK()) return; TODL = toDK(); const d = LS.get(TODL, null); if (!d || cart.length || !Array.isArray(d.cart) || !d.cart.length) return; ({ cart, cCd, cPay, cCu, cNote } = d); cCdRp = d.cCdRp || 0; toast('Draft TO' + (cCu && cust(cCu) ? ' ' + cust(cCu).n : '') + ' dipulihkan', 3500); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) toDraftSave(); });
+function mkTO(o, t, by) { // {items,cd,cdRp,pay,cu,note,ovr,crw,no}
+  const a = by || U; if (a.r != 'sales_to') throw new Error('Hanya untuk peran Sales TO'); if (!o.items.length) throw new Error('Keranjang kosong'); const c = o.cu ? cust(o.cu) : null; if (!c) throw new Error('Pilih outlet pelanggan dulu');
+  for (const i of o.items) { const p = prod(i.id); if (!p) throw new Error('Produk tidak ditemukan'); if (!by && pStock(p) < i.q) throw new Error('Stok ' + p.n + ' kurang (sisa ' + pStock(p) + ')'); }
+  let ci = ''; if (!by) { const cur = openCI(a.n); if (ciNeeded() && (!cur || cur.cid != c.id)) throw new Error('Check-in dulu di outlet ' + c.n + ' (radius ' + distStr(CIR()) + ') sebelum membuat TO'); if (cur && cur.cid == c.id) ci = cur.no; }
+  const r = calc(o.items, o.cd, o.cdRp);
+  if (o.pay == 'Piutang') { if (c.term != 'kredit') throw new Error('Outlet ini hanya boleh bayar tunai (belum diberi fasilitas kredit oleh pemilik)'); const K = credChk(c.id, r.tot, toOpenCr(c.id)); if (!by && K.why.length && !o.ovr) throw new Error(credMsg(K) + ' — butuh persetujuan pemilik'); }
+  const tm = t || Date.now(), ev = emit('to', { tot: r.tot, sub: r.sub, disc: r.disc, cdA: r.cdA, cd: o.cd || '', cdRp: r.cdFlat || 0, tax: r.tax, L: r.lines.map(({ hc, ...l }) => l), pay: o.pay, cu: c.id, cn: c.n, due: o.pay == 'Piutang' ? tm + (c.tempo || 30) * 864e5 : 0, note: o.note || '', ppn: S.set.ppn || 0, ...(ci ? { ci } : {}), ...(o.ovr ? { ovr: o.ovr } : {}), ...(o.crw ? { crw: o.crw } : {}), ...(o.no ? { no: o.no } : {}) }, tm, by);
+  return toFind(ev.no);
+}
+async function toBayar() {
+  if (!(await stkLiveWarn(cartItems()))) return; const gate = await credGate(calc(cartItems(), cCd, cCdRp).tot); if (!gate) return;
+  const t = mkTO({ items: cartItems(), cd: cCd, cdRp: cCdRp, pay: cPay, cu: cCu, note: cNote, ...gate }); resetCart(); toDraftSave(); LS.del(toDK()); R(); toDone(t);
+}
+function toDone(t) {
+  const m = modal(`<div class="tocn">${ico('check')}<h3>TO tersimpan</h3><b>${esc(t.cn)}</b><small class="mu">${esc(t.no)} · ${t.L.reduce((a, i) => a + i.q, 0)} item</small><h2>${rp(t.tot)}</h2>${toChips(t)}</div><small class="mu">${S.srv && (!canNet() || S.eq.some((e) => e.no == t.no)) ? 'Tersimpan di HP dan terkirim otomatis saat ada sinyal. ' : ''}TO ini sudah dihitung sebagai kunjungan dan EC Anda, walau admin belum mencetaknya.</small>
+<button class="pr" id="tw">${ico('wa')} Bagikan ringkasan TO</button><div class="fm2"><button class="gh" id="th">Riwayat TO</button><button class="gh" id="tx">Selesai</button></div>`);
+  $('#tw', m).onclick = () => toShare(t.no); $('#th', m).onclick = () => { m.close(); go('toh'); }; $('#tx', m).onclick = () => m.close();
+}
+const toDisc = (l) => [l.tier ? 'grosir ' + l.tier + '%' : '', l.ld ? 'sales ' + l.ld + '%' : ''].filter(Boolean).join(' + ');
+const toDiscH = (r) => { const D = r.lines.filter((l) => l.dd > 0); return D.length || r.cdA ? `<details class="todc" open><summary>Ringkasan diskon <b class="gr">−${rp(r.disc)}</b></summary>${D.map((l) => `<div class="row"><small>${esc(l.n)} <span class="mu">${esc(toDisc(l))}</span></small><small>−${rp(l.dd)}</small></div>`).join('')}${r.cdPct ? `<div class="row"><small>Diskon nota ${esc(cCd)}%</small><small>−${rp(r.cdPct)}</small></div>` : ''}${r.cdFlat ? `<div class="row"><small>Diskon nota / promo</small><small>−${rp(r.cdFlat)}</small></div>` : ''}</details>` : ''; };
+const toText = (t) => ['*Taking Order ' + (S.name || '') + '*', t.no + ' · ' + tstr(t.t), 'Outlet: ' + t.cn, 'Sales: ' + t.u, '-'.repeat(24), ...t.L.map((i) => i.n + '\n  ' + i.q + ' × ' + rp(i.p) + (i.free ? ' (bonus)' : (i.dd ? ' −' + rp(i.dd) + (toDisc(i) ? ' (' + toDisc(i) + ')' : '') : '') + ' = ' + rp(i.p * i.q - i.dd))), '-'.repeat(24), 'Subtotal ' + rp(t.sub), t.disc ? 'Diskon −' + rp(t.disc) : '', t.tax ? 'PPN ' + rp(t.tax) : '', '*TOTAL ' + rp(t.tot) + '*', 'Rencana bayar: ' + (t.pay == 'Piutang' ? 'Kredit' : t.pay), t.note ? 'Catatan: ' + t.note : '', 'Ini ringkasan pesanan, belum faktur.'].filter(Boolean).join('\n');
+function toShare(no) { const t = toFind(no); if (!t) return; const c = cust(t.cu); if (c && c.ph) { const m = modal(`<h3>Bagikan ringkasan TO</h3><button class="pr" id="a">${ico('wa')} WhatsApp ${esc(c.n)}</button><button class="gh" id="b">Aplikasi lain / salin teks</button>`); $('#a', m).onclick = () => { m.close(); window.open(waLink(c.ph, toText(t)), '_blank'); }; $('#b', m).onclick = () => { m.close(); shareText('Taking Order', toText(t)); }; } else shareText('Taking Order', toText(t)); }
+/* ---------- No Order ---------- */
+function toNor(cid) {
+  const c = cust(cid); if (!c) return; const cur = openCI(U.n); if (ciNeeded() && (!cur || cur.cid != cid)) return alertBox('Check-in dulu di ' + c.n + '. No Order hanya sah bila Anda benar-benar ada di outlet.');
+  const m = modal(`<h3>No Order · ${esc(c.n)}</h3><small class="mu">Tetap dihitung kunjungan valid, tidak dihitung EC.</small><div class="tonr">${Object.entries(NORW).map(([k, n]) => `<button class="gh" data-w="${k}">${n}</button>`).join('')}</div><input id="nn" maxlength="160" placeholder="Catatan (opsional), mis. harga pesaing 34.000"><button class="pr" id="ok" disabled>Simpan No Order</button>`); let w = '';
+  $$('[data-w]', m).forEach((b) => (b.onclick = () => { w = b.dataset.w; $$('[data-w]', m).forEach((x) => x.classList.toggle('a', x == b)); $('#ok', m).disabled = false; }));
+  $('#ok', m).onclick = () => { if (!w) return; emit('nor', { cid, cn: c.n, why: w, note: $('#nn', m).value.trim(), ci: cur && cur.cid == cid ? cur.no : '' }); m.close(); toast('No Order dicatat: ' + NORW[w]); R(); };
+}
+/* ---------- potongan tampilan ---------- */
+const chip = (x) => `<span class="chip ${x[1]}">${x[0]}</span>`, toChips = (t) => `<span class="tochs">${chip(TOC[t.status_cetak_admin])}${chip(TOS[toStat(t)])}</span>`;
+const rksTx = (c) => (rksOk(c) ? c.rks_freq + ' · ' + rksWeeksOf(c).map((w) => 'W' + w).join(', ') + ' · ' + RKSD[c.rks_day] : 'RKS belum diatur');
+const rksChip = (c) => { const r = toRks(c), x = RKST[r.st]; return chip(r.st == 'overdue' && r.late ? ['Terlewat ' + r.late + ' hari', 'r'] : x); };
+function toNet() { // status koneksi & antrean milik pengguna ini
+  if (!S.srv) return ''; const q = S.eq.filter((e) => e.k != 'loc' && lc(e.u) == lc(U.n)), n = {}, N = { to: 'TO', visit: 'check-in', vout: 'check-out', nor: 'No Order' }; q.forEach((e) => { const k = N[e.k] || 'catatan lain'; n[k] = (n[k] || 0) + 1; }); const on = canNet() && SY.state != 'off';
+  return `<button class="tonet ${on ? (q.length ? 'w' : 'g') : 'r'}" onclick="toSync()">${ico(on ? (q.length ? 'wait' : 'wifi') : 'wifi0')}<span>${on ? (q.length ? 'Mengirim ' : 'Online, semua data terkirim') : 'Offline' + (q.length ? '. Tersimpan di HP: ' : ', order tetap bisa disimpan')}${Object.entries(n).map(([k, v]) => v + ' ' + k).join(', ')}</span></button>`;
+}
+async function toSync() { if (!canNet()) return toast('Belum ada sinyal. Data aman di HP dan terkirim otomatis.'); await sync(); R(); toast(S.eq.length ? S.eq.length + ' data masih menunggu' : 'Semua data terkirim'); }
+for (const ev of ['online', 'offline']) addEventListener(ev, () => { if (S && isTO() && V == 'dash' && !$('.md')) setTimeout(R, 50); });
+function toBan(O) {
+  const free = toFree().length, no = O.filter((c) => !rksOk(c)).length, L = [];
+  if (!O.length) L.push('<b>Belum ada outlet atas nama Anda.</b> Minta admin membagikan outlet di menu Antrean TO › RKS.');
+  if (free) L.push(`<b>${free} outlet belum punya penanggung jawab</b>, jadi tidak masuk target, Beranda, dan Analisa siapa pun. <button class="lnk" onclick="TOF.f='free';go('outlet')">Lihat</button>`);
+  if (no) L.push(`<b>${no} outlet Anda belum punya jadwal RKS.</b> <button class="lnk" onclick="TOF.f='unset';go('outlet')">Lihat</button>`);
+  return L.length ? `<div class="mwarn" style="margin-bottom:12px">${ico('warn')}<span>${L.join('<br>')}</span></div>` : '';
+}
+function toAct(c, full) {
+  const cur = openCI(U.n), here = cur && cur.cid == c.id;
+  return `<div class="toact">${here ? `<button class="gh a" onclick="orderFor('${c.id}')">Buat TO</button><button class="gh" onclick="toNor('${c.id}')">No Order</button><button class="gh" onclick="checkOut()">Check-out</button>` : `<button class="gh a" onclick="checkIn('${c.id}')">Check-in</button><button class="gh" onclick="orderFor('${c.id}')">Buat TO</button>${full ? `<button class="gh" onclick="toNor('${c.id}')">No Order</button>` : ''}`}${c.lat != null ? `<a class="gh" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener">${ico('nav')} Maps</a>` : full ? '<button class="gh" disabled title="Outlet belum punya titik GPS">Tanpa titik</button>' : ''}${full && toRks(c).H.length ? `<button class="gh" onclick="reOrder('${c.id}')">${ico('redo')} Ulangi order</button>` : ''}</div>`;
+}
+const toLine = (c) => { const r = toRks(c); return `<div class="tol"><button class="toh" onclick="outletDetail('${c.id}')"><span><b>${esc(c.n)}</b><small class="mu">${esc(rksTx(c))}</small></span><span class="tor">${rksChip(c)}<small>${r.pot ? 'Potensi ' + rp(r.pot) : 'Belum ada order'}</small></span></button>${toAct(c)}</div>`; };
+/* ---------- Beranda ---------- */
+function dashTO() {
+  toDraftLoad();
+  return arScope(() => {
+    const D = toDay(U.n), [m0, m1] = monthR(), mv = toVal(m0, m1, U.n), M = rksMetric(toVis(m0, m1, U.n)), tg = tgtOf(ymNow(), U.n).filter((x) => x.ty == 'omzet').reduce((a, x) => a + x.v, 0), wi = workInfo(ymNow()), pct = tg ? Math.round(mv / tg * 100) : 0, need = tg && wi.left ? Math.max(0, tg - (mv - D.val)) / wi.left : 0;
+    const wait = (S.to || []).filter((t) => lc(t.u) == lc(U.n) && t.status_cetak_admin == 'belum_dicetak' && toStat(t) != 'batal').length, pot = D.left.reduce((a, c) => a + toRks(c).pot, 0), cur = openCI(U.n), late = D.late.slice().sort((a, b) => toRks(b).late - toRks(a).late), next = D.left.filter((c) => !cur || cur.cid != c.id);
+    return toNet() + (cur && cust(cur.cid) ? `<div class="cd tocur"><small>Sedang check-in sejak ${hm(cur.t)}</small><b>${esc(cur.cn)}</b>${toAct(cust(cur.cid))}</div>` : '')
+      + heroCard('Realisasi TO bulan ini', rp(mv), tg ? pct + '% dari target ' + rp(tg) : 'Target omzet bulan ini belum diatur admin', null, [['TO hari ini', rp(D.val)], ['Perlu per hari', tg ? rp(Math.round(need)) : '-'], ['Outlet saya', D.O.length]], days(7).map((d) => { const x = new Date(d.k + 'T00:00:00').getTime(); return { l: d.l, v: toVal(x, x + 864e5 - 1, U.n) }; })) + (tg ? `<div class="tobar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100, pct)}%"></i></div>` : '')
+      + toBan(D.O)
+      + `<div class="kpx">${kpi([['Kunjungan valid', D.visits + ' / ' + D.plan.length, D.done + ' dari jadwal RKS hari ini', "TOF.f='today';go('outlet')"], ['Effective Call', D.ec, 'outlet yang order'], ['Hit Rate', D.hit + '%', 'EC ÷ kunjungan valid'], ['Potensi hari ini', rp(pot), D.left.length + ' outlet belum didatangi', "ANA.tab='to';TOA.f='today';go('ana')"], ['Belum dicetak admin', wait, wait ? 'tetap sah & dihitung' : 'tidak ada antrean', "TOH.c='belum_dicetak';TOH.s='';go('toh')", wait > 0], ['Terlewat', late.length, 'outlet lewat jadwal', "TOF.f='overdue';go('outlet')"]])}</div>`
+      + tiles2([['outlet', '📍', 'RKS hari ini', "TOF.f='today';go('outlet')", '#22366e', next.length || ''], ['outlet', '🚩', 'Check-in', 'toNear()', '#00b894'], ['pos', '📝', 'Buat TO', 0, '#ff9f43'], ['retur', '↩️', 'Retur', 0, '#ef4444'], ['abs', '🕒', 'Absen', 0, '#20bf6b']])
+      + `<div class="cd"><div class="row" style="margin:0 0 4px"><h3 style="margin:0">RKS hari ini</h3><small class="mu">W${rksWeek(Date.now())} · ${RKSD[new Date().getDay()] || 'Minggu, libur rute'}</small></div>${next.slice(0, 6).map(toLine).join('') || `<p class="mu">${D.plan.length ? 'Semua jadwal hari ini sudah didatangi.' : 'Tidak ada jadwal rute hari ini.'}</p>`}${next.length > 6 ? `<button class="gh" style="width:100%" onclick="TOF.f='today';go('outlet')">Lihat ${next.length - 6} outlet lagi</button>` : ''}</div>`
+      + (late.length ? `<div class="cd"><h3>Terlewat, perlu dikejar</h3>${late.slice(0, 4).map(toLine).join('')}</div>` : '')
+      + `<div class="cd"><h3>Bulan ini</h3>${row('Kunjungan valid', M.visits)}${row('Effective Call', M.ec)}${row('Hit Rate', M.hit + '%')}${row('Piutang outlet saya', rp(D.O.reduce((a, c) => a + outOf(c.id), 0)))}<small class="mu">Realisasi = nilai TO setelah diskon, tanpa PPN dan tanpa TO batal.</small></div>`;
+  });
+}
+async function toNear() { TOF.f = 'today'; go('outlet'); toast('Mengurutkan dari yang terdekat…', 1500); const p = await getPos(); if (p) { p.t = Date.now(); MYPOS = p; TOF.near = 1; if (V == 'outlet') R(); } }
+/* ---------- Outlet F1–F4 ---------- */
+const TOF = { f: 'all', q: '', n: 30, near: 0 };
+const TOFLT = { all: () => 1, F1: (c) => c.rks_freq == 'F1', F2: (c) => c.rks_freq == 'F2', F3: (c) => c.rks_freq == 'F3', F4: (c) => c.rks_freq == 'F4', today: (c) => toRks(c).today, overdue: (c) => toRks(c).overdue_flag, ar: (c) => outOf(c.id) > 0, unset: (c) => !rksOk(c) };
+function toCard(c) {
+  const r = toRks(c), out = outOf(c.id), od = overdue(c.id), d = dTo(c);
+  return `<div class="cd toc"><button class="toh" onclick="outletDetail('${c.id}')"><span><b>${esc(c.n)}</b><small class="mu">${[d != null ? distStr(d) : '', c.ad || 'Alamat belum diisi'].filter(Boolean).map(esc).join(' · ')}</small></span><span class="tor">${rksChip(c)}</span></button>
+<div class="tom"><span><small>RKS</small><b>${esc(rksTx(c))}</b></span><span><small>Kunjungan terakhir</small><b>${r.last_visit_at ? dstr(r.last_visit_at) : 'Belum pernah'}</b></span><span><small>Potensi order</small><b>${r.pot ? rp(r.pot) : '-'}</b></span><span><small>Piutang</small><b class="${od ? 'rd' : ''}">${out ? rp(out) + (od ? ' · lewat tempo' : '') : '-'}</b></span></div>${toMine(c) ? toAct(c, 1) : '<small class="mu">Belum ada penanggung jawab. Minta admin menugaskannya.</small>'}</div>`;
+}
+function toOutlet() {
+  toDraftLoad();
+  return arScope(() => {
+    const mine = toOuts(U.n), free = toFree(), q = lc(TOF.q), n = (k) => mine.filter(TOFLT[k]).length; if (TOF.f == 'free' && !free.length) TOF.f = 'all';
+    const F = [['all', 'Semua', mine.length], ['today', 'Hari Ini', n('today'), 'o'], ['overdue', 'Overdue', n('overdue'), 'r'], ['F1', 'F1', n('F1')], ['F2', 'F2', n('F2')], ['F3', 'F3', n('F3')], ['F4', 'F4', n('F4')], ['ar', 'Piutang/Jatuh Tempo', n('ar')], ...(n('unset') ? [['unset', 'Tanpa RKS', n('unset')]] : []), ...(free.length ? [['free', 'Belum di-assign', free.length, 'r']] : [])];
+    const rank = { scheduled_today: 0, overdue: 1, upcoming: 2, unset: 3, no_order_valid: 4, completed: 5 }, cur = openCI(U.n); let L = (TOF.f == 'free' ? free : mine.filter(TOFLT[TOF.f] || TOFLT.all)).filter((c) => !q || lc([c.n, c.kd, c.ad].join(' ')).includes(q));
+    const far = (c) => dTo(c) ?? 1e12; L = L.sort((a, b) => (cur ? (b.id == cur.cid) - (a.id == cur.cid) : 0) || (TOF.f == 'ar' ? overdue(b.id) - overdue(a.id) || outOf(b.id) - outOf(a.id) : TOF.near ? far(a) - far(b) : rank[toRks(a).st] - rank[toRks(b).st]) || a.n.localeCompare(b.n));
+    const ar = mine.reduce((a, c) => a + outOf(c.id), 0), odt = mine.reduce((a, c) => a + overdue(c.id), 0);
+    return toBan(mine) + `<div class="kpx">${kpi([['Outlet saya', mine.length], ['Total piutang', rp(ar), odt ? 'lewat tempo ' + rp(odt) : 'tidak ada yang lewat tempo', "TOF.f='ar';R()", TOF.f == 'ar']])}</div>
+<div class="cd"><div class="pbar2"><button class="gh pri" onclick="outletForm()">+ Outlet</button><button class="gh ${TOF.near ? 'on2' : ''}" onclick="TOF.near=TOF.near?0:1;TOF.near?updMyLoc():R()">${ico('nav')} ${TOF.near ? 'Urut jadwal' : 'Urut terdekat'}</button></div><input id="toq" placeholder="Cari nama, kode, atau alamat" value="${esc(TOF.q)}" oninput="TOF.q=this.value;clearTimeout(window.toqT);window.toqT=setTimeout(()=>{R();const i=$('#toq');if(i){i.focus();i.setSelectionRange(99,99)}},300)">
+<div class="fchips tofc" role="group" aria-label="Filter outlet">${F.map((x) => `<button class="${TOF.f == x[0] ? 'a' : ''} ${x[2] ? x[3] || '' : ''}" aria-pressed="${TOF.f == x[0]}" onclick="TOF.f='${x[0]}';TOF.n=30;R()">${x[1]} <b>${x[2]}</b></button>`).join('')}</div><button class="gh" style="width:100%" onclick="oMap=!oMap;R()">${ico('kiosMap')} ${oMap ? 'Sembunyikan peta' : 'Tampilkan peta outlet'}</button>${oMap ? '<div class="map" id="omap" style="margin-top:8px;height:340px"></div>' : ''}</div>
+<div class="tog">${L.slice(0, TOF.n).map(toCard).join('') || '<div class="cd mu">Tidak ada outlet di filter ini.</div>'}</div>${L.length > TOF.n ? `<button class="gh" style="width:100%" onclick="TOF.n+=30;R()">Tampilkan lagi (${L.length - TOF.n})</button>` : ''}`;
+  });
+}
+/* ---------- Analisa potensi ---------- */
+const TOA = { f: 'today', n: 12 };
+function toAna() {
+  const O = toOuts(U.n), X = O.map((c) => ({ c, r: toRks(c) })), T = X.filter((x) => x.r.today), sum = (L) => L.reduce((a, x) => a + x.r.pot, 0), sel = TOA.f == 'today' ? T : TOA.f == 'overdue' ? X.filter((x) => x.r.overdue_flag) : TOA.f == 'all' ? X : X.filter((x) => x.c.rks_day == +TOA.f), L = sel.slice().sort((a, b) => b.r.pot - a.r.pot || b.r.late - a.r.late);
+  const day = [1, 2, 3, 4, 5, 6].map((d) => [d, X.filter((x) => rksOk(x.c) && x.c.rks_day == d)]).filter((x) => x[1].length), mx = Math.max(1, ...day.map((x) => sum(x[1])));
+  return toBan(O) + `<div class="kpx">${kpi([['Potensi hari ini', rp(sum(T)), T.length + ' outlet di jadwal', "TOA.f='today';R()", TOA.f == 'today'], ['Potensi terlewat', rp(sum(X.filter((x) => x.r.overdue_flag))), X.filter((x) => x.r.overdue_flag).length + ' outlet', "TOA.f='overdue';R()", TOA.f == 'overdue'], ['Semua outlet saya', rp(sum(X)), X.length + ' outlet', "TOA.f='all';R()", TOA.f == 'all']])}</div>`
+    + (day.length ? `<div class="cd"><h3>Potensi per rute</h3>${day.map(([d, D]) => `<button class="tort ${TOA.f == d ? 'a' : ''}" onclick="TOA.f='${d}';R()"><span><b>${RKSD[d]}</b><small class="mu">${D.length} outlet · ${D.filter((x) => x.r.overdue_flag).length} terlewat</small></span><i><u style="width:${Math.round(sum(D) / mx * 100)}%"></u></i><b>${rp(sum(D))}</b></button>`).join('')}</div>` : '')
+    + (L.slice(0, TOA.n).map(({ c, r }) => { const G = toGap(c); return `<div class="cd toc"><button class="toh" onclick="outletDetail('${c.id}')"><span><b>${esc(c.n)}</b><small class="mu">${r.H.length ? 'Rata-rata ' + rp(r.avg) + ' · order terakhir ' + (r.gap ? r.gap + ' hari lalu' : 'hari ini') + ' · siklus ' + r.cyc + ' hari' : 'Belum pernah order'}</small></span><span class="tor">${rksChip(c)}<b>${r.pot ? rp(r.pot) : '-'}</b></span></button>${G.map((i) => `<div class="togp"><span>${esc(i.n)}<small class="${i.why == 'belum' ? 'or' : 'mu'}">${esc(i.tx)}</small></span><b>${i.q}</b><button class="gh" aria-label="Masukkan ${esc(i.n)} ke Keranjang TO" onclick="toPutGap('${c.id}','${i.id}')">${ico('plus')}</button></div>`).join('') || '<small class="mu">Belum ada saran produk.</small>'}${G.length ? `<button class="gh a" style="width:100%;margin-top:8px" onclick="toPutGap('${c.id}')">Masukkan ${G.length} produk ke Keranjang TO</button>` : ''}</div>`; }).join('') || `<div class="cd mu">${TOA.f == 'today' ? 'Tidak ada jadwal rute hari ini. Pilih rute lain di atas.' : 'Tidak ada outlet di pilihan ini.'}</div>`) + (L.length > TOA.n ? `<button class="gh" style="width:100%" onclick="TOA.n+=12;R()">Tampilkan lagi (${L.length - TOA.n})</button>` : '')
+    + '<div class="cd info"><small>Potensi = rata-rata maksimal 6 order terakhir × (hari sejak order terakhir ÷ siklus F1–F4), dibatasi 25%–125%. Ini perkiraan, bukan target.</small></div>';
+}
+/* ---------- Riwayat TO saya ---------- */
+const TOH = { c: '', s: '', n: 20 };
+const toSeg = (o, k, L, v) => `<div class="fchips" role="group">${L.map(([x, n]) => `<button class="${v == x ? 'a' : ''}" aria-pressed="${v == x}" onclick="${o}.${k}='${x}';${o}.n=20;R()">${n}</button>`).join('')}</div>`;
+const toFil = (F) => toSeg(F, 'c', [['', 'Semua cetak'], ...Object.entries(TOC).map(([k, x]) => [k, x[0]])], F == 'TOH' ? TOH.c : TOQ.c) + toSeg(F, 's', [['', 'Semua status'], ...Object.entries(TOS).map(([k, x]) => [k, x[0]])], F == 'TOH' ? TOH.s : TOQ.s);
+const toRow = (t, act) => `<div class="cd toc"><button class="toh" onclick="toView('${esc(t.no)}')"><span><b>${esc(t.cn)}</b><small class="mu">${tstr(t.t)}${toBoss() ? ' · ' + esc(t.u) : ''} · ${t.L.length} produk · ${t.pay == 'Piutang' ? 'Kredit' : esc(t.pay)}</small></span><span class="tor"><b>${rp(t.tot)}</b></span></button>${toChips(t)}${t.x && t.xw ? `<small class="mu">Alasan batal: ${esc(t.xw)}</small>` : ''}<div class="toact">${act}</div></div>`;
+VW.toh = () => {
+  const A = (S.to || []).filter((t) => lc(t.u) == lc(U.n)), L = A.filter((t) => (!TOH.c || t.status_cetak_admin == TOH.c) && (!TOH.s || toStat(t) == TOH.s)).sort((a, b) => b.t - a.t);
+  return toNet() + `<div class="cd"><b>Status cetak & status order berdiri sendiri</b><br><small class="mu">TO yang belum dicetak admin tetap sah dan tetap dihitung kunjungan serta EC Anda.</small><div style="height:10px"></div>${toFil('TOH')}</div>${L.slice(0, TOH.n).map((t) => toRow(t, `<button class="gh a" onclick="toAgain('${esc(t.no)}')">${ico('redo')} Order lagi</button><button class="gh" onclick="toShare('${esc(t.no)}')">Bagikan</button>${toStat(t) == 'to_tersimpan' && t.status_cetak_admin == 'belum_dicetak' ? `<button class="gh d" onclick="toCancel('${esc(t.no)}')">Batalkan</button>` : ''}`)).join('') || `<div class="cd mu">${A.length ? 'Tidak ada TO dengan status ini.' : 'Belum ada TO. Mulai dari RKS hari ini di Beranda.'}</div>`}${L.length > TOH.n ? `<button class="gh" style="width:100%" onclick="TOH.n+=20;R()">Tampilkan lagi (${L.length - TOH.n})</button>` : ''}`;
+};
+const toAgain = (no) => { const t = toFind(no); if (t) toPut(t.cu, t.L.filter((l) => !l.free).map((l) => ({ id: l.id, q: l.q }))); };
+function toView(no) {
+  const t = toFind(no); if (!t) return; const s = toIdx().sale[no];
+  const m = modal(`<h3>${esc(t.cn)}</h3><small class="mu">${esc(t.no)} · ${tstr(t.t)} · ${esc(t.u)}</small>${toChips(t)}${t.L.map((i) => `<div class="row"><span>${esc(i.n)}<br><small class="mu">${i.q} × ${rp(i.p)}${i.free ? ' · bonus' : i.dd ? ' · diskon ' + rp(i.dd) + (toDisc(i) ? ' (' + esc(toDisc(i)) + ')' : '') : ''}</small></span><b>${rp(i.p * i.q - i.dd)}</b></div>`).join('')}${row('Subtotal', rp(t.sub))}${t.disc ? row('Diskon', '−' + rp(t.disc)) : ''}${t.tax ? row('PPN', rp(t.tax)) : ''}${row('Total', rp(t.tot), 'bo')}${row('Rencana bayar', t.pay == 'Piutang' ? 'Kredit' : esc(t.pay))}${t.note ? row('Catatan', esc(t.note)) : ''}${t.ovr ? row('Persetujuan kredit', t.ovr.bad ? '<span class="rd">belum terbukti</span>' : esc(t.ovr.by || 'pemilik')) : ''}${t.pt ? row('Dicetak', esc(t.pby) + ' · ' + tstr(t.pt)) : ''}${s ? row('Nota', esc(s.no)) + (s.tot != t.tot ? `<small class="or">Total nota ${rp(s.tot)}, berbeda dari TO karena jumlah atau harga disesuaikan admin.</small>` : '') : ''}${t.x && !s ? row('Dibatalkan', esc(t.xby) + (t.xw ? ' · ' + esc(t.xw) : '')) : ''}<div class="fm2"><button class="gh" id="a">Bagikan</button><button class="gh" id="b">Tutup</button></div>`);
+  $('#a', m).onclick = () => toShare(no); $('#b', m).onclick = () => m.close();
+}
+function toCancel(no) {
+  const t = toFind(no); if (!t || toStat(t) != 'to_tersimpan') return toast('TO ini sudah diproses');
+  const m = modal(`<h3>Batalkan TO ${esc(t.cn)}?</h3><small class="mu">TO ${rp(t.tot)} tidak lagi dihitung sebagai EC. Kunjungannya tetap tercatat.</small><input id="w" maxlength="120" placeholder="Alasan batal"><button class="pr" id="ok">Batalkan TO</button><button class="gh" id="b">Kembali</button>`);
+  $('#b', m).onclick = () => m.close(); $('#ok', m).onclick = () => { const w = $('#w', m).value.trim(); if (!w) return toast('Isi alasan batal dulu'); emit('tox', { to: no, why: w }); m.close(); toast('TO dibatalkan'); R(); };
+}
+/* ---------- Admin: antrean cetak, proses, monitoring, RKS ---------- */
+const TOQ = { tab: 'antre', c: 'belum_dicetak', s: '', u: '', n: 20 };
+const toNew = () => (S.to || []).filter((t) => t.status_cetak_admin == 'belum_dicetak' && toStat(t) != 'batal').length;
+const toHas = () => !!((S.to || []).length || toIdx().who.size);
+VW.toq = () => {
+  const nav = `<div class="seg" style="margin-top:0">${[['antre', 'Antrean' + (toNew() ? ' (' + toNew() + ')' : '')], ['tim', 'Tim hari ini'], ['rks', 'RKS outlet']].map(([k, n]) => `<button class="${TOQ.tab == k ? 'a' : ''}" onclick="TOQ.tab='${k}';R()">${n}</button>`).join('')}</div>`, who = [...toIdx().who].sort();
+  const none = who.length ? '' : `<div class="mwarn" style="margin-bottom:12px">${ico('warn')}<span>Belum ada pengguna Sales TO. ${can('usr') ? '<button class="lnk" onclick="go(\'usr\')">Tambah pengguna</button>' : 'Minta pemilik menambahkannya di menu Pengguna.'}</span></div>`;
+  if (TOQ.tab == 'rks') return nav + none + rkView(who);
+  if (TOQ.tab == 'tim') return nav + none + who.map((n) => { const D = toDay(n), M = rksMetric(toVis(...monthR(), n)); return `<div class="cd toc"><div class="row" style="margin:0"><b>${esc(n)}</b><b>${rp(D.val)}</b></div><div class="tom"><span><small>Kunjungan valid</small><b>${D.visits} / ${D.plan.length}</b></span><span><small>EC</small><b>${D.ec}</b></span><span><small>Hit Rate</small><b>${D.hit}%</b></span><span><small>Terlewat</small><b class="${D.late.length ? 'rd' : ''}">${D.late.length} outlet</b></span></div><small class="mu">Bulan ini: ${M.visits} kunjungan, ${M.ec} EC, Hit Rate ${M.hit}% · ${D.O.length} outlet</small></div>`; }).join('');
+  const L = (S.to || []).filter((t) => (!TOQ.c || t.status_cetak_admin == TOQ.c) && (!TOQ.s || toStat(t) == TOQ.s) && (!TOQ.u || t.u == TOQ.u) && (TOQ.s || TOQ.c != 'belum_dicetak' || toStat(t) != 'batal')).sort((a, b) => (TOQ.c == 'belum_dicetak' ? a.t - b.t : b.t - a.t)), us = [...new Set((S.to || []).map((t) => t.u))].sort();
+  return nav + none + `<div class="cd"><small class="mu">Mencetak hanya mengubah status cetak. Stok, piutang, dan pengantaran baru berjalan setelah Anda menekan <b>Proses</b>.</small><div style="height:10px"></div>${toFil('TOQ')}${us.length > 1 ? `<select onchange="TOQ.u=this.value;R()"><option value="">Semua Sales TO</option>${us.map((n) => `<option ${TOQ.u == n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}</div>`
+    + (L.slice(0, TOQ.n).map((t) => { const st = toStat(t), q = esc(t.no), pr = t.status_cetak_admin == 'sudah_dicetak'; return toRow(t, st == 'batal' ? '' : `<button class="gh ${pr ? '' : 'a'}" onclick="toPrint('${q}')">${pr ? 'Cetak ulang' : 'Cetak'}</button>${st == 'to_tersimpan' ? `<button class="gh ${pr ? 'a' : ''}" onclick="toProses('${q}')">Proses</button>` : ''}<button class="gh" onclick="toMark('${q}',${pr ? 0 : 1})">${pr ? 'Tandai belum dicetak' : 'Tandai sudah dicetak'}</button>${st == 'to_tersimpan' ? `<button class="gh d" onclick="toCancel('${q}')">Batalkan</button>` : ''}`); }).join('') || `<div class="cd mu">${TOQ.c == 'belum_dicetak' && !TOQ.s ? 'Tidak ada TO yang menunggu dicetak.' : 'Tidak ada TO dengan status ini.'}</div>`) + (L.length > TOQ.n ? `<button class="gh" style="width:100%" onclick="TOQ.n+=20;R()">Tampilkan lagi (${L.length - TOQ.n})</button>` : '');
+};
+function toMark(no, v) { const t = toFind(no); if (!t || !toBoss() || (t.status_cetak_admin == 'sudah_dicetak') == !!v) return; emit('top', { to: no, v: v ? 1 : 0 }); if (V == 'toq' && !$('.scan')) R(); }
+// nota sudah terbit → cetak notanya; belum → cetak lembar TO. Status berubah setelah printer / PDF benar-benar dipilih (printReceipt)
+function toPrint(no) { const t = toFind(no); if (!t) return; const s = toIdx().sale[no]; quickPrint(s || { ...t, kto: 1, note: ['TAKING ORDER, belum faktur', t.note].filter(Boolean).join(' · ') }, 'faktur'); }
+const toPrinted = (s) => { const no = s.kto ? s.no : s.to; if (no && toBoss()) toMark(no, 1); };
+// susun barang TO dengan harga & diskon saat order dibuat, walau harga / promo hari ini sudah berubah
+function toItems(t, part) {
+  const it = t.L.map((l) => { const p = prod(l.id), av = p ? pStock(p) : 0; return { id: l.id, q: part ? Math.min(l.q, av) : l.q, want: l.q, n: l.n, av, ...(l.free ? { free: 1 } : { pp: l.p, ld: [l.tier, l.ld].filter(Boolean).join('+') }) }; }).filter((i) => i.q > 0);
+  const now = it.map((i) => ({ ...i })), cl = (L) => L.map(({ want, n, av, ...i }) => i); return { items: cl(now), cd: t.cd || '', cdRp: Math.max(0, (t.cdRp || 0) - bundleAutoDisc(cl(now)).disc) };
+}
+async function toProses(no) {
+  const t = toFind(no); if (!t || !toBoss()) return; if (toStat(t) != 'to_tersimpan') return toast('TO ini sudah diproses atau batal');
+  const c = cust(t.cu); if (!c || c.x) return alertBox('Outlet TO ini sudah dihapus.'); const need = {}; t.L.forEach((l) => (need[l.id] = (need[l.id] || 0) + l.q)); const kur = Object.keys(need).filter((id) => { const p = prod(id); return !p || pStock(p) < need[id]; }), o = toItems(t, kur.length > 0), r = o.items.length ? calc(o.items, o.cd, o.cdRp) : null, kir = pkgHas('kirim') && !!S.srv;
+  if (!r) return alertBox('Semua barang di TO ini sedang habis. Tambah stok dulu, TO tetap tersimpan.');
+  const m = modal(`<h3>Proses TO ${esc(t.cn)}</h3><small class="mu">Menjadi nota penjualan atas nama ${esc(t.u)}. Stok berkurang dan ${t.pay == 'Piutang' ? 'piutang tercatat' : S.srv && pkgHas('kirim') ? 'pembayaran ditagih saat barang tiba' : 'pembayaran dicatat'} mulai sekarang.</small>${kur.length ? `<div class="mwarn b">${ico('warn')}<span><b>Stok kurang</b><br>${kur.map((id) => { const p = prod(id); return esc((p || { n: id }).n) + ': diminta ' + need[id] + ', ada ' + (p ? pStock(p) : 0); }).join('<br>')}<br>Yang diproses hanya sebanyak stok yang ada.</span></div>` : ''}${row('Total TO', rp(t.tot))}${row('Total nota', rp(r.tot), 'bo')}${r.tot != t.tot && !kur.length ? '<small class="or">Total berbeda karena PPN atau promo toko berubah sejak TO dibuat.</small>' : ''}${kir ? '<label class="row"><span>Diantar tim dropping</span><input type="checkbox" id="kr" checked style="width:22px;height:22px"></label>' : '<small class="mu">Paket ini tanpa pengantaran, jadi nota langsung berstatus terkirim.</small>'}<button class="pr" id="ok">Proses jadi nota</button><button class="gh" id="b">Kembali</button>`);
+  $('#b', m).onclick = () => m.close();
+  $('#ok', m).onclick = () => busy($('#ok', m), async () => {
+    const n = 'sale-' + t.no, kirim = kir && $('#kr', m).checked; let g = {}; if (toStat(t) != 'to_tersimpan') throw new Error('TO ini baru saja diproses di perangkat lain');
+    if (t.pay == 'Piutang') { const K = credChk(t.cu, r.tot); if (K.why.length) { if (t.ovr && !t.ovr.bad && r.tot <= t.tot) g = { ovr: { by: t.ovr.by, to: 1, why: K.why, over: K.over, od: K.od } }; else if (U.r == 'owner') { if (!confirm(credMsg(K) + '\n\nSebagai pemilik, tetap proses?')) return; g = { ovr: { by: U.n, self: 1, why: K.why, over: K.over, od: K.od } }; } else { const v = await ovrAsk(K, n, r.tot); if (!v) return; g = { ovr: v }; } } }
+    const s = mkSale({ ...o, pay: t.pay, cu: t.cu, note: t.note, kirim, no: n, to: t.no, asu: t.u, toT: t.t, ...g }); toBump(); m.close(); R(); toast('Nota dibuat dari TO ' + t.cn); orderDone(s);
+  });
+}
+/* ---------- RKS outlet (owner / admin) ---------- */
+const RKM = { q: '', f: 'kurang', sel: new Set(), n: 40 };
+function rkView(who) {
+  const A = S.c.filter((c) => !c.x && !c.tbl), q = lc(RKM.q), bad = (c) => !toOwner(c) || !rksOk(c), L = A.filter((c) => (RKM.f == 'kurang' ? bad(c) : RKM.f == 'semua' ? 1 : lc(toOwner(c)) == lc(RKM.f)) && (!q || lc([c.n, c.kd, c.ad, c.sl].join(' ')).includes(q))).sort((a, b) => a.n.localeCompare(b.n)); RKM.L = L;
+  const nT = A.filter((c) => !toOwner(c)).length, nR = A.filter((c) => toOwner(c) && !rksOk(c)).length;
+  return (nT || nR ? `<div class="mwarn" style="margin-bottom:12px">${ico('warn')}<span>${[nT ? `<b>${nT} outlet belum punya Sales TO.</b>` : '', nR ? `<b>${nR} outlet belum punya jadwal RKS.</b>` : ''].filter(Boolean).join(' ')} Outlet ini tidak masuk target kunjungan.</span></div>` : '')
+    + `<div class="cd"><h3>Atur ${RKM.sel.size ? RKM.sel.size + ' outlet terpilih' : 'outlet (centang dulu di bawah)'}</h3>${rkForm(who, null, 'RK')}<button class="pr" ${RKM.sel.size ? '' : 'disabled'} onclick="rkSave()">Terapkan ke ${RKM.sel.size} outlet</button></div>
+<div class="cd"><input id="rkq" placeholder="Cari outlet" value="${esc(RKM.q)}" oninput="RKM.q=this.value;clearTimeout(window.rkT);window.rkT=setTimeout(()=>{R();const i=$('#rkq');if(i){i.focus();i.setSelectionRange(99,99)}},300)"><div class="fchips" style="margin-top:10px">${[['kurang', 'Belum lengkap', A.filter(bad).length], ['semua', 'Semua', A.length], ...who.map((n) => [n, n, A.filter((c) => lc(toOwner(c)) == lc(n)).length])].map(([k, n, x]) => `<button class="${RKM.f == k ? 'a' : ''}" data-f="${esc(k)}" onclick="RKM.f=this.dataset.f;RKM.sel.clear();RKM.n=40;R()">${esc(n)} <b>${x}</b></button>`).join('')}</div>
+<label class="rkr"><input type="checkbox" ${L.length && L.every((c) => RKM.sel.has(c.id)) ? 'checked' : ''} onchange="RKM.L.forEach((c)=>this.checked?RKM.sel.add(c.id):RKM.sel.delete(c.id));R()"><span><b>Pilih semua (${L.length})</b></span></label>
+${L.slice(0, RKM.n).map((c) => `<label class="rkr"><input type="checkbox" ${RKM.sel.has(c.id) ? 'checked' : ''} onchange="this.checked?RKM.sel.add('${c.id}'):RKM.sel.delete('${c.id}');R()"><span><b>${esc(c.n)}</b><small class="mu">${esc(toOwner(c) || (c.sl ? 'Sales: ' + c.sl + ', belum ada Sales TO' : 'Belum ada Sales TO'))}</small></span><small class="${rksOk(c) ? '' : 'or'}">${esc(rksTx(c))}</small></label>`).join('') || '<p class="mu">Semua outlet sudah lengkap.</p>'}${L.length > RKM.n ? `<button class="gh" style="width:100%" onclick="RKM.n+=40;R()">Tampilkan lagi (${L.length - RKM.n})</button>` : ''}</div>`;
+}
+const RKV = { to: '=', f: '=', w: '', d: '=' };
+function rkForm(who, c, id) { // who=null: tanpa pilihan Sales TO (dipakai Sales TO saat menambah outlet sendiri)
+  const v = c ? { to: toOwner(c), f: c.rks_freq || '', w: rksWeeksOf(c).join(), d: c.rks_day || '' } : id == 'RK' ? RKV : { to: '', f: '', w: '', d: '' }, keep = id == 'RK' ? '<option value="=">Tidak diubah</option>' : '', op = (L, x) => L.map(([k, n]) => `<option value="${esc(k)}" ${String(x) == String(k) ? 'selected' : ''}>${esc(n)}</option>`).join(''), F = RKSF[v.f], on = id == 'RK' ? "rkPick(this,'RK')" : "rkPick(this)";
+  return `<div class="rkf" data-rk>${who ? `<label><small>Sales TO</small><select name="to" onchange="${on}">${keep}<option value="" ${v.to === '' ? 'selected' : ''}>Belum ada</option>${op(who.map((n) => [n, n]), v.to)}</select></label>` : ''}<label><small>Frekuensi RKS</small><select name="f" onchange="${on}">${keep}<option value="" ${v.f === '' ? 'selected' : ''}>Belum diatur</option>${op([['F1', 'F1, 1× sebulan'], ['F2', 'F2, 2× sebulan'], ['F3', 'F3, 3× sebulan'], ['F4', 'F4, tiap minggu']], v.f)}</select></label><label><small>Minggu</small><select name="w" onchange="${on}" ${F ? '' : 'disabled'}>${op(F ? F.o.map((w) => [w.join(), w.map((x) => 'W' + x).join(', ')]) : [['', '-']], v.w)}</select></label><label><small>Hari rute</small><select name="d" onchange="${on}">${keep}<option value="" ${v.d === '' ? 'selected' : ''}>Belum diatur</option>${op(RKSD.slice(1).map((n, i) => [i + 1, n]), v.d)}</select></label></div>`;
+}
+function rkPick(el, k) { const b = el.closest('[data-rk]'), f = $('[name=f]', b), w = $('[name=w]', b); if (el == f) { const F = RKSF[f.value]; w.disabled = !F; w.innerHTML = F ? F.o.map((x) => `<option value="${x.join()}">${x.map((y) => 'W' + y).join(', ')}</option>`).join('') : '<option value="">-</option>'; } if (k == 'RK') { const t = $('[name=to]', b); Object.assign(RKV, { to: t ? t.value : '=', f: f.value, w: w.value, d: $('[name=d]', b).value }); } }
+const rkRead = (b) => { const g = (n) => { const e = $(`[name=${n}]`, b); return e ? e.value : null; }; return { to: g('to'), f: g('f'), w: g('w') ? g('w').split(',').map(Number) : [], d: g('d') }; };
+function rkSave() {
+  const v = rkRead($('[data-rk]')); if (v.to == '=' && v.f == '=' && v.d == '=') return toast('Pilih Sales TO, frekuensi, atau hari dulu');
+  const L = [...RKM.sel].map((id) => { const c = cust(id); if (!c) return null; const x = { id }; if (v.to != '=') x.to = v.to; if (v.f != '=' || v.d != '=') Object.assign(x, { f: v.f == '=' ? c.rks_freq || '' : v.f, w: v.f == '=' ? rksWeeksOf(c) : v.w, d: v.d == '=' ? c.rks_day || '' : v.d }); return x; }).filter(Boolean), mv = v.to && v.to != '=' ? L.filter((x) => { const o = toOwner(cust(x.id)); return o && lc(o) != lc(v.to); }).length : 0;
+  if (mv && !confirm(mv + ' outlet akan pindah dari Sales TO lain ke ' + v.to + '. Lanjutkan?')) return; for (let i = 0; i < L.length; i += 200) emit('rks', { L: L.slice(i, i + 200) }); RKM.sel.clear(); toast('RKS ' + L.length + ' outlet disimpan'); R();
+}
+// bagian RKS di formulir outlet
+const toFormH = (c) => (toBoss() ? (toHas() || rksOk(c || {}) ? `<b>Jadwal kunjungan Sales TO</b>${rkForm([...toIdx().who].sort(), c, 'of')}` : '') : isTO() && !c ? `<b>Jadwal kunjungan</b>${rkForm(null, null, 'of')}<small class="mu">Outlet ini otomatis menjadi tanggung jawab Anda. Perubahan jadwal berikutnya lewat admin.</small>` : '');
+function toFormSave(m, id) { const b = $('[data-rk]', m); if (!b) return; const c = cust(id), v = rkRead(b); if (!c) return; if (isTO()) return emit('rks', { L: [{ id, to: U.n, f: v.f, w: v.w, d: v.d }] }); if ((toOwner(c) || '') == (v.to || '') && (c.rks_freq || '') == (v.f || '') && String(c.rks_day || '') == String(v.d || '') && rksWeeksOf(c).join() == v.w.join()) return; emit('rks', { L: [{ id, ...((toOwner(c) || '') != (v.to || '') ? { to: v.to || '' } : {}), f: v.f, w: v.w, d: v.d }] }); }
+const toDetH = (c) => (!isTO() && !toOwner(c) && !rksOk(c) ? '' : `<div class="tom" style="margin:6px 0"><span><small>Sales TO</small><b>${esc(toOwner(c) || 'Belum ada')}</b></span><span><small>RKS</small><b>${esc(rksTx(c))}</b></span><span><small>Kunjungan terakhir</small><b>${toRks(c).last_visit_at ? dstr(toRks(c).last_visit_at) : 'Belum pernah'}</b></span><span><small>Status</small>${rksChip(c)}</span></div>`);
+/* ---------- pindah peran sales → sales_to (sukarela, satu per satu) ---------- */
+function toMigH() { const L = staffList().map((u, i) => [u, i]).filter(([u]) => u.role == 'sales'); return L.length && lowRoles().includes('sales_to') ? `<details class="legd"><summary>Pindahkan Sales lama ke Sales TO</summary><small class="mu">Peran Sales tetap berjalan seperti sekarang. Pindahkan hanya orang yang tugasnya taking order untuk dicetak admin. Outlet, kunjungan, dan nota lamanya ikut terbaca. Pastikan HP orang itu sudah versi ${esc(typeof APPV != 'undefined' ? APPV : '')} atau lebih baru.</small>${L.map(([u, i]) => `<div class="row"><b>${esc(u.name)}</b><button class="gh" onclick="toMig(${i})">Jadikan Sales TO</button></div>`).join('')}</details>` : ''; }
+async function toMig(i) { const u = staffList()[i]; if (!confirm(u.name + ' menjadi Sales TO?\n\nOrder berikutnya masuk antrean admin dulu, tidak langsung menjadi nota. Bisa dikembalikan ke Sales kapan saja.')) return; if (S.srv) { if (!canNet()) return toast('Butuh internet untuk mengubah peran'); await setRole(i, 'sales_to'); } else { const x = S.users.find((y) => y.n == u.name); if (x) x.r = 'sales_to'; save(); toast('Peran diubah'); } TOX = null; R(); }

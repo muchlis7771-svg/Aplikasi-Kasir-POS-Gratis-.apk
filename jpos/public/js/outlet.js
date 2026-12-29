@@ -11,14 +11,14 @@ function needPos(cb) { if (MYPOS && Date.now() - (MYPOS.t || 0) < 12e4) return; 
 async function updMyLoc() { if (oLocBusy) return; oLocOn = true; oLocBusy = true; R(); const p = await getPos(true); oLocBusy = false; if (p) { p.t = Date.now(); MYPOS = p; } else toast('Lokasi tidak terbaca. Aktifkan GPS & izin lokasi.'); R(); }
 const DEF_POS = [-5.1477, 119.4327];
 const mapsUrl = (c) => 'https://www.google.com/maps/dir/?api=1&destination=' + c.lat + ',' + c.lng;
-const salesNames = () => { const a = new Set(); (S.staff || []).forEach((u) => u.role == 'sales' && a.add(u.name)); (S.users || []).forEach((u) => u.r == 'sales' && a.add(u.n)); S.c.forEach((c) => c.sl && a.add(c.sl)); return [...a].sort(); };
+const salesNames = () => { const a = new Set(); (S.staff || []).forEach((u) => (u.role == 'sales' || u.role == 'sales_to') && a.add(u.name)); (S.users || []).forEach((u) => (u.r == 'sales' || u.r == 'sales_to') && a.add(u.n)); S.c.forEach((c) => c.sl && a.add(c.sl)); return [...a].sort(); };
 // channel / saluran outlet — daftar baku dipakai di form & dicocokkan otomatis saat impor Excel (lihat chNorm di xls.js)
 const OCHAN = ['', 'General Trade', 'Modern Trade', 'HORECA', 'Grosir', 'Online', 'Lainnya'];
 let oSel = null; // mode pilih-untuk-hapus di daftar outlet: null = nonaktif, Set berisi id outlet terpilih
 function outlets() {
   const t = oQ.toLowerCase();
   let L = S.c.filter((c) => !c.x && (!t || (c.n + ' ' + (c.kd || '') + ' ' + (c.ad || '') + ' ' + (c.sl || '')).toLowerCase().includes(t)));
-  if ((U.r == 'sales' || U.r == 'kanvas') && !t) L = L.slice().sort((a, b) => (b.sl == U.n) - (a.sl == U.n));
+  if (SLSR.includes(U.r) && !t) L = L.slice().sort((a, b) => (b.sl == U.n) - (a.sl == U.n));
   const d = (c) => (MYPOS && c.lat != null ? haversine(MYPOS.lat, MYPOS.lng, c.lat, c.lng) : 1e12);
   const OPEN = openCIAll(); if (oCi) L = L.filter((c) => OPEN[c.id]);
   if (oAg) { const A = aging()[AGE.findIndex((x) => x[0] == oAg)].c; L = L.filter((c) => A.has(c.id)); }
@@ -62,7 +62,7 @@ function oSheet() {
 }
 // isi keranjang dengan barang order terakhir outlet ini (harga & diskon mengikuti yang berlaku sekarang)
 function reOrder(id) {
-  const s = S.sales.filter((x) => x.cu == id && !x.x).sort((a, b) => b.t - a.t)[0]; if (!s) return toast('Outlet ini belum pernah order');
+  const s = (U.r == 'sales_to' ? toHist(id) : S.sales.filter((x) => x.cu == id && !x.x)).sort((a, b) => b.t - a.t)[0]; if (!s) return toast('Outlet ini belum pernah order');
   if (cart.length && !confirm('Keranjang saat ini akan diganti dengan order terakhir. Lanjutkan?')) return;
   resetCart(); const skip = [];
   for (const l of s.L || []) {
@@ -82,7 +82,7 @@ function oCard(c, OPEN) {
 <div class="oca"><button class="gh a" onclick="orderFor('${c.id}')">Order</button><button class="gh" onclick="visitOutlet('${c.id}')">${mine ? 'Check-out' : 'Check-in'}</button>${lastAct2(c.id) ? `<button class="gh oi" title="Ulangi order terakhir: isi keranjang dengan barang yang sama" aria-label="Ulangi order terakhir ${esc(c.n)}" onclick="reOrder('${c.id}')">${ico('redo')}Ulangi</button>` : ''}${c.lat != null ? `<a class="gh oi" title="Buka petunjuk arah di Google Maps" aria-label="Navigasi ke ${esc(c.n)}" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener">${ico('nav')}Arah</a>` : ''}<button class="gh" onclick="outletDetail('${c.id}')">Detail</button></div></div>`;
 }
 const lastAct2 = (cid) => (ARC ? (ARC[cid] || AR0).last : S.sales.some((s) => s.cu == cid)); // pernah order?
-VW.outlet = () => arScope(() => {
+VW.outlet = () => U.r == 'sales_to' ? toOutlet() : arScope(() => {
   const L = outlets(), all = S.c.filter((c) => !c.x), tot = all.reduce((a, c) => a + outOf(c.id), 0), OPEN = openCIAll(), nCi = Object.keys(OPEN).length;
   const nKr = all.filter((c) => c.term == 'kredit' || outOf(c.id) > 0).length, nAr = all.filter((c) => outOf(c.id) > 0).length, fN = oFiltN();
   const key = [oQ, oScope, oRad, oSort, oKr, oAg, oCi, SID].join('|'); if (key != oKey) { oKey = key; oLim = 40; }
@@ -168,10 +168,10 @@ function outletForm(id, cb) {
 
 <input id="on" placeholder="Nama toko *" value="${esc(c ? c.n : '')}"><div class="fm2"><input id="op" type="tel" placeholder="Telepon / WA" value="${esc(c ? c.ph || '' : '')}"><input id="oa" placeholder="Alamat" value="${esc(c ? c.ad || '' : '')}"></div><div class="fm2"><select id="och">${OCHAN.map((x) => `<option value="${esc(x)}" ${c && c.ch == x ? 'selected' : ''}>${x || 'Channel outlet'}</option>`).join('')}</select><input id="oc" placeholder="Catatan" value="${esc(c ? c.note || '' : '')}"></div>
 ${c && c.xp ? `<small class="mu">Riwayat pembelian di distributor lain (dari impor): <b>${rp(c.xp)}</b> — dipakai sebagai acuan limit kredit.</small>` : ''}
-<div class="row" style="margin:0;gap:10px"><button class="gh a" id="oph" style="flex:1">📸 ${c && c.img ? 'Foto ulang outlet' : 'Foto outlet (kamera)'}${c || !['sales', 'kanvas', 'dropping'].includes(U.r) ? '' : ' *'}</button><img id="opi" src="${c && c.img ? c.img : ''}" style="width:70px;height:70px;object-fit:cover;border-radius:12px;${c && c.img ? '' : 'display:none'}"></div><small class="mu">Foto diambil langsung dari kamera (tidak bisa dari galeri), diberi stempel waktu.</small>
+<div class="row" style="margin:0;gap:10px"><button class="gh a" id="oph" style="flex:1">📸 ${c && c.img ? 'Foto ulang outlet' : 'Foto outlet (kamera)'}${c || !FLDR.includes(U.r) ? '' : ' *'}</button><img id="opi" src="${c && c.img ? c.img : ''}" style="width:70px;height:70px;object-fit:cover;border-radius:12px;${c && c.img ? '' : 'display:none'}"></div><small class="mu">Foto diambil langsung dari kamera (tidak bisa dari galeri), diberi stempel waktu.</small>
 <div><b>Titik lokasi</b> <small class="mu">ketuk peta atau geser pin</small></div><div class="map" id="fmap"></div>
 <div class="fm2"><input id="ola" type="number" step="any" placeholder="Latitude" value="${loc ? loc.lat : ''}"><input id="oln" type="number" step="any" placeholder="Longitude" value="${loc ? loc.lng : ''}"></div><button class="gh a" id="gps">📍 Ambil titik GPS outlet (akurat)</button><small id="gacc" class="mu">Berdiri tepat di depan pintu outlet saat mengambil titik. Pin bisa digeser bila perlu.</small>
-${boss ? `<div class="seg"><button data-t="cash" class="${!c || c.term != 'kredit' ? 'a' : ''}">Tunai saja</button><button data-t="kredit" class="${c && c.term == 'kredit' ? 'a' : ''}">Boleh kredit</button></div><div class="fm2" id="kr"><input id="ol" type="number" placeholder="Limit kredit (Rp)" value="${c ? c.lim || '' : ''}"><input id="ot" type="number" placeholder="Tempo (hari)" value="${c ? c.tempo || S.set.tempo : S.set.tempo || 30}"></div>` : `<small class="mu">${c ? '' : 'Outlet baru dimulai sebagai tunai saja. '}Fasilitas kredit & limit hanya diatur oleh pemilik toko (owner).</small>`}${MGR(U.r) ? `<select id="os"><option value="">— sales penanggung jawab —</option>${salesNames().map((n) => `<option ${c && c.sl == n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}
+${boss ? `<div class="seg"><button data-t="cash" class="${!c || c.term != 'kredit' ? 'a' : ''}">Tunai saja</button><button data-t="kredit" class="${c && c.term == 'kredit' ? 'a' : ''}">Boleh kredit</button></div><div class="fm2" id="kr"><input id="ol" type="number" placeholder="Limit kredit (Rp)" value="${c ? c.lim || '' : ''}"><input id="ot" type="number" placeholder="Tempo (hari)" value="${c ? c.tempo || S.set.tempo : S.set.tempo || 30}"></div>` : `<small class="mu">${c ? '' : 'Outlet baru dimulai sebagai tunai saja. '}Fasilitas kredit & limit hanya diatur oleh pemilik toko (owner).</small>`}${MGR(U.r) ? `<select id="os"><option value="">— sales penanggung jawab —</option>${salesNames().map((n) => `<option ${c && c.sl == n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}${toFormH(c)}
 <button class="pr" id="ok">Simpan</button>${c && boss ? '<button class="gh d" id="del">Hapus outlet</button>' : ''}`, 'w');
   let term = c ? c.term : 'cash', mk = null, mp = null;
   const setLoc = (la, ln, ctr) => { loc = { lat: +(+la).toFixed(6), lng: +(+ln).toFixed(6) }; $('#ola', m).value = loc.lat; $('#oln', m).value = loc.lng; if (mp) { if (mk) mk.setLatLng([loc.lat, loc.lng]); else { mk = L.marker([loc.lat, loc.lng], { icon: mapPin(), draggable: true }).addTo(mp); mk.on('dragend', () => { const p = mk.getLatLng(); setLoc(p.lat, p.lng); }); } if (ctr) mp.setView([loc.lat, loc.lng], Math.max(mp.getZoom(), 16)); } };
@@ -211,14 +211,14 @@ ${boss ? `<div class="seg"><button data-t="cash" class="${!c || c.term != 'kredi
   if (boss) $('#kr', m).style.display = term == 'kredit' ? 'grid' : 'none';
   $('#ok', m).onclick = () => {
     const n = $('#on', m).value.trim(); if (!n) return toast('Nama toko wajib diisi');
-    if (!c && !oPh && ['sales', 'kanvas', 'dropping'].includes(U.r)) return toast('Ambil foto outlet dulu (tombol 📸)');
+    if (!c && !oPh && FLDR.includes(U.r)) return toast('Ambil foto outlet dulu (tombol 📸)');
     if (loc && !posOk(loc)) return toast('Titik GPS tidak valid (0,0). Ambil ulang titik GPS outlet.');
     if (!c && !loc && !confirm('Outlet belum punya titik GPS. Check-in dan pengantaran butuh titik. Simpan tanpa titik?')) return;
     if (gAcc > 60 && !confirm('Akurasi titik GPS masih ±' + gAcc + ' m (kurang tepat). Tetap simpan?')) return;
     const d = { id: c ? c.id : 'c' + uid(), n, ph: $('#op', m).value.trim(), ad: $('#oa', m).value.trim(), ch: $('#och', m).value, note: $('#oc', m).value.trim(), lat: loc ? loc.lat : null, lng: loc ? loc.lng : null }; if (oPh) d.img = oPh;
     if (boss) { d.term = term; d.lim = term == 'kredit' ? num($('#ol', m).value) : 0; d.tempo = num($('#ot', m).value) || 30; }
     if (MGR(U.r) && $('#os', m)) d.sl = $('#os', m).value;
-    emit('cu', { c: d }); m.close(); toast('Outlet disimpan'); if (typeof cb == 'function') cb(d.id); else R();
+    emit('cu', { c: d }); toFormSave(m, d.id); m.close(); toast('Outlet disimpan'); if (typeof cb == 'function') cb(d.id); else R();
   };
   const del = $('#del', m); if (del) del.onclick = () => { if (outOf(c.id)) return toast('Masih ada piutang ' + rp(outOf(c.id)) + ', lunasi dulu'); if (confirm('Hapus outlet ' + c.n + '?')) { emit('cu', { c: { id: c.id, x: 1 } }); m.close(); R(); } };
   if (MGR(U.r) && !(S.staff || []).length && S.srv && canNet()) api('/api/staff').then((r) => { S.staff = r.staff; save(); const sel = $('#os', m); if (sel) { const cur = sel.value; sel.innerHTML = '<option value="">— sales penanggung jawab —</option>' + salesNames().map((n) => `<option ${cur == n ? 'selected' : ''}>${esc(n)}</option>`).join(''); } }).catch(() => { });
@@ -254,13 +254,13 @@ function outletDetail(id) {
   const pq = (S.preq || []).filter((x) => x.cid == id).slice(-8).reverse();
   const pendCr = (S.creq || []).find((x) => x.cid == id && x.st == 'pending');
   const m = modal(`${c.img ? `<img src="${c.img}" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px" alt="">` : ''}<h3>${esc(c.n)}</h3>${c.kd ? '<small class="kd">Kode outlet: ' + esc(c.kd) + '</small>' : ''}<small>${esc(c.ad || '')}${c.ph ? ' · ' + esc(c.ph) : ''}${c.sl ? ' · Sales: ' + esc(c.sl) : ''}</small>${c.ch ? `<small>Channel: <span class="chip">${esc(c.ch)}</span></small>` : ''}${c.note ? `<small>Catatan: ${esc(c.note)}</small>` : ''}${c.xp ? `<small>Riwayat pembelian distributor lain: ${rp(c.xp)}</small>` : ''}
-${c.term == 'kredit' ? row('Limit kredit', rp(c.lim)) + row('Piutang berjalan', rp(out)) + row('Sisa limit', rp(c.lim - out), c.lim - out < 0 ? 'rd bo' : 'gr bo') + row('Tempo', (c.tempo || 30) + ' hari') : '<small>Outlet tunai (tanpa kredit)</small>'}${out > 0 ? '<b style="display:block;margin-top:8px">Umur piutang</b>' + ageH(aging(id)) : ''}
-${pendCr ? `<div class="cd" style="margin:8px 0;border-color:#c9a24a88"><b>💳 Pengajuan kredit menunggu persetujuan</b><br><small>Diajukan ${esc(pendCr.by)} · usulan limit ${rp(pendCr.sugg)}${pendCr.note ? ' · ' + esc(pendCr.note) : ''}</small>${U.r == 'owner' ? `<div class="wrap" style="margin-top:8px"><button class="gh a" onclick="creditDecide('${pendCr.id}',1)">✅ Setujui</button><button class="gh" onclick="creditDecide('${pendCr.id}',0)">❌ Tolak</button></div>` : ''}</div>` : (U.r == 'sales' || U.r == 'kanvas') && c.term != 'kredit' ? `<button class="gh" style="width:100%;margin:8px 0" onclick="creditReqForm('${id}')">💳 Ajukan kredit outlet ini</button>` : ''}
+${toDetH(c)}${c.term == 'kredit' ? row('Limit kredit', rp(c.lim)) + row('Piutang berjalan', rp(out)) + row('Sisa limit', rp(c.lim - out), c.lim - out < 0 ? 'rd bo' : 'gr bo') + row('Tempo', (c.tempo || 30) + ' hari') : '<small>Outlet tunai (tanpa kredit)</small>'}${out > 0 ? '<b style="display:block;margin-top:8px">Umur piutang</b>' + ageH(aging(id)) : ''}
+${pendCr ? `<div class="cd" style="margin:8px 0;border-color:#c9a24a88"><b>💳 Pengajuan kredit menunggu persetujuan</b><br><small>Diajukan ${esc(pendCr.by)} · usulan limit ${rp(pendCr.sugg)}${pendCr.note ? ' · ' + esc(pendCr.note) : ''}</small>${U.r == 'owner' ? `<div class="wrap" style="margin-top:8px"><button class="gh a" onclick="creditDecide('${pendCr.id}',1)">✅ Setujui</button><button class="gh" onclick="creditDecide('${pendCr.id}',0)">❌ Tolak</button></div>` : ''}</div>` : SLSR.includes(U.r) && c.term != 'kredit' ? `<button class="gh" style="width:100%;margin:8px 0" onclick="creditReqForm('${id}')">💳 Ajukan kredit outlet ini</button>` : ''}
 <b>Faktur belum lunas</b>${inv.map((s) => `<div class="row" style="align-items:flex-start;cursor:pointer" onclick="this.closest('.md').close();receipt(S.sales.find((x)=>x.no=='${esc(s.no)}'))"><span style="min-width:0"><b>${esc(s.no)}</b> · ${dstr(s.t)}<br><small class="mu">${esc(odSkuTxt(s))}</small><br><small class="${s.due < Date.now() ? 'rd bo' : ''}">${s.due < Date.now() ? '⚠️ ' : ''}${odDueTxt(s.due)} (tempo ${dstr(s.due)})</small></span><span style="text-align:right"><b>${rp(sOut(s))}</b><br><button class="gh" onclick="event.stopPropagation();this.closest('.md').close();payModal('${esc(s.no)}')">Terima</button>${U.r == 'owner' && !(s.rtot > 0) && !(s.pays && s.pays.length) ? ` <button class="gh" onclick="event.stopPropagation();this.closest('.md').close();editModal('${esc(s.no)}')">✏️</button>` : ''}</span></div>`).join('') || '<small class="mu">Tidak ada</small>'}
 <b>Transaksi terakhir</b> <small class="mu">(ketuk utk detail per barang)</small>${ss.map((s) => `<div class="row" style="align-items:flex-start;cursor:pointer" onclick="this.closest('.md').close();receipt(S.sales.find((x)=>x.no=='${esc(s.no)}'))"><span style="min-width:0"><small>${dstr(s.t)} · ${esc(s.no)}</small><br><small class="mu">${esc(odSkuTxt(s))}</small></span><span style="text-align:right;white-space:nowrap">${rp(s.tot)}</span></div>`).join('') || '<small class="mu">Belum ada</small>'}
 ${vs.length ? `<b>Kunjungan terakhir</b><div class="row" style="margin:2px 0"><span class="gr">✅ Terakhir dikunjungi oleh <b>${esc(vs[0].u)}</b></span></div><div class="row" style="margin:0 0 6px"><small class="mu">${esc(new Date(vs[0].t).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · pukul ${hm(vs[0].t)}</small></div>` + vs.map((v) => `<div class="row"><small>${tstr(v.t)} · ${esc(v.u)}${v.note ? ' · ' + esc(v.note) : ''}</small></div>`).join('') : '<b>Kunjungan terakhir</b><small class="mu" style="display:block">⚠️ Outlet ini belum pernah dikunjungi / check-in.</small>'}
 <b>📝 Barang diminta outlet</b>${pq.length ? pq.map((r) => `<div class="row" style="align-items:flex-start"><span><small class="mu">${dstr(r.t)} · ${esc(r.u)}</small><br>${r.items.map((i) => esc(i.n) + (i.cat ? ' (' + esc(i.cat) + ')' : '') + (i.warna ? ' · ' + esc(i.warna) : '') + (i.ukuran ? ' · ' + esc(i.ukuran) : '')).join('<br>')}${r.note ? '<br><small class="mu">' + esc(r.note) + '</small>' : ''}</span>${MGR(U.r) ? `<button class="gh" style="padding:4px 8px" onclick="preqDone('${r.no}',${!r.done})">${r.done ? '✅ Sudah diadakan' : 'Tandai diadakan'}</button>` : r.done ? '<span class="chip g">✅ Diadakan</span>' : ''}</div>`).join('') : '<small class="mu" style="display:block">Belum ada permintaan barang dicatat.</small>'}
-<div class="wrap"><button class="gh a" id="e1">Order</button><button class="gh" id="e4">📝 Barang diminta</button>${can('retur') ? '<button class="gh" id="e9">↩️ Retur</button>' : ''}${MGR(U.r) || (U.r == 'sales' || U.r == 'kanvas') ? '<button class="gh" id="e2">Edit</button>' : ''}${out > 0 ? '<button class="gh" id="e3">Tagih WA</button>' : ''}</div>`);
+<div class="wrap"><button class="gh a" id="e1">Order</button><button class="gh" id="e4">📝 Barang diminta</button>${can('retur') ? '<button class="gh" id="e9">↩️ Retur</button>' : ''}${MGR(U.r) || SLSR.includes(U.r) ? '<button class="gh" id="e2">Edit</button>' : ''}${out > 0 ? '<button class="gh" id="e3">Tagih WA</button>' : ''}</div>`);
   { const e9 = $('#e9', m); if (e9) e9.onclick = () => { m.close(); RTO.cu = id; RTO.L = []; RTO.tab = 'baru'; go('retur'); }; }
   $('#e1', m).onclick = () => { m.close(); orderFor(id); };
   $('#e4', m).onclick = () => { m.close(); preqForm(id, c.n); };
@@ -361,7 +361,7 @@ ${MGR(U.r) ? `<label><small class="mu">Sales penanggung jawab (opsional)</small>
   $('#sall', m).onchange = (e) => $$('[data-i]', m).forEach((c) => (c.checked = e.target.checked));
   $('#sadd', m).onclick = () => {
     const pick = $$('[data-i]', m).filter((c) => c.checked).map((c) => SCAN.list[+c.dataset.i]); if (!pick.length) return toast('Centang toko yang mau ditambahkan');
-    const sl = ($('#ssl', m) || {}).value || ((U.r == 'sales' || U.r == 'kanvas') ? U.n : '');
+    const sl = ($('#ssl', m) || {}).value || (SLSR.includes(U.r) ? U.n : '');
     pick.forEach((x) => emit('cu', { c: { id: 'c' + uid(), n: x.n, ph: x.ph, ad: x.ad, lat: x.lat, lng: x.lng, note: 'Dari peta: ' + (SHOPT[x.type] || x.type || 'toko'), ...(sl ? { sl } : {}) } }));
     m.close(); toast(pick.length + ' outlet ditambahkan ✓'); R();
   };

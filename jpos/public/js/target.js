@@ -42,9 +42,11 @@ function workInfo(m) {
 /* ---------- hitung pencapaian ---------- */
 let ACTM = null;
 function actuals(m) {
-  const key = m + '|' + S.sales.length + '|' + (S.rtr || []).length + '|' + S.c.length; if (ACTM && ACTM.k == key) return ACTM.v;
+  const key = m + '|' + S.sales.length + '|' + (S.rtr || []).length + '|' + S.c.length + '|' + (S.toV || 0); if (ACTM && ACTM.k == key) return ACTM.v;
   const first = {}; for (const s of S.sales) if (s.cu && (!first[s.cu] || s.t < first[s.cu].t)) first[s.cu] = s;
   const U2 = {}, me = (u) => (U2[u] = U2[u] || { omzet: 0, margin: 0, brand: {}, item: {}, ao: new Set(), sku: new Set(), noo: 0, n: 0 });
+  // TO yang belum diproses admin tetap dihitung sebagai transaksi (EC) & outlet aktif milik salesnya; nilai rupiah menunggu jadi nota
+  for (const t of S.to || []) if (ymOf(t.t) == m && toStat(t) == 'to_tersimpan') { const a = me(t.u); a.n++; if (t.cu) a.ao.add(t.cu); }
   for (const s of S.sales) {
     if (ymOf(s.t) != m) continue; const net = (s.sub - s.disc) - (s.rn || 0);
     for (const who of [s.asu || s.u, '*']) {
@@ -146,7 +148,7 @@ function tEdit(id) {
   const x = id ? S.tgt.find((y) => y.id == id) : null, us = tgtUsers();
   const m = modal(`<h3>${x ? 'Ubah target' : 'Tambah target'} · ${esc(ymName(x ? x.m : TM))}</h3>
 ${x ? `<small class="mu">Untuk: <b>${tWho(x.u)}</b></small>` : `<small class="mu">Untuk siapa? (boleh lebih dari satu)</small><div class="wrap tusr"><label class="chip"><input type="checkbox" value="*" style="width:auto"> 👥 Seluruh tim</label>${us.map((u) => `<label class="chip"><input type="checkbox" value="${esc(u.n)}" style="width:auto"> ${esc(u.n)} <small class="mu">${esc(ROLE[u.r] ? ROLE[u.r].split(' ')[0] : u.r)}</small></label>`).join('')}</div>
-<div class="wrap" style="margin:4px 0">${['sales', 'kanvas', 'kasir', 'spg', 'admin'].map((r) => `<button class="gh" data-rl="${r}">Semua ${esc(r == 'spg' ? 'SPG/SPB' : r == 'kanvas' ? 'Kanvas' : ROLE[r].split(' ')[0])}</button>`).join('')}</div>`}
+<div class="wrap" style="margin:4px 0">${['sales', 'sales_to', 'kanvas', 'kasir', 'spg', 'admin'].map((r) => `<button class="gh" data-rl="${r}">Semua ${esc(r == 'spg' ? 'SPG/SPB' : r == 'kanvas' ? 'Kanvas' : r == 'sales_to' ? 'Sales TO' : ROLE[r].split(' ')[0])}</button>`).join('')}</div>`}
 <label><small class="mu">Jenis target</small><select id="tty">${Object.entries(TGT).map(([k, v]) => `<option value="${k}" ${x && x.ty == k ? 'selected' : ''}>${v[0]} ${v[1]}</option>`).join('')}</select></label><small class="mu" id="tdesc"></small>
 <label id="tbw"><small class="mu">Merek</small><input id="tbr" list="tbl" value="${esc(x && x.ty == 'brand' ? x.ref : '')}" placeholder="Nama merek"><datalist id="tbl">${brands().map((b) => `<option value="${esc(b)}">`).join('')}</datalist></label>
 <label id="tiw"><small class="mu">Produk fokus</small><select id="tit">${S.p.map((p) => `<option value="${esc(p.id)}" ${x && x.ref == p.id ? 'selected' : ''}>${esc(p.n)}${p.kd ? ' · ' + esc(p.kd) : ''}</option>`).join('')}</select></label>
@@ -211,7 +213,7 @@ function tCalc() {
   const m = TM, wi = workInfo(m), prevA = actuals(ymPrev(m))['*'] || { omzet: 0, margin: 0 };
   const cm = catalogMargin(), defMargin = prevA.omzet ? Math.max(1, Math.round(prevA.margin / prevA.omzet * 1000) / 10) : (cm || 25);
   const gjT = gjMonthTotal(m), opT = opexMonthTotal(m), sugg = gjT + opT;
-  const users = tgtUsers().filter((u) => ['sales', 'kanvas', 'spg', 'dropping'].includes(u.r));
+  const users = tgtUsers().filter((u) => ['sales', 'sales_to', 'kanvas', 'spg', 'dropping'].includes(u.r));
   const mm = modal(`<h3>🧮 Hitung &amp; bagi target biaya</h3><small class="mu">Hitung berapa margin / omzet yang harus terjual bulan ini supaya menutup biaya operasional (gaji + beban lain), dihitung dari margin atas harga beli ke supplier — lalu bagikan jadi target per karyawan lapangan.</small>
 <label><small class="mu">Biaya operasional bulan ini (Rp)</small><input id="cbiaya" type="number" min="0" placeholder="mis. 15000000" value="${sugg || ''}"></label>
 ${sugg ? `<small class="mu">💡 Saran dari data Anda: gaji ${rp(gjT)} (sistem payroll) + beban operasional lain ${rp(opT)} (Buku kas, di luar gaji) = <b>${rp(sugg)}</b>. Angka di atas bisa diubah.</small>` : `<small class="mu">Belum ada data gaji (atur dulu di menu Gaji) atau beban operasional (Buku kas) bulan ini untuk dijadikan saran — isi manual dulu.</small>`}
@@ -270,7 +272,7 @@ function tKalSave() {
 /* ---------- kartu ringkas di beranda ---------- */
 function tgtMini() {
   try {
-    if (!can('tgt')) return ''; const m = ymNow(), L = tgtOf(m, U.n), field = ['sales', 'kanvas', 'spg'].includes(U.r);
+    if (!can('tgt')) return ''; const m = ymNow(), L = tgtOf(m, U.n), field = ['sales', 'sales_to', 'kanvas', 'spg'].includes(U.r);
     if (!L.length) return field ? `<div class="cd tmini tnone"><b>🏆 Target ${esc(ymName(m))}</b><small class="mu">Belum ada target dari admin / pemilik untuk bulan ini.</small></div>` : '';
     const wi = workInfo(m), E = L.map((x) => [x, evalT(x, m, wi)]).sort((a, b) => (a[0].ty == 'omzet' ? -1 : 0) - (b[0].ty == 'omzet' ? -1 : 0)), ins = E.reduce((a, e) => a + e[1].ins, 0), insP = E.reduce((a, e) => a + e[1].insP, 0);
     const avg = E.reduce((a, e) => a + Math.min(100, e[1].pct), 0) / E.length;

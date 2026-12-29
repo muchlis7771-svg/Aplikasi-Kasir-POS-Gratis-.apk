@@ -638,7 +638,7 @@ export async function webExport(env, u, ip, J, C, limited) {
 
 /* ============ PELACAK HP LAPANGAN (tetap jalan tanpa login & absen, pada jam kerja, dengan persetujuan karyawan) ============
    Token pelacak KHUSUS (typ 'trk', tanpa field sid) hanya boleh mengirim titik lokasi — tidak bisa membaca/menulis data toko lain. */
-const GPSR_ = ['sales', 'kanvas', 'dropping'];
+const GPSR_ = ['sales', 'sales_to', 'kanvas', 'dropping'];
 export async function trkIssue({ env, sid, uname, role, J, sign }) {
   if (!GPSR_.includes(role)) return J({ e: 'Hanya untuk sales / kanvas / dropping' }, 403);
   const exp = Date.now() + 90 * DAY; return J({ trk: await sign({ typ: 'trk', ts: sid, name: uname, exp }), exp });

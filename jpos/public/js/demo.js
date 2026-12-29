@@ -66,6 +66,15 @@ async function makeDemo() {
     // kunjungan sales
     sls.forEach((u) => { for (let v = ri(1, 3); v > 0; v--) { const mine = S.c.filter((c) => c.sl == u.n), c = pick(mine); emit('visit', { cid: c.id, cn: c.n, lat: c.lat, lng: c.lng, dist: ri(5, 90), note: pick(['Order rutin', 'Cek stok rak', 'Tagih piutang', 'Tawarkan promo']) }, at(d, ri(9, 16), ri(0, 59)), u); } });
   }
+  // Sales TO: outlet RKS F1–F4, kunjungan & taking order 4 minggu terakhir (tidak mengubah stok, kas, maupun nota contoh di atas)
+  { const to = { n: 'Rina', r: 'sales_to' }; S.users.push({ n: 'Rina', r: 'sales_to', h: await sha(id + ':rina:6666') });
+    const N = [['Toko Cahaya Baru', -5.1421, 119.4288, 'F4', [1, 2, 3, 4]], ['Kios Pak Haris', -5.1455, 119.4361, 'F2', [1, 3]], ['Warung Bu Lina', -5.1502, 119.4302, 'F2', [2, 4]], ['Toko Maju Bersama', -5.1388, 119.4402, 'F4', [1, 2, 3, 4]], ['Toko Harapan Kita', -5.1533, 119.4377, 'F3', [1, 2, 3]], ['Kios Anugerah', -5.1366, 119.4344, 'F1', [1]]], dw = ((new Date().getDay() + 6) % 7) % 6 + 1, dd = [dw, dw, dw, dw % 6 + 1, (dw + 4) % 6 + 1, dw];
+    emit('cu', { c: { id: 'c9', n: 'Toko Tanpa Sales', ph: '', ad: 'Makassar', lat: -5.149, lng: 119.441, term: 'cash', lim: 0, tempo: 30, sl: '', note: '' } }, at(0, 10), adm);
+    N.forEach((o, i) => emit('cu', { c: { id: 'ct' + (i + 1), n: o[0], ph: '08123456780' + i, ad: 'Makassar', lat: o[1], lng: o[2], term: i % 2 ? 'cash' : 'kredit', lim: i % 2 ? 0 : 10000000, tempo: 30, sl: '', note: '' } }, at(0, 10), adm));
+    emit('rks', { L: N.map((o, i) => ({ id: 'ct' + (i + 1), to: 'Rina', f: o[3], w: o[4], d: dd[i] })) }, at(0, 11), adm);
+    for (let d = 1; d <= 29; d++) for (let i = 0; i < N.length; i++) { const x = new Date(at(d, 9)); if (x.getDay() != dd[i] || !N[i][4].includes(rksWeek(x.getTime())) || (i == 4 && d > 22)) continue; const cid = 'ct' + (i + 1), h = 9 + i; emit('visit', { cid, cn: N[i][0], lat: N[i][1], lng: N[i][2], dist: 12, note: '' }, at(d, h), to);
+      if ((d + i) % 5 == 0) emit('nor', { cid, cn: N[i][0], why: 'stok', note: '' }, at(d, h, 8), to); else { const t = mkTO({ items: [{ id: 'p' + (1 + i), q: 10 + i * 2 }, { id: 'p' + (3 + (d + i) % 5), q: 12 }], cd: '', pay: 'Tunai', cu: cid }, at(d, h, 10), to); if (d < 26) { emit('top', { to: t.no, v: 1 }, at(d, 17), adm); } }
+      emit('vout', { cid, cn: N[i][0], lat: N[i][1], lng: N[i][2], dist: 15, note: '' }, at(d, h, 25), to); } }
   setReg(id, S.name, true); U = null; save(); flushSave();
   return id;
 }

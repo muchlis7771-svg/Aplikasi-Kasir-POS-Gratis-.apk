@@ -39,8 +39,8 @@ let NAC = null, NTAB = '';
 function nAlerts() {
   if (NAC && NAC.k == SID + U.n && Date.now() - NAC.t < 8000 && NAC.n == S.sales.length) return NAC.v;
   const L = [], now = Date.now(), boss = MGR(U.r);
-  if (can('outlet') && ['owner', 'admin', 'akuntan', 'sales', 'kanvas'].includes(U.r)) {
-    const od = arScope(() => S.c.filter((c) => !c.x && (boss || c.sl == U.n) && overdue(c.id) > 0).map((c) => [c.n, overdue(c.id)])).sort((a, b) => b[1] - a[1]);
+  if (can('outlet') && (MGR(U.r) || SLSR.includes(U.r))) {
+    const od = arScope(() => S.c.filter((c) => !c.x && (boss || c.sl == U.n || (U.r == 'sales_to' && toMine(c))) && overdue(c.id) > 0).map((c) => [c.n, overdue(c.id)])).sort((a, b) => b[1] - a[1]);
     if (od.length) L.push({ id: 'od', sig: od.length, cat: 'tempo', ic: 'abs', c: '#dc2626', t: od.length + ' outlet lewat jatuh tempo', s: rp(od.reduce((a, x) => a + x[1], 0)) + ' · ' + od.slice(0, 2).map((x) => x[0]).join(', '), go: () => oOpen('od') });
   }
   if (boss && (can('beli') || can('keu'))) {

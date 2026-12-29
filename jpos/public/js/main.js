@@ -1,16 +1,16 @@
 'use strict';
 /* ============ shell, navigasi, layar awal, boot ============ */
 const PAGES = {
-  dash: ['🏠', 'Beranda', 'Ringkasan hari ini'], pos: ['🛒', 'Kasir', 'Jual & cetak struk'], his: ['🧾', 'Riwayat', 'Transaksi & pelunasan'],
+  dash: ['🏠', 'Beranda', 'Ringkasan hari ini'], pos: ['🛒', 'Kasir', 'Jual & cetak struk'], his: ['🧾', 'Riwayat', 'Transaksi & pelunasan'], toh: ['🧾', 'Riwayat TO', 'Status cetak & order'], toq: ['🧾', 'Antrean TO', 'Cetak & proses order Sales TO'],
   prod: ['📦', 'Produk', 'Stok, harga, barcode'], outlet: ['📍', 'Outlet', 'Pelanggan, peta, kredit'], meja: ['🪑', 'Meja', 'Nomor meja & QR pesan sendiri'], lap: ['📊', 'Laporan', 'Penjualan & keuangan'],
   keu: ['💰', 'Keuangan', 'Kas, piutang, utang'], jur: ['📒', 'Jurnal', 'Biaya & jurnal manual'], abs: ['🕒', 'Absensi', 'Masuk / pulang'],
   chat: ['💬', 'Chat', 'Tim & antar toko'], onl: ['🛎️', 'Pesanan Meja', 'Pesanan lewat scan QR meja'], ana: ['🎯', 'Analisa', 'Saran order & kredit'], usr: ['👥', 'Pengguna', 'Karyawan & PIN'], set: ['⚙️', 'Pengaturan', 'Toko, akun, data'],
   beli: ['📥', 'Pembelian', 'PO ke supplier & pabrik'], kas: ['📘', 'Buku Kas', 'Uang masuk & keluar'], kirim: ['🚚', 'Pengantaran', 'Antar order & tagih'], perm: ['🔐', 'Hak Akses', 'Peran, paket, keamanan'], aud: ['🛡️', 'Audit', 'Check-in, jam & lokasi'], retur: ['↩️', 'Retur Outlet', 'Expired, rusak, kelebihan order'], tgt: ['🏆', 'Target & Insentif', 'Pencapaian bulanan'], gps: ['🛰️', 'Pantau GPS', 'Posisi tim lapangan langsung'], gaji: ['💼', 'Gaji & Lembur', 'Gaji, potongan absen, lembur'], kiosMap: ['🗺️', 'Peta Kios', 'Kios terdaftar di sekitar'], dnet: ['🤝', 'Jaringan Mitra', 'Stok & SKU toko mitra'], kanvas: ['🚚', 'Kanvas', 'Muat, jual & balik barang'], shiftSet: ['🔐', 'Shift & Jadwal', 'Jadwal per minggu, tugas SPG, closing kasir'],
 };
-const ORDER = ['dash', 'kanvas', 'kirim', 'pos', 'onl', 'his', 'retur', 'prod', 'beli', 'outlet', 'meja', 'gps', 'kiosMap', 'dnet', 'ana', 'tgt', 'lap', 'keu', 'kas', 'jur', 'aud', 'abs', 'shiftSet', 'gaji', 'chat', 'usr', 'perm', 'set'];
-const TABS = { owner: ['dash', 'pos', 'onl', 'outlet', 'prod'], admin: ['dash', 'pos', 'onl', 'outlet', 'prod'], akuntan: ['dash', 'keu', 'lap', 'jur'], kasir: ['pos', 'dash', 'his', 'abs'], spg: ['dash', 'pos', 'tgt', 'abs'], kanvas: ['dash', 'kanvas', 'pos', 'outlet'], sales: ['dash', 'outlet', 'ana', 'pos'], dropping: ['dash', 'abs', 'chat'], barista: ['dash', 'pos', 'onl', 'prod'], pelayan: ['dash', 'pos', 'onl', 'meja'] };
+const ORDER = ['dash', 'kanvas', 'kirim', 'pos', 'onl', 'toh', 'toq', 'his', 'retur', 'prod', 'beli', 'outlet', 'meja', 'gps', 'kiosMap', 'dnet', 'ana', 'tgt', 'lap', 'keu', 'kas', 'jur', 'aud', 'abs', 'shiftSet', 'gaji', 'chat', 'usr', 'perm', 'set'];
+const TABS = { owner: ['dash', 'pos', 'onl', 'outlet', 'prod'], admin: ['dash', 'pos', 'onl', 'outlet', 'prod'], akuntan: ['dash', 'keu', 'lap', 'jur'], kasir: ['pos', 'dash', 'his', 'abs'], spg: ['dash', 'pos', 'tgt', 'abs'], kanvas: ['dash', 'kanvas', 'pos', 'outlet'], sales: ['dash', 'outlet', 'ana', 'pos'], sales_to: ['dash', 'outlet', 'ana', 'pos'], dropping: ['dash', 'abs', 'chat'], barista: ['dash', 'pos', 'onl', 'prod'], pelayan: ['dash', 'pos', 'onl', 'meja'] };
 const pages = () => ORDER.filter((k) => can(k));
-const pgName = (k) => (k == 'pos' && U && U.r == 'sales' ? 'Order' : k == 'pos' && U && U.r == 'kanvas' ? 'Jual' : PAGES[k][1]);
+const pgName = (k) => (k == 'pos' && U && U.r == 'sales_to' ? 'Buat TO' : k == 'pos' && U && U.r == 'sales' ? 'Order' : k == 'pos' && U && U.r == 'kanvas' ? 'Jual' : PAGES[k][1]);
 let MODE = 'home', SRV = '', SRVOK = false, FROM_PROMO = false;
 // kunci alamat server: hanya pemilik toko (diverifikasi PIN) yang bisa mengganti; kembali ke server bawaan selalu boleh
 async function ownerCheck(id, name, pin) {
@@ -33,12 +33,12 @@ function hb(page) {
 setInterval(() => hb(), 60000);
 /* ---- berbagi lokasi karyawan di lapangan (sales/kasir) ke pemilik toko, selama jam kerja & aplikasi dibuka ---- */
 let LOCG = { t: 0, lat: 0, lng: 0 };
-const LOCMUST = () => !!U && ['sales', 'kanvas', 'dropping'].includes(U.r);
+const LOCMUST = () => !!U && FLDR.includes(U.r);
 function clockedIn() { try { const td = (typeof myToday == 'function' ? myToday() : []); const last = td[td.length - 1]; return !!(last && last.k == 'in'); } catch (e) { return false; } }
 async function locPing(force) {
   try {
     if (!U || !S || !S.srv || MODE == 'buyer' || (HT && MODE == 'ha') || !canNet() || isExp()) return;
-    if (!['sales', 'kanvas', 'kasir', 'spg', 'admin', 'dropping'].includes(U.r)) return;
+    if (!['sales', 'sales_to', 'kanvas', 'kasir', 'spg', 'admin', 'dropping'].includes(U.r)) return;
     if (!LOCMUST() && LS.get('jpos:sharing', '1') == '0') return; // sales & dropping wajib; peran lain boleh menonaktifkan
     if (!force && !clockedIn()) return;                     // hanya saat sudah absen masuk
     if (!force && Date.now() - LOCG.t < (LOCMUST() ? 55000 : 285000)) return; // sales / kanvas / dropping: ±1 menit (pantauan langsung); peran lain ±5 menit
@@ -85,7 +85,7 @@ function R() {
   if (MODE == 'buyer') { app.innerHTML = buyerShell(); bAfter(); return; }
   if (typeof applyUiTheme == 'function') applyUiTheme();
   if (!U || !S) { app.innerHTML = homeView(); if (MODE == 'home') { checkSrv(); appHitOnce(); } return; }
-  if (!isNative() && ['sales', 'kanvas', 'dropping'].includes(U.r) && LS.get('jpos:dev', '') != '1') { app.innerHTML = `<main class="gate"><div class="gc"><div style="font-size:60px">📱</div><h2 style="margin:8px 0">Gunakan aplikasi Android</h2><div class="gmsg"><small>Peran ${esc(ROLE[U.r])} memakai GPS, check-in outlet, dan selfie, sehingga hanya bisa dijalankan dari aplikasi J-POS di HP Android. Versi laptop / browser untuk pemilik, admin, akuntan, kasir, dan Head Admin.</small></div><button class="gbtn" onclick="logout()">Keluar</button></div></main>`; return; }
+  if (!isNative() && FLDR.includes(U.r) && LS.get('jpos:dev', '') != '1') { app.innerHTML = `<main class="gate"><div class="gc"><div style="font-size:60px">📱</div><h2 style="margin:8px 0">Gunakan aplikasi Android</h2><div class="gmsg"><small>Peran ${esc(ROLE[U.r])} memakai GPS, check-in outlet, dan selfie, sehingga hanya bisa dijalankan dari aplikasi J-POS di HP Android. Versi laptop / browser untuk pemilik, admin, akuntan, kasir, dan Head Admin.</small></div><button class="gbtn" onclick="logout()">Keluar</button></div></main>`; return; }
   if (typeof workGate == 'function' && workGate()) { app.innerHTML = workGateView(); return; }
   if (typeof absGate == 'function' && absGate()) { app.innerHTML = absGateView(); absGateAfter(); almSync(); return; }
   if (!can(V) || !VW[V]) V = can('dash') ? 'dash' : pages()[0];
@@ -103,7 +103,7 @@ function R() {
   if (typeof CH != 'undefined' && CH.unread && V != 'chat') { const nb = $('#nb-chat') || $('#nb-menu'); if (nb) { nb.textContent = CH.unread; nb.style.display = 'grid'; } }
 }
 const MENUGRP = [
-  ['Penjualan', ['pos', 'kanvas', 'kirim', 'onl', 'his', 'retur']],
+  ['Penjualan', ['pos', 'kanvas', 'kirim', 'onl', 'toh', 'toq', 'his', 'retur']],
   ['Produk & stok', ['prod', 'beli', 'outlet', 'kiosMap', 'dnet']],
   ['Analisa & target', ['ana', 'tgt', 'gps', 'lap']],
   ['Keuangan', ['keu', 'kas', 'jur']],
@@ -194,7 +194,7 @@ function tierCards() {
 }
 function quickLogin(id) { const l = LS.get('jpos:last', {}) || {}; LS.set('jpos:last', { id, name: l.id == id ? l.name : '' }); MODE = 'login'; R(); setTimeout(() => { const n = $('#lnm'); if (!n) return; const e = n.value ? $('#lpn') : n; if (e) e.focus(); }, 50); }
 async function busy(btn, fn) { const t = btn.textContent; btn.disabled = true; btn.textContent = 'Memproses…'; try { await fn(); } catch (e) { toast(e.message || 'Gagal', 5000); } finally { btn.disabled = false; btn.textContent = t; } }
-function doLoginUi() { busy(event.target.closest('button') || $('.pr'), async () => { const id = $('#lid').value.trim().toLowerCase(), nm = $('#lnm').value.trim(), pn = $('#lpn').value; await doLogin(id, nm, pn); MODE = 'home'; if (typeof bioOffer == 'function' && U) bioOffer(id, U.n, pn); }); }
+function doLoginUi() { busy(event.target.closest('button') || $('.pr'), async () => { const id = $('#lid').value.trim().toLowerCase(), nm = $('#lnm').value.trim(), pn = $('#lpn').value; await doLogin(id, nm, pn); MODE = 'home'; webPersist(); if (typeof bioOffer == 'function' && U) bioOffer(id, U.n, pn); }); }
 function doRegUi() {
   const n = $('#rn').value.trim(), o = $('#ro').value.trim(); if (n.length < 3 || !/^[\p{L}\p{N} ._-]{2,40}$/u.test(o)) return toast('Isi nama toko (min 3 huruf) dan nama pemilik');
   busy(event.target, async () => { await registerStore(n, o, $('#re').value.trim(), $('#rp').value, $('#rc').value, $('#rh').value.trim(), regBiz, $('#rf').value.trim()); MODE = 'home'; });
@@ -217,7 +217,7 @@ window.addEventListener('appinstalled', () => { PWAIP = null; if (MODE == 'home'
 const pwaReady = () => !isNative() && !!PWAIP && !window.matchMedia('(display-mode: standalone)').matches;
 async function pwaInstall() { if (!PWAIP) return; try { PWAIP.prompt(); await PWAIP.userChoice; } catch (e) { } PWAIP = null; R(); }
 (function boot() {
-  initApi(); applyTheme();
+  initApi(); applyTheme(); webBar();
   // Pelanggan scan QR di meja → langsung ke tampilan menu toko ini untuk pesan sendiri, TANPA perlu instal app
   // dan TANPA layar login: cukup buka link di browser HP (kamera → link https://.../?s=<kode toko>&meja=<nomor meja>).
   // Sesi pemesan dibuat diam-diam (bEnsureGuest di buyer.js) saat pesanan dikirim.

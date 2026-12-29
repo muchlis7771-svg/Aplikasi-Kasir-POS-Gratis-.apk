@@ -150,8 +150,11 @@ function invoicePdf(s, size) {
 }
 
 /* ---- pintu utama ---- */
-async function printReceipt(s, how, doc) {
+// cetak, lalu tandai TO asalnya "sudah dicetak" hanya bila cetaknya tidak gagal
+async function printReceipt(s, how, doc) { if ((await printRun(s, how, doc)) !== false && (s.kto || s.to)) toPrinted(s); }
+async function printRun(s, how, doc) {
   how = how || PRN.mode; if (!thSys() && how == 'tw') how = 'rawbt'; if (thSys() && how == 'rawbt') how = 'tw';
+  if (!isNative() && ['a4', 'a5', 'cf', 'cf2', 'tw'].includes(how)) { const w = webNoPrint(); if (w) { webPrintHelp(w, s, doc); return false; } } // browser tanpa fitur cetak: beri pilihan, jangan diam
   const L = receiptLines(s, doc);
   try {
     if (how == 'a4' || how == 'a5' || how == 'cf' || how == 'cf2') return printFaktur(s, how, false, doc);
@@ -161,7 +164,7 @@ async function printReceipt(s, how, doc) {
     let data = escpos(L); if (PRN.copies > 1) { const one = data; data = new Uint8Array(one.length * PRN.copies); for (let i = 0; i < PRN.copies; i++) data.set(one, i * one.length); }
     if (how == 'ble') { toast('Mencetak…', 1500); await bleWrite(data); toast('Tercetak ✓'); }
     else await rawbt(data);
-  } catch (e) { toast(e.message || 'Gagal mencetak', 5000); }
+  } catch (e) { toast(e.message || 'Gagal mencetak', 5000); return false; }
 }
 // cetak langsung pakai printer yang sudah dipilih (tanpa menu tiap kali) — pertama kali belum ada
 // printer tersimpan, tampilkan menu sekali untuk memilih; setelah itu langsung cetak ke printer itu.
@@ -182,7 +185,7 @@ ${G.map((g) => `<b style="font-size:12px;margin-top:4px">${g[0]}</b><div class="
 <label class="row" style="margin:4px 0"><span>Jadikan printer utama (langsung cetak tanpa menu ini lagi)</span><input type="checkbox" id="pdef" style="width:22px;height:22px" checked></label><button class="gh" id="ps">⚙️ Pengaturan printer & cetak tes</button>`, 'w');
   $$('[data-d]', m).forEach((b) => (b.onclick = () => { m.close(); printMenu(s, b.dataset.d); }));
   $$('[data-h]', m).forEach((b) => (b.onclick = () => {
-    if (b.dataset.h == 'wa') { m.close(); const L = receiptLines(s, doc); window.open(waLink(c.ph, linesText(L)), '_blank'); return; }
+    if (b.dataset.h == 'wa') { m.close(); const L = receiptLines(s, doc); window.open(waLink(c.ph, linesText(L)), '_blank'); if (s.kto || s.to) toPrinted(s); return; }
     if (!['pdf', 'text'].includes(b.dataset.h)) { PRN.set = true; if ($('#pdef', m).checked) PRN.mode = b.dataset.h; prnSave(); } m.close(); printReceipt(s, b.dataset.h, doc);
   }));
   $('#ps', m).onclick = () => { m.close(); printerSettings(); };
