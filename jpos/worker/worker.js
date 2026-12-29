@@ -663,6 +663,8 @@ const APP = {
             if (d.length > 150000) { rej.push({ no: x.no, e: 'terlalu besar' }); continue; }
             const tot = x.k == 'sale' ? Math.round(+x.tot) || 0 : x.k == 'retur' ? -Math.abs(Math.round(+x.tot) || 0) : 0;
             st.push(env.DB.prepare('INSERT OR IGNORE INTO ev(store_id,no,k,t,tot,data) VALUES(?,?,?,?,?,?)').bind(sid, x.no, x.k, Math.round(x.t), tot, d));
+            // nota diedit / dihapus pemilik: total untuk ringkasan omzet ikut disesuaikan; isi catatan aslinya tetap utuh
+            if ((x.k == 'saleEdit' || x.k == 'saleDelete') && NO.test(x.sale || '') && (x.k == 'saleDelete' || Number.isFinite(x.tot))) st.push(env.DB.prepare("UPDATE ev SET tot=? WHERE store_id=? AND no=? AND k='sale'").bind(x.k == 'saleDelete' ? 0 : Math.max(0, Math.round(x.tot)), sid, x.sale));
             { const ts = trailStmt(env, sid, uname, x, rt); if (ts) st.push(ts); } // riwayat perjalanan (90 hari)
             if (x.k == 'sale' && x.pay == 'Piutang' && ctx) ctx.waitUntil(cfgAll(env).then((C) => notifNewAR(env, C, sid, me.name, x)).catch(() => {})); // notifikasi piutang baru (WA/email/Telegram)
           }
@@ -671,7 +673,8 @@ const APP = {
         }
         if (M == 'GET') {
           const since = +u.searchParams.get('since') || 0;
-          const r = await env.DB.prepare('SELECT seq,data FROM ev WHERE store_id=? AND seq>? ORDER BY seq LIMIT 500').bind(sid, since).all();
+          const kq = u.searchParams.get('k') == 'rtb'; // khusus menyusul retur beli (lihat net.js)
+          const r = await env.DB.prepare('SELECT seq,data FROM ev WHERE store_id=? AND seq>?' + (kq ? " AND k='rtb'" : '') + ' ORDER BY seq LIMIT 500').bind(sid, since).all();
           const items = r.results.map((x) => { const o = JSON.parse(x.data); o.seq = x.seq; return o; });
           return J({ items, cur: items.length ? items[items.length - 1].seq : since, more: items.length == 500, st: stInfo(me), role });
         }
@@ -689,12 +692,13 @@ const APP = {
         const ids = (Array.isArray(b.items) ? b.items : []).slice(0, 40).map((x) => String(x || '').slice(0, 40)).filter(Boolean);
         if (!ids.length) return J({ ok: 1, delta: {} });
         const idset = new Set(ids), delta = {};
-        const rows = (await env.DB.prepare("SELECT k,data FROM ev WHERE store_id=? AND seq>? AND k IN ('sale','retur','stk','bst','opn') ORDER BY seq LIMIT 3000").bind(sid, since).all()).results;
+        const rows = (await env.DB.prepare("SELECT k,data FROM ev WHERE store_id=? AND seq>? AND k IN ('sale','retur','stk','bst','opn','rtb') ORDER BY seq LIMIT 3000").bind(sid, since).all()).results;
         for (const row of rows) {
           let e; try { e = JSON.parse(row.data); } catch (er) { continue; }
           if (row.k == 'sale' || row.k == 'retur') { const sign = row.k == 'sale' ? -1 : 1; for (const li of (e.L || [])) { if (li && li.id && idset.has(String(li.id))) delta[li.id] = (delta[li.id] || 0) + sign * (Math.round(+li.q) || 0); } }
           else if (row.k == 'stk') { if (e.p && idset.has(String(e.p))) delta[e.p] = (delta[e.p] || 0) + (Math.round(+e.qty) || 0); }
           else if (row.k == 'bst') { if (e.id && idset.has(String(e.id))) { const q = Math.round(+e.q) || 0; delta[e.id] = (delta[e.id] || 0) + (e.act == 'layak' ? q : -q); } }
+          else if (row.k == 'rtb') { for (const li of (e.L || [])) if (li && li.src != 'bad' && idset.has(String(li.p))) delta[li.p] = (delta[li.p] || 0) - (Math.round(+li.q) || 0); }
           else if (row.k == 'opn') { if (e.p && idset.has(String(e.p))) delta[e.p] = (delta[e.p] || 0) + (Math.round(+e.delta) || 0); }
         }
         return J({ ok: 1, delta });

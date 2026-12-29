@@ -59,9 +59,4 @@ function expPdf(kind) {
   else if (kind == 'jurnal') mkPdf('Jurnal Umum', RPT.jurnal(f, t), 'jurnal');
   else mkPdf((RTABS.find((x) => x[0] == RT) || [0, 'Laporan'])[1], RT == 'gl' ? RPT.gl(f, t, LG) : RPT[RT](f, t), RT);
 }
-function expBackup() { saveFile(FNAME(S.name) + '-backup-' + dkey(Date.now()) + '.json', new Blob([JSON.stringify(S)], { type: 'application/json' })); toast('Backup siap'); }
-function restoreBackup(el) {
-  const f = el.files[0]; el.value = ''; if (!f) return;
-  if (S.srv) return toast('Toko online: data tersimpan di server, restore lokal tidak diperlukan.');
-  const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (!d.p || !d.j || !d.sales) throw 0; if (!confirm('Timpa seluruh data toko ini dengan backup?')) return; d.id = SID; S = d; save(); flushSave(); R(); toast('Backup dipulihkan'); } catch (e) { toast('File backup tidak valid'); } }; r.readAsText(f);
-}
+// expBackup() & restoreBackup(): lihat js/kontrol.js (metadata versi, checksum, sandi)

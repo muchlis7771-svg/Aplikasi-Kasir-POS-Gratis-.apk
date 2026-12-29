@@ -74,3 +74,118 @@ ${row('Uang masuk tercatat', rp(W.inn))}${row('Uang keluar tercatat', '−' + rp
 <div class="kwhy">${L.map(([g, x]) => `<button type="button" class="${kGrp == g ? 'a' : ''}" aria-pressed="${kGrp == g}" onclick="kasPick('${g}')"><span><b>${esc(KGRP[g][0])}</b><small>${esc(KGRP[g][1])} · ${x.n} catatan</small></span><b>−${rp(x.v)}</b></button>`).join('')}</div><small class="mu">Ketuk salah satu untuk menyaring Buku Kas di bawah.</small>
 <div class="wrap">${U.r == 'owner' ? '<button class="gh a" onclick="saldoAwal()">Isi saldo awal</button>' : ''}<button class="gh" onclick="kasTf()">Pindah dana</button><button class="gh" onclick="kasCount()">Hitung kas fisik</button></div></div>`;
 }
+
+/* ============ LOG AKSI SENSITIF ============
+   Disusun otomatis dari kejadian yang sudah ada (tidak ada tabel baru), jadi sama di semua perangkat dan TIDAK ikut terhapus saat reset data.
+   alogPre(e) dipanggil apply() sebelum kejadian diterapkan; mengembalikan fungsi yang dijalankan sesudahnya untuk mencatat perubahan nyata. */
+const ALC = { harga: 'Harga & diskon', kredit: 'Kredit outlet', nota: 'Koreksi nota', reset: 'Reset data', setelan: 'Pengaturan', retur: 'Retur supplier' };
+const tierS = (T) => (T || []).slice().sort((a, b) => a.min - b.min).map((t) => t.min + '+ −' + t.d + '%').join(', ') || 'tanpa grosir';
+function alogAdd(e, c, m) { S.alog = S.alog || []; S.alog.push({ no: e.no, t: e.t, u: e.u, r: e.r || '', c, m: String(m).slice(0, 400) }); if (S.alog.length > 1500) S.alog = S.alog.slice(-1500); }
+function alogPre(e) {
+  const k = e.k, q = e.p || {}, cc = e.c || {};
+  if (k == 'pu') {
+    const p = prod(q.id); if (!p) return null; const o = { pr: p.pr, co: p.co, t: tierS(p.tiers), x: !!p.x, n: p.n };
+    return () => { const n = [], t = tierS(p.tiers); if (p.pr != o.pr) n.push('harga jual ' + rp(o.pr) + ' → ' + rp(p.pr)); if (p.co != o.co) n.push('HPP ' + rp(o.co) + ' → ' + rp(p.co)); if (t != o.t) n.push('diskon grosir ' + o.t + ' → ' + t); if (!!p.x != o.x) n.push(p.x ? 'diarsipkan' : 'diaktifkan lagi'); if (n.length) alogAdd(e, 'harga', p.n + ': ' + n.join(' · ')); };
+  }
+  if (k == 'bdl') { const b = (S.bundle || []).find((x) => x.id == (e.id || (e.bundle || {}).id)), nm = (e.bundle || {}).n || (b || {}).n || '-'; return () => alogAdd(e, 'harga', 'Promo "' + nm + '" ' + ({ del: 'dihapus', approve: 'disetujui', reject: 'ditolak' }[e.op] || (b ? 'diubah' : 'dibuat'))); }
+  if (k == 'cu') {
+    const c = cust(cc.id); if (!c) return null; const o = { term: c.term, lim: c.lim || 0, tempo: c.tempo, x: !!c.x };
+    return () => { const n = []; if (c.term != o.term) n.push(c.term == 'kredit' ? 'jadi boleh kredit' : 'jadi tunai saja'); if ((c.lim || 0) != o.lim) n.push('limit ' + rp(o.lim) + ' → ' + rp(c.lim || 0)); if (c.tempo != o.tempo) n.push('tempo ' + (o.tempo || '-') + ' → ' + c.tempo + ' hari'); if (!!c.x != o.x) n.push(c.x ? 'outlet diarsipkan' : 'outlet diaktifkan lagi'); if (n.length) alogAdd(e, 'kredit', c.n + ': ' + n.join(' · ')); };
+  }
+  if (k == 'cred' && e.op) { const r = (S.creq || []).find((x) => x.id == e.id), c = r && cust(r.cid); return () => { if (r && r.st != 'pending') alogAdd(e, 'kredit', 'Pengajuan kredit ' + (c ? c.n : r.cid) + ' dari ' + r.by + (r.st == 'ok' ? ' disetujui, limit ' + rp(r.lim) : ' ditolak')); }; }
+  if (k == 'sale') return () => {
+    const s = S.sales.find((x) => x.no == e.no), o = e.ovr; if (!s) return;
+    if (o) alogAdd(e, 'kredit', (o.bad ? '⚠ Persetujuan TIDAK SAH di nota ' : o.self ? 'Pemilik meloloskan nota ' : 'Disetujui PIN ' + o.by + (o.off ? ' (tanpa internet)' : '') + ' untuk nota ') + s.no + ' · ' + (s.cn || '-') + ' · ' + rp(s.tot) + (o.over > 0 ? ' · lewat limit ' + rp(o.over) : '') + (o.od > 0 ? ' · tunggakan ' + rp(o.od) : '') + (o.note ? ' · alasan: ' + o.note : ''));
+    else if (e.crw) alogAdd(e, 'kredit', 'Nota kredit ' + s.no + ' · ' + (s.cn || '-') + ' tetap dibuat walau ada ' + e.crw.n + ' faktur lewat tempo ' + rp(e.crw.od));
+  };
+  if (k == 'saleEdit') { const s = S.sales.find((x) => x.no == e.sale); if (!s) return null; const o = { tot: s.tot, pay: s.pay, cn: s.cn, n: s.edited || 0 }; return () => alogAdd(e, 'nota', 'Nota ' + s.no + ((s.edited || 0) == o.n ? ': percobaan edit gagal' : ' diedit: ' + rp(o.tot) + ' → ' + rp(s.tot) + (o.pay != s.pay ? ' · ' + o.pay + ' → ' + s.pay : '') + (o.cn != s.cn ? ' · outlet ' + (o.cn || '-') + ' → ' + (s.cn || '-') : ''))); }
+  if (k == 'saleDelete') { const s = S.sales.find((x) => x.no == e.sale); if (!s) return null; const o = sOut(s); return () => alogAdd(e, 'nota', 'Nota ' + s.no + (S.sales.some((x) => x.no == e.sale) ? ': percobaan hapus gagal' : ' dihapus · ' + (s.cn || 'umum') + ' · ' + rp(s.tot) + (o ? ' (piutang ' + rp(o) + ')' : ''))); }
+  if (k == 'rst' || k == 'rstAll' || k == 'rstSel') {
+    const NM = { akun: 'akuntansi & kas', stok: 'stok', piutang: 'piutang', utang: 'utang', penjualan: 'penjualan', po: 'PO', kanvas: 'kanvas' };
+    const b = 'Nilai sebelum reset: Kas+Bank ' + rp(bal('1101') + bal('1102')) + ', piutang ' + rp(S.sales.reduce((a, x) => a + sOut(x), 0)) + ', utang ' + rp(S.ap.reduce((a, x) => a + apOut(x), 0)) + ', stok ' + rp(stockValue()) + ', ' + S.sales.length + ' nota';
+    return () => alogAdd(e, 'reset', (k == 'rstSel' ? 'Reset sebagian: ' + (e.parts || []).map((x) => NM[x] || x).join(', ') : k == 'rst' ? 'Reset buku akuntansi & kas' : 'Reset total') + '. ' + b);
+  }
+  if (k == 'set') {
+    const F = { od: 'Blokir kredit saat ada tunggakan', ppn: 'PPN', tempo: 'Tempo bawaan', qn: 'Nama merchant QRIS', qris: 'Gambar QRIS', bank: 'Rekening toko', rsig: 'Wajib tanda tangan retur' }, o = {}; for (const f in F) o[f] = JSON.stringify(S.set[f] ?? null);
+    return () => { const n = []; for (const f in F) if (JSON.stringify(S.set[f] ?? null) != o[f]) n.push(f == 'qris' || f == 'bank' ? F[f] + ' diganti' : F[f] + ': ' + (S.set[f] === true ? 'aktif' : S.set[f] === false ? 'mati' : S.set[f] === '' || S.set[f] == null ? 'kosong' : S.set[f])); if (n.length) alogAdd(e, 'setelan', n.join(' · ')); };
+  }
+  if (k == 'rtb') return () => { const r = (S.rtb || []).find((x) => x.no == e.no); if (r) alogAdd(e, 'retur', 'Retur ke ' + r.sn + (r.pn ? ' · ' + r.pn : '') + ' · ' + r.L.map((l) => l.n + ' ×' + l.q).join(', ') + ' · ' + rp(r.val)); };
+  return null;
+}
+const alogCard = () => { const n = (S.alog || []).length, l = (S.alog || [])[n - 1]; return `<div class="cd"><div class="row" style="margin:0"><h3 style="margin:0">Log aksi sensitif</h3><button class="gh a" onclick="alogOpen()">Buka log</button></div><small class="mu">${l ? n + ' catatan · terakhir ' + tstr(l.t) + ' oleh ' + esc(l.u) : 'Mencatat perubahan harga & diskon, limit kredit, koreksi nota, reset data, dan persetujuan PIN. Belum ada catatan.'}</small></div>`; };
+function alogOpen() {
+  if (U.r != 'owner') return; let c = '', t = '', lim = 60;
+  const m = modal(`<h3>Log aksi sensitif</h3><div class="fm2 nofl"><select id="alc" aria-label="Jenis"><option value="">Semua jenis</option>${Object.entries(ALC).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><input id="alq" placeholder="Cari nama, nota, outlet"></div><div id="alb"></div><small class="mu">Log ini tidak ikut terhapus saat reset data. Kejadian sebelum versi ini tidak tercatat di perangkat lama.</small><div class="wrap"><button class="gh" id="alx">Unduh Excel</button><button class="gh" id="alz">Tutup</button></div>`, 'w');
+  const rows = () => (S.alog || []).filter((x) => (!c || x.c == c) && (!t || (x.m + ' ' + x.u).toLowerCase().includes(t))).sort((a, b) => b.t - a.t);
+  const draw = () => { const L = rows(); $('#alb', m).innerHTML = L.slice(0, lim).map((x) => `<div class="alg"><small>${tstr(x.t)} · <b>${esc(x.u)}</b> · ${esc(ROLE[x.r] || x.r)} · ${ALC[x.c]}</small><p>${esc(x.m)}</p></div>`).join('') + (L.length > lim ? '<button class="gh" id="alm">Tampilkan lagi</button>' : L.length ? '' : '<p class="mu">Belum ada catatan yang cocok.</p>'); const b = $('#alm', m); if (b) b.onclick = () => { lim += 60; draw(); }; };
+  $('#alc', m).onchange = (e) => { c = e.target.value; draw(); }; $('#alq', m).oninput = (e) => { t = e.target.value.toLowerCase(); draw(); }; $('#alz', m).onclick = () => m.close();
+  $('#alx', m).onclick = () => { if (!window.XLSX) return toast('Pustaka Excel belum termuat'); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Waktu', 'Pengguna', 'Peran', 'Jenis', 'Keterangan'], ...rows().map((x) => [tstr(x.t), x.u, ROLE[x.r] || x.r, ALC[x.c], x.m])]), 'Log'); saveFile(FNAME(S.name) + '-log-aksi-' + dkey(Date.now()) + '.xlsx', new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/octet-stream' })); };
+  draw();
+}
+
+/* ============ RETUR KE SUPPLIER ============ */
+const RTB = { po: '', sn: '', L: [], q: '', m: 'Potong utang', why: 'Rusak / cacat', note: '' };
+const rtbPo = () => (S.po || []).find((x) => x.id == RTB.po);
+const rtbFree = (p, src) => (src == 'bad' ? p.bad || 0 : Math.max(0, p.st - vanAll(p.id)));
+function rtbMax(l) { const p = prod(l.p), po = rtbPo(), x = po && po.L.find((y) => y.p == l.p); return p ? Math.min(rtbFree(p, l.src), x ? x.rq - (x.rt || 0) : 1e9) : 0; }
+function rtbStart(id) { const p = (S.po || []).find((x) => x.id == id); if (!p) return; Object.assign(RTB, { po: id, sn: p.sn || '', L: [], q: '', m: 'Potong utang', note: '' }); RTO.tab = 'beli'; go('retur'); }
+function rtbAdd(pid) { if (RTB.L.some((x) => x.p == pid)) return; const p = prod(pid), po = rtbPo(), l = po && po.L.find((x) => x.p == pid); RTB.L.push({ p: pid, q: 1, c: l ? l.c : p.co, src: (p.bad || 0) > 0 ? 'bad' : 'good' }); R(); }
+const rtbOfPo = (p) => { const L = (S.rtb || []).filter((r) => r.po == p.id); return L.length ? '<b>Retur ke supplier</b>' + L.map((r) => `<div class="row"><small>${tstr(r.t)} · ${esc(r.u)} · ${r.L.map((l) => esc(l.n) + ' ×' + l.q).join(', ')}</small><b>−${rp(r.val)}</b></div>`).join('') : ''; };
+const rtbOwe = () => S.ap.filter((a) => apOut(a) > 0 && String(a.sup || '').trim().toLowerCase() == RTB.sn.trim().toLowerCase()).reduce((a, x) => a + apOut(x), 0);
+function rtbView() {
+  const P = (S.po || []).filter((x) => x.L.some((l) => l.rq > (l.rt || 0))).sort((a, b) => b.t - a.t).slice(0, 80), po = rtbPo(), sups = [...new Set([...(S.sup || []).filter((s) => !s.x).map((s) => s.n), ...S.ap.map((a) => a.sup)].filter((x) => x && x != '-'))].sort();
+  const t = RTB.q.toLowerCase(), cand = po ? po.L.filter((l) => l.rq > (l.rt || 0)).map((l) => prod(l.p)).filter(Boolean) : S.p.filter((p) => !p.x && (t ? (p.n + ' ' + (p.kd || '') + ' ' + (p.sku || '')).toLowerCase().includes(t) : (p.bad || 0) > 0)).slice(0, 12);
+  const val = RTB.L.reduce((a, l) => a + l.q * l.c, 0), owe = rtbOwe(), sisa = Math.max(0, val - owe), bad = RTB.L.some((l) => l.q > rtbMax(l) || l.q < 1);
+  let h = `<div class="cd"><h3>1. Dari pembelian mana?</h3><div class="fm"><select onchange="Object.assign(RTB,{po:this.value,L:[],sn:((S.po||[]).find((x)=>x.id==this.value)||{}).sn||''});R()"><option value="">Tanpa PO (pilih supplier sendiri)</option>${P.map((x) => `<option value="${esc(x.id)}" ${x.id == RTB.po ? 'selected' : ''}>${esc(x.no)} · ${esc(x.sn || '-')} · ${dstr(x.t)}</option>`).join('')}</select>${po ? '' : `<select onchange="RTB.sn=this.value;R()"><option value="">Pilih supplier</option>${sups.map((s) => `<option ${s == RTB.sn ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>`}</div>${RTB.sn ? `<small class="mu">Utang berjalan ke ${esc(RTB.sn)}: ${rp(owe)}</small>` : ''}</div>`;
+  if (!RTB.sn) return h + rtbHist();
+  h += `<div class="cd"><h3>2. Barang yang dikembalikan</h3>${po ? '' : `<input placeholder="Cari nama / kode / barcode" value="${esc(RTB.q)}" oninput="RTB.q=this.value;clearTimeout(RTB.tm);RTB.tm=setTimeout(R,300)">`}<div class="wrap" style="margin-top:8px">${cand.map((p) => `<button class="gh ${RTB.L.some((l) => l.p == p.id) ? 'a' : ''}" onclick="rtbAdd('${esc(p.id)}')">${esc(p.n)}${p.bad > 0 ? ' <small class="rd">rusak ' + p.bad + '</small>' : ''}</button>`).join('') || '<small class="mu">' + (t ? 'Tidak ada barang yang cocok.' : 'Ketik nama barang untuk mencari.') + '</small>'}</div>
+${RTB.L.map((l, i) => { const p = prod(l.p) || {}, mx = rtbMax(l); return `<div class="cd" style="margin:10px 0 0;padding:12px"><div class="row" style="margin:0"><b>${esc(p.n)}</b><button class="gh d" aria-label="Hapus ${esc(p.n)}" onclick="RTB.L.splice(${i},1);R()">✕</button></div><label><small class="mu">Diambil dari</small><select onchange="RTB.L[${i}].src=this.value;R()"><option value="good" ${l.src == 'good' ? 'selected' : ''}>Stok layak jual (${rtbFree(p, 'good')})</option><option value="bad" ${l.src == 'bad' ? 'selected' : ''}>Bad stock (${p.bad || 0})</option></select></label><div class="fm2"><label><small class="mu">Jumlah (maks ${mx})</small><input type="number" min="1" max="${mx}" value="${l.q}" onchange="RTB.L[${i}].q=Math.max(0,num(this.value));R()"></label><label><small class="mu">Harga di faktur /unit</small><input type="number" min="0" value="${l.c}" onchange="RTB.L[${i}].c=Math.max(0,num(this.value));R()"></label></div>${l.q > mx ? `<small class="rd">Maksimal ${mx}${po ? ' (yang diterima dari PO ini dan masih ada)' : ''}.</small>` : ''}</div>`; }).join('')}</div>`;
+  if (RTB.L.length) h += `<div class="cd"><h3>3. Penyelesaian</h3><div class="fm"><select onchange="RTB.why=this.value">${['Rusak / cacat', 'Expired', 'Salah kirim', 'Kelebihan kirim', 'Lainnya'].map((w) => `<option ${RTB.why == w ? 'selected' : ''}>${w}</option>`).join('')}</select><select onchange="RTB.m=this.value;R()"><option value="Potong utang" ${RTB.m == 'Potong utang' ? 'selected' : ''}>Potong utang ke supplier</option><option value="Tunai" ${RTB.m == 'Tunai' ? 'selected' : ''}>Uang kembali tunai (kas)</option><option value="Transfer" ${RTB.m == 'Transfer' ? 'selected' : ''}>Uang kembali transfer (bank)</option></select><input placeholder="Catatan (opsional)" value="${esc(RTB.note)}" onchange="RTB.note=this.value"></div>${row('Nilai retur', rp(val), 'bo')}${RTB.m == 'Potong utang' ? row('Memotong utang', rp(Math.min(val, owe))) + (sisa ? (po ? row('Sisa jadi saldo uang muka ' + esc(po.no), rp(sisa)) : '<small class="rd">Nilai retur melebihi utang ' + rp(sisa) + '. Pilih uang kembali tunai / transfer, atau pilih PO asalnya.</small>') : '') : row(RTB.m == 'Tunai' ? 'Kas bertambah' : 'Bank bertambah', rp(val))}<button class="pr" ${bad || (RTB.m == 'Potong utang' && sisa && !po) ? 'disabled' : ''} onclick="rtbSave()">Simpan retur ke supplier</button></div>`;
+  return h + rtbHist();
+}
+const rtbHist = () => { const L = (S.rtb || []).slice(-30).reverse(); return `<div class="cd"><h3>Riwayat retur ke supplier</h3>${L.map((r) => `<div class="alg"><small>${tstr(r.t)} · ${esc(r.u)} · ${esc(r.sn)}${r.pn ? ' · ' + esc(r.pn) : ''}</small><p>${r.L.map((l) => esc(l.n) + ' ×' + l.q + (l.bad ? ' (bad stock)' : '')).join(', ')}</p><small><b>${rp(r.val)}</b>${r.cut ? ' · potong utang ' + rp(r.cut) : ''}${r.dp ? ' · jadi uang muka ' + rp(r.dp) : ''}${r.cash ? ' · uang kembali ' + rp(r.cash) : ''}${r.why ? ' · ' + esc(r.why) : ''}</small></div>`).join('') || '<small class="mu">Belum ada. Barang rusak dari outlet yang sudah masuk bad stock bisa dikembalikan ke supplier dari sini.</small>'}</div>`; };
+function rtbSave() {
+  const L = RTB.L.filter((l) => l.q > 0 && l.q <= rtbMax(l)); if (!L.length) return; const val = L.reduce((a, l) => a + l.q * l.c, 0);
+  if (!confirm('Kembalikan ' + L.reduce((a, l) => a + l.q, 0) + ' barang ke ' + RTB.sn + ' senilai ' + rp(val) + '?\nStok langsung berkurang.')) return;
+  emit('rtb', { po: RTB.po || '', sn: RTB.sn, L: L.map((l) => ({ p: l.p, q: l.q, c: l.c, src: l.src })), m: RTB.m, why: RTB.why, note: RTB.note }); Object.assign(RTB, { L: [], q: '', note: '' }); R(); toast('Retur ke supplier dicatat');
+}
+
+/* ============ BACKUP JSON: versi, checksum, sandi opsional ============
+   Bentuk file: { fmt, v, schema, app, sid, name, t, counts, sum, data } atau data diganti enc (AES-256-GCM, kunci dari sandi lewat PBKDF2).
+   File lama (isi data langsung) tetap bisa dipulihkan. Sidik PIN & sesi login tidak pernah ikut diekspor. */
+const BKV = 2, b64e = (u) => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); }, b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function bkKey(pw, salt, it) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: it }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+async function bkMake(pw) {
+  const D = { ...S, users: (S.users || []).map(({ h, pin, ...u }) => u), eq: S.eq || [] }, data = JSON.stringify(D);
+  const f = { fmt: 'jpos-backup', v: BKV, schema: 4, app: 'J-POS', sid: SID, name: S.name, t: Date.now(), counts: { produk: S.p.length, outlet: S.c.length, nota: S.sales.length, jurnal: S.j.length, po: (S.po || []).length }, sum: await sha(data) };
+  if (!pw) return JSON.stringify({ ...f, data }); const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), it = 210000;
+  return JSON.stringify({ ...f, enc: { alg: 'AES-256-GCM', kdf: 'PBKDF2-SHA256', it, salt: b64e(salt), iv: b64e(iv), ct: b64e(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await bkKey(pw, salt, it), new TextEncoder().encode(data)))) } });
+}
+async function bkRead(txt, pw) { // → { d, meta } atau lempar pesan yang jelas
+  let f; try { f = JSON.parse(txt); } catch (e) { throw new Error('File ini bukan backup J-POS atau isinya terpotong'); }
+  if (f.fmt != 'jpos-backup') { if (!f.p || !f.j || !f.sales) throw new Error('File ini bukan backup J-POS'); return { d: f, meta: { old: 1, name: f.name, counts: { produk: f.p.length, outlet: (f.c || []).length, nota: f.sales.length } } }; }
+  if (f.v > BKV) throw new Error('Backup ini dibuat aplikasi yang lebih baru. Perbarui aplikasi dulu'); let data = f.data;
+  if (f.enc) { if (!pw) { const e = new Error('Butuh sandi'); e.pw = 1; throw e; } try { data = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(f.enc.iv) }, await bkKey(pw, b64d(f.enc.salt), f.enc.it), b64d(f.enc.ct))); } catch (e) { throw new Error('Sandi salah atau file rusak'); } }
+  if (typeof data != 'string' || (await sha(data)) != f.sum) throw new Error('Isi backup berubah atau rusak (checksum tidak cocok). Data toko tidak disentuh');
+  const d = JSON.parse(data); if (!d.p || !d.j || !d.sales) throw new Error('Isi backup tidak lengkap'); return { d, meta: f };
+}
+const bkName = () => FNAME(S.name) + '-backup-' + dkey(Date.now());
+function expBackup(now) { // now=true: langsung unduh tanpa tanya (dipakai otomatis sebelum reset data)
+  if (now === true) return bkMake('').then((t) => { saveFile(bkName() + '.json', new Blob([t], { type: 'application/json' })); toast('Backup siap'); });
+  const m = modal(`<h3>Backup JSON</h3><small class="mu">Berisi produk, outlet, nota, dan pembukuan. PIN tidak ikut, jadi bila dipulihkan di HP lain PIN karyawan perlu dibuat ulang.</small><div class="fm nofl"><label><small class="mu">Sandi file (opsional, minimal 6 huruf / angka)</small><input id="bkp" type="password" autocomplete="new-password" placeholder="Kosongkan bila tidak perlu"></label><label><small class="mu">Ulangi sandi</small><input id="bkq" type="password" autocomplete="new-password"></label></div><small class="mu">Bila sandi lupa, file tidak bisa dibuka siapa pun, termasuk kami.</small><button class="pr" id="ok">Unduh backup</button>`);
+  $('#ok', m).onclick = () => busy($('#ok', m), async () => { const a = $('#bkp', m).value, b = $('#bkq', m).value; if (a && a.length < 6) throw new Error('Sandi minimal 6 huruf / angka'); if (a != b) throw new Error('Kedua sandi belum sama'); const t = await bkMake(a); saveFile(bkName() + (a ? '-terkunci' : '') + '.json', new Blob([t], { type: 'application/json' })); m.close(); toast(a ? 'Backup terkunci sandi siap' : 'Backup siap'); });
+}
+async function restoreBackup(el) {
+  const f = el.files[0]; el.value = ''; if (!f) return; if (S.srv) return toast('Toko online: data tersimpan di server, restore lokal tidak diperlukan.');
+  const txt = await f.text(); let pw = '';
+  const next = async () => {
+    const { d, meta } = await bkRead(txt, pw), n = meta.counts || {}; if (!confirm('Pulihkan backup "' + (meta.name || '-') + '"' + (meta.t ? ' tanggal ' + tstr(meta.t) : ' (format lama)') + '?\n' + Object.entries(n).map(([k, v]) => k + ' ' + v).join(', ') + '\n\nSeluruh data toko di perangkat ini akan ditimpa.')) return;
+    const H = {}; S.users.forEach((u) => (H[u.n.toLowerCase()] = u)); const dv = S.dv, seq = S.seq; d.id = SID; d.srv = false;
+    d.users = (d.users || []).map((u) => (u.h || u.pin ? u : { ...u, ...(H[u.n.toLowerCase()] ? { h: H[u.n.toLowerCase()].h, pin: H[u.n.toLowerCase()].pin } : {}) })); if (!d.users.some((u) => u.n == U.n)) d.users.push(S.users.find((u) => u.n == U.n)); // PIN perangkat ini tetap dipakai
+    LS.set('jpos:s:' + SID, d); if (!loadStore(SID)) throw new Error('Backup gagal dimuat'); if (S.dv == dv) S.seq = Math.max(S.seq || 0, seq || 0); save(); flushSave(); R(); toast('Backup dipulihkan');
+  };
+  try { await next(); } catch (e) {
+    if (!e.pw) return toast(e.message, 6000);
+    const m = modal(`<h3>Backup ini terkunci</h3><div class="fm nofl"><label><small class="mu">Sandi file</small><input id="bkp" type="password" autocomplete="off"></label></div><button class="pr" id="ok">Buka</button>`); $('#ok', m).onclick = () => busy($('#ok', m), async () => { pw = $('#bkp', m).value; if (!pw) throw new Error('Isi sandi file'); await next(); m.close(); });
+  }
+}

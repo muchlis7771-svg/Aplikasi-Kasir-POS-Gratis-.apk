@@ -134,6 +134,7 @@ function skMoves(p) {
   const pre = 'Restok ' + p.n + ' ×'; for (const j of S.j) if (j.k == 'stk' && String(j.d).startsWith(pre)) { const q = parseFloat(String(j.d).slice(pre.length)) || 0; if (q) M.push({ t: j.t, q, a: 'Restok', b: String(j.d).slice(pre.length).split(' · ').slice(1).join(' · ') || j.u || '' }); }
   for (const o of S.po || []) { const l = (o.L || []).find((x) => x.p == p.id), rc = o.rc || []; let dt = 0; for (const r of rc) { const g = (r.L || []).filter((x) => x.p == p.id).reduce((a, x) => a + x.q, 0); if (g) { dt += g; M.push({ t: r.t, q: g, a: 'Barang diterima', b: o.no + (o.sn ? ' · ' + o.sn : '') + ' · ' + r.u }); } }
     if (l && l.rq > dt && rc.length) M.push({ t: rc[rc.length - 1].t, q: l.rq - dt, a: 'Barang diterima', b: o.no + (o.sn ? ' · ' + o.sn : '') }); }
+  for (const r of S.rtb || []) for (const l of r.L) if (l.id == p.id) M.push({ t: r.t, q: l.bad ? 0 : -l.q, a: 'Retur ke supplier' + (l.bad ? ' ' + l.q + ' (dari bad stock)' : ''), b: r.sn + ' · ' + r.u });
   return M.sort((a, b) => b.t - a.t);
 }
 function stokCard(id) {

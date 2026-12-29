@@ -320,7 +320,7 @@ const Ap = {
   // Produk (nama/harga), pelanggan/outlet, pengguna/karyawan, pemasok, target, dan pengaturan toko TIDAK dihapus — supaya tidak perlu setup ulang dari awal.
   // Hanya pemilik (sudah diverifikasi PIN di sisi UI sebelum kejadian ini dikirim) yang boleh melakukan ini.
   rstAll(e) {
-    S.sales = []; S.rtr = []; S.j = []; S.ap = []; S.kn = []; S.po = []; S.pod = []; S.bst = []; S.kv = []; S.kvq = []; S.notif = []; S.pend = {}; S.van = {};
+    S.sales = []; S.rtr = []; S.j = []; S.ap = []; S.kn = []; S.po = []; S.rtb = []; S.pod = []; S.bst = []; S.kv = []; S.kvq = []; S.notif = []; S.pend = {}; S.van = {};
     for (const p of S.p) { p.st = 0; p.bad = 0; p.bv = 0; }
     S.lastRst = e.t; S.lastRstAll = e.t;
     notif(e, 'reset', '🧹 RESET TOTAL DATA oleh ' + e.u + ' — stok, penjualan, retur, piutang/utang, jurnal, kas & mutasi kanvas semua dimulai dari nol. Produk, pelanggan & pengguna tetap ada.');
@@ -333,7 +333,7 @@ const Ap = {
     if (P.has('penjualan')) { S.sales = []; S.rtr = []; }
     else if (P.has('piutang')) for (const s of S.sales) { const out = sOut(s); if (out > 0) { s.pa = (s.pa || 0) + out; (s.pays = s.pays || []).push({ t: e.t, amt: out, m: 'Reset piutang', u: e.u }); } }
     if (P.has('utang')) S.ap = [];
-    if (P.has('po')) { S.po = []; S.pod = []; }
+    if (P.has('po')) { S.po = []; S.pod = []; S.rtb = []; }
     if (P.has('kanvas')) { S.kv = []; S.kvq = []; S.van = {}; }
     if (P.has('stok')) { for (const p of S.p) { p.st = 0; p.bad = 0; p.bv = 0; } S.bst = []; }
     if (P.has('akun')) {
@@ -435,7 +435,7 @@ const Ap = {
     const cid = e.cid, c = cid ? cust(cid) : null; if (!c) return;
     if (c.term == 'kredit') return; // sudah kredit, tidak perlu diajukan lagi
     if (S.creq.some((x) => x.cid == cid && x.st == 'pending')) return; // sudah ada pengajuan menunggu
-    const id = 'cr' + uid().slice(0, 8);
+    const id = 'cr' + e.no; // harus sama di semua perangkat, supaya persetujuan pemilik mengenai pengajuan yang benar
     S.creq.push({ id, cid, by: e.u, t: e.t, sugg: Math.max(0, Math.round(+e.sugg) || 0), note: String(e.note || '').slice(0, 200), st: 'pending' });
     if (S.creq.length > 500) S.creq = S.creq.slice(-500);
     notif(e, 'kredit', '⏳ ' + e.u + ' mengajukan kredit outlet "' + c.n + '" — menunggu persetujuan pemilik');
@@ -535,6 +535,28 @@ const Ap = {
     jr(e, 'Terima barang PO ' + po.no + ' · ' + (po.sn || '') + (disc ? ' (diskon supplier ' + disc.toLocaleString('id-ID') + ')' : ''), [['1201', tot, 0], ['1104', 0, use], [payAcc(e.m || 'Tunai'), 0, paid], ['2102', 0, ar]]);
     if (disc || nBonus) notif(e, 'beli', '📥 Terima PO ' + po.no + (po.sn ? ' · ' + po.sn : '') + (disc ? ' · diskon supplier ' + rp(disc) : '') + (nBonus ? ' · ' + nBonus + ' bonus barang' : '') + ' oleh ' + e.u);
   },
+  // retur beli: barang dikembalikan ke supplier. Stok keluar sebesar HPP rata-rata (HPP barang tersisa tidak berubah), nilai klaim = harga di faktur supplier.
+  // Klaim mengurangi utang ke supplier itu; sisanya jadi saldo uang muka PO (bila dari PO) atau uang kembali. Selisih harga faktur vs HPP masuk 6105.
+  rtb(e) {
+    const po = e.po ? (S.po || []).find((x) => x.id == e.po) : null, L = []; let val = 0, vg = 0, vb = 0;
+    for (const r of (e.L || []).slice(0, 200)) {
+      const p = prod(r.p), bad = r.src == 'bad'; if (!p) continue; const l = po ? po.L.find((x) => x.p == r.p) : null; if (po && !l) continue;
+      const q = Math.min(Math.max(0, Math.round(+r.q) || 0), bad ? p.bad || 0 : Math.max(0, p.st - vanAll(p.id)), l ? l.rq - (l.rt || 0) : 1e9); if (q <= 0) continue;
+      const c = Math.max(0, Math.round(+r.c) || 0); let v;
+      if (bad) { v = q >= p.bad ? Math.round(p.bv || 0) : q * Math.round((p.bv || 0) / p.bad); p.bad -= q; p.bv = Math.max(0, (p.bv || 0) - v); vb += v; } else { v = q * p.co; p.st -= q; vg += v; }
+      if (l) l.rt = (l.rt || 0) + q; val += q * c; L.push({ id: p.id, n: p.n, q, c, v, bad: bad ? 1 : 0 });
+    }
+    if (!L.length) return; const sn = (po ? po.sn : e.sn) || '-', key = String(sn).trim().toLowerCase(); let rest = val, cut = 0, dp = 0;
+    if ((e.m || 'Potong utang') == 'Potong utang') {
+      const A = S.ap.filter((a) => apOut(a) > 0 && String(a.sup || '').trim().toLowerCase() == key).sort((a, b) => (po ? (b.po == po.id) - (a.po == po.id) : 0) || a.t - b.t);
+      for (const a of A) { if (rest <= 0) break; const k = Math.min(rest, apOut(a)); a.pa = (a.pa || 0) + k; (a.ph = a.ph || []).push({ no: e.no, t: e.t, u: e.u, amt: k, m: 'Retur' }); rest -= k; cut += k; }
+      if (po && rest > 0) { dp = rest; po.dpBal = (po.dpBal || 0) + dp; (po.dps = po.dps || []).push({ no: e.no, t: e.t, u: e.u, amt: dp, m: 'Retur' }); rest = 0; }
+    }
+    const m = e.m == 'Transfer' ? 'Transfer' : 'Tunai', dif = val - vg - vb;
+    jr(e, 'Retur ke supplier ' + sn + (po ? ' · ' + po.no : ''), [['2102', cut, 0], ['1104', dp, 0], [payAcc(m), rest, 0], ['6105', dif < 0 ? -dif : 0, dif > 0 ? dif : 0], ['1201', 0, vg], ['1202', 0, vb]]);
+    (S.rtb = S.rtb || []).push({ no: e.no, t: e.t, u: e.u, sn, po: po ? po.id : '', pn: po ? po.no : '', L, val, cut, dp, cash: rest, m: rest > 0 ? m : '', why: String(e.why || '').slice(0, 40), note: String(e.note || '').slice(0, 200) }); if (S.rtb.length > 2000) S.rtb = S.rtb.slice(-2000);
+    notif(e, 'beli', '📤 Retur ke supplier ' + sn + ' ' + rp(val) + ' oleh ' + e.u);
+  },
   dlv(e) {
     const s = S.sales.find((x) => x.no == e.sale);
     if (!s) { (S.pend[e.sale] = S.pend[e.sale] || []).push(e); return; }
@@ -568,7 +590,9 @@ function apply(e) {
   if ((e.k == 'cap' || e.k == 'set' || e.k == 'rst' || e.k == 'rstAll' || e.k == 'rstSel') && e.r && e.r != 'owner') return false; // reset buku (rst) & reset total (rstAll) hanya boleh oleh pemilik
   if (e.k == 'gji' && e.r && ((['cfg', 'paid'].includes(e.op) && e.r != 'owner') || (['ok', 'tolak'].includes(e.op) && e.r != 'owner' && e.r != 'admin'))) return false;
   if ((e.k == 'kvl' || e.k == 'kvb') && e.r && e.r != 'owner' && e.r != 'admin') return false; // muat / balik kanvas wajib lewat persetujuan admin // kejadian lain sudah divalidasi server saat diterima
+  let af = null; try { af = typeof alogPre == 'function' ? alogPre(e) : null; } catch (x) { } // catatan aksi sensitif: potret sebelum & sesudah kejadian (js/kontrol.js)
   try { (Ap[e.k] || (() => { }))(e); } catch (x) { console.error('apply gagal', e && e.no, x); }
+  if (af) try { af(); } catch (x) { }
   return true;
 }
 function emit(k, data, t, by) {
@@ -662,7 +686,7 @@ function editSale(no, o) { // o: {items,cd,cdRp,pay,cu,dpay,dpm,note}
   }
   const c = o.cu ? cust(o.cu) : null;
   if (o.pay == 'Piutang') { if (!c) throw new Error('Pilih outlet untuk penjualan kredit'); if (c.term != 'kredit') throw new Error('Outlet ini belum diberi fasilitas kredit oleh pemilik'); }
-  return emit('saleEdit', { sale: no, items: o.items, cd: o.cd || '', cdRp: o.cdRp || 0, pay: o.pay, cu: o.cu || '', dpay: o.dpay || 0, dpm: o.dpm || 'Tunai', note: o.note || '' });
+  return emit('saleEdit', { sale: no, tot: calc(o.items, o.cd || '', o.cdRp || 0).tot, items: o.items, cd: o.cd || '', cdRp: o.cdRp || 0, pay: o.pay, cu: o.cu || '', dpay: o.dpay || 0, dpm: o.dpm || 'Tunai', note: o.note || '' });
 }
 function deleteSale(no) {
   if (U.r != 'owner') throw new Error('Hanya pemilik yang bisa menghapus nota penjualan');

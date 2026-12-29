@@ -1,2 +1,6 @@
 # APK J-POS tidak lagi disimpan di repo website — sumber resminya ada di branch jpos
 jpos/apk-dist/J-POS-latest.apk
+
+# hasil kerja lokal
+.wrangler/
+node_modules/

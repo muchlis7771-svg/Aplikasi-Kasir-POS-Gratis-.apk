@@ -247,7 +247,8 @@ async function pwaInstall() { if (!PWAIP) return; try { PWAIP.prompt(); await PW
   // (login/reg/ha lewat deep-link ?m=..., atau buyer lewat ?s=...), jangan ditimpa diam-diam oleh sesi lama.
   else if (!U && MODE == 'home' && typeof tryResume == 'function' && tryResume()) { R(); chatPoll(true); kick(); window.scrollTo(0, 0); }
   else R();
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if (typeof DEVH != 'undefined' && DEVH) { if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((L) => L.forEach((r) => r.unregister())).catch(() => { }); } // mode coba di laptop: tanpa cache offline, supaya perubahan file langsung terlihat
+  else if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) navigator.serviceWorker.register('sw.js').catch(() => { });
   // tombol kembali Android: tutup dialog dulu, lalu kembali ke beranda
   document.addEventListener('backbutton', (e) => { const m = $$('.md').pop(); if (m) { e.preventDefault(); m.close(); } });
   try { const A = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (A) A.addListener('backButton', () => { const m = $$('.md').pop(); if (m) m.close(); else if (U && V != 'dash' && can('dash')) go('dash'); else if (!U && MODE != 'home') mode('home'); else A.exitApp(); }); } catch (e) { }

@@ -35,7 +35,9 @@ export async function buildDaily(env, sid, sname, tz, R, upto) {
   const nOut = (await env.DB.prepare("SELECT COUNT(*) n FROM (SELECT json_extract(data,'$.c.id') i, MIN(t) m FROM ev WHERE store_id=? AND k='cu' GROUP BY i) WHERE m>=? AND m<?").bind(sid, R.f, to).first()) || { n: 0 };
   const snap = await env.DB.prepare('SELECT t,data FROM snap WHERE store_id=?').bind(sid).first();
   let S = {}; try { S = snap ? JSON.parse(snap.data) : {}; } catch (e) { }
-  const sales = ev.filter((e) => e.k == 'sale'), M = {}, byU = {};
+  // koreksi nota oleh pemilik (edit / hapus) ikut dihitung supaya omzet laporan sama dengan di aplikasi
+  const fix = {}; for (const x of (await env.DB.prepare("SELECT k,data FROM ev WHERE store_id=? AND t>=? AND k IN ('saleEdit','saleDelete') ORDER BY seq").bind(sid, R.f).all()).results) { try { const d = JSON.parse(x.data); fix[d.sale] = x.k == 'saleDelete' ? null : d; } catch (e) { } }
+  const sales = ev.filter((e) => e.k == 'sale' && fix[e.no] !== null).map((e) => { const d = fix[e.no]; return d && Number.isFinite(d.tot) ? { ...e, tot: d.tot, pay: d.pay || e.pay, dpay: d.dpay || 0, dpm: d.dpm || e.dpm } : e; }), M = {}, byU = {};
   let omz = 0, kred = 0;
   for (const s of sales) {
     omz += s.tot || 0; const u = byU[s.u] || (byU[s.u] = { n: 0, v: 0 }); u.n++; u.v += s.tot || 0;

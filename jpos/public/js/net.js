@@ -3,7 +3,7 @@
 const API_SET = () => [window.JPOS_API, ...(window.JPOS_API_ALT || [])].filter(Boolean).map((x) => String(x).replace(/\/$/, ''));
 const apiCustom = () => { const c = String(LS.get('jpos:api', '') || '').replace(/\/$/, ''); return c && !API_SET().includes(c) ? c : ''; };
 // server percobaan di laptop (wrangler dev: http + port, dibuka lewat localhost / IP rumah): pakai server percobaan itu sendiri, JANGAN pernah menyentuh data toko produksi
-const DEVH = location.protocol == 'http:' && !!location.port && /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+const DEVH = (location.protocol == 'http:' && !!location.port && /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)) || /\.trycloudflare\.com$/.test(location.hostname);
 function initApi() {
   if (DEVH) { AP = location.origin; return; }
   const auto = String(LS.get('jpos:apiAuto', '') || ''); AP = apiCustom() || (API_SET().includes(auto) ? auto : '') || String(window.JPOS_API || '').replace(/\/$/, '');
@@ -55,6 +55,7 @@ async function sync() {
       S.ec = r.cur; more = r.more; stApply(r.st);
       if (r.role && U && r.role != U.r) { U.r = r.role; const me = S.users.find((x) => x.n == U.n); if (me) me.r = r.role; n++; }
     }
+    if (!S.rtbCk) { const r = await api('/api/ev?since=0&k=rtb'); for (const e of r.items) if (!(S.rtb || []).some((x) => x.no == e.no) && !(S.lastRstSel > e.t || S.lastRstAll > e.t)) { delete S.done[e.no]; if (apply(e)) n++; } S.rtbCk = 1; } // sekali saja: retur beli yang sempat lewat saat perangkat ini masih memakai versi lama
     await chatFlush();
     SY.state = 'ok'; SY.last = Date.now(); S.reauth = false; save();
     if (typeof publishCatalog == 'function') publishCatalog();
