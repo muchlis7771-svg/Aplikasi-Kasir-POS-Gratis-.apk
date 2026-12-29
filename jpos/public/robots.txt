@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /promo/
 Allow: /privasi
+Allow: /apps/
 Disallow: /api/
 Disallow: /promo/admin.html
 

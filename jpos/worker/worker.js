@@ -20,6 +20,7 @@ import { HASCHEMA, HAALTER, haAdmin, runJobs, kbJob, markTests, health } from '.
 import { storeStat } from './stat.js';
 import { auditable, auditOf, audit } from './audit.js';
 import { gwHook } from './gateway.js';
+import { RLSCHEMA, rilisPublic, rilisApi, rilisAdmin, apkServe } from './rilis.js';
 import { TFSCHEMA, tfRoutes } from './tofreq.js';
 import { PUSHSCHEMA, pushRoutes, pushCron } from './push.js';
 const TRYSCHEMA = ['CREATE TABLE IF NOT EXISTS web_try(id INTEGER PRIMARY KEY AUTOINCREMENT,t INTEGER,app TEXT,how TEXT,src TEXT,dv TEXT,inch TEXT,ip TEXT)'];
@@ -104,7 +105,7 @@ let READY = false;
 async function ready(env) {
   if (READY) return;
   await (async () => {
-    await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA, ...IBSCHEMA, ...SLSCHEMA, ...HASCHEMA, ...PUSHSCHEMA, ...TFSCHEMA].map((q) => env.DB.prepare(q)));
+    await env.DB.batch([...SCHEMA, ...MSCHEMA, ...SSCHEMA, ...RSCHEMA, ...MSCH2, ...HSCHEMA, ...TGSCHEMA, ...ASCHEMA, ...CSSCHEMA, ...LSCHEMA, ...GSCHEMA, ...LEXSCHEMA, ...TRYSCHEMA, ...VSCHEMA, ...JTSCHEMA, ...KVSCHEMA, ...JPSCHEMA, ...IBSCHEMA, ...SLSCHEMA, ...HASCHEMA, ...PUSHSCHEMA, ...TFSCHEMA, ...RLSCHEMA].map((q) => env.DB.prepare(q)));
     for (const c of [...SALTER, ...RALTER, ...LALTER, ...GALTER, ...IBALTER]) { try { await env.DB.prepare('ALTER TABLE ' + c).run(); } catch (e) { } }
     // kolom Head Admin v225: cukup sekali per database (ditandai di cfg) supaya start server tidak melambat
     const mg = await env.DB.prepare("SELECT v FROM cfg WHERE k='ha_mig'").first();
@@ -206,8 +207,9 @@ const APP = {
     if (/^\/wil\/[a-z0-9]{2,3}\.json$/.test(p) && (M == 'GET' || M == 'HEAD')) { const r = await env.ASSETS.fetch(req), h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Cache-Control', 'public, max-age=604800'); return new Response(r.body, { status: r.status, headers: h }); } // batas wilayah (publik), dibaca juga dari aplikasi Android
     if (p == '/termux') { try { await ready(env); return await tunnelRedirect(env, await cfgAll(env), req); } catch (e) { return Response.redirect(new URL('/promo/', req.url).href, 302); } } // link tetap → server Termux (bila aktif)
     { const m = p.match(/^\/(?:p|w|web|promo)(?:\/([a-z0-9]{1,12}))?\/?$/); if (m && (m[1] || p != '/promo/')) return Response.redirect(new URL('/promo/' + (m[1] ? '?src=' + m[1] : ''), req.url).href, 302); } // link pendek: /p  /p/wa  /p/fb …
-    if (p == '/gh' || p == '/apk' || p == '/dl') { try { await ready(env); ghApkHit(env, ip, limited).catch(() => { }); } catch (e) { } return Response.redirect(GH_APK_URL, 302); } // link APK langsung terlacak (dipakai di flyer / caption FB-marketplace, di luar website promo)
-    if (p == '/jdata') { try { await ready(env); jdataHit(env, ip, limited).catch(() => { }); } catch (e) { } return Response.redirect(JDATA_APK_URL, 302); } // APK J-DATA Report (terlacak)
+    if (p == '/gh' || p == '/apk' || p == '/dl') { try { await ready(env); ghApkHit(env, ip, limited).catch(() => { }); } catch (e) { } return apkServe(env, 'jpos', req, ip, { limited, ctx, hit: 0 }).catch(() => Response.redirect(GH_APK_URL, 302)); } // link APK langsung terlacak (dipakai di flyer / caption FB-marketplace, di luar website promo)
+    if (p == '/jdata') { try { await ready(env); jdataHit(env, ip, limited).catch(() => { }); } catch (e) { } return apkServe(env, 'jdata', req, ip, { limited, ctx, hit: 0 }).catch(() => Response.redirect(JDATA_APK_URL, 302)); }
+    if (/^\/(dl|apps|download)(\/|$)/.test(p) || p == '/sitemap.xml') { try { await ready(env); const r = await rilisPublic(env, p, req, ip, { limited, ctx }); if (r) return r; } catch (e) { console.error('rilis', e && e.stack); if (p.startsWith('/apps')) return Response.redirect(new URL('/promo/', req.url).href, 302); } } // unduhan APK & halaman produk (rilis.js) // APK J-DATA Report (terlacak)
     { const g = p.match(/^\/google([a-f0-9]{16})\.html$/); if (g) { try { await ready(env); if (siteOf(await cfgAll(env)).gsv == g[1]) return new Response('google-site-verification: google' + g[1] + '.html', { headers: { 'Content-Type': 'text/html; charset=utf-8' } }); } catch (e) { } return new Response('Not found', { status: 404 }); } } // verifikasi Google Search Console
     // root "/" → halaman promo HomeTech. Pakai redirect 302 biasa (satu arah saja, TIDAK ada rute lain yang
     // redirect balik dari /promo/ ke "/") — supaya tidak terulang redirect loop seperti percobaan sebelumnya
@@ -224,6 +226,7 @@ const APP = {
     // sendiri: URL yang berakhiran "/" diarahkan secara eksplisit ke index.html di folder itu.
     if (!p.startsWith('/api/')) {
       if (p.endsWith('/')) { const u2 = new URL(req.url); u2.pathname = p + 'index.html'; return env.ASSETS.fetch(new Request(u2, req)); }
+      if ((p == '/index.html' && /^(login|reg|ha)$/.test(u.searchParams.get('m') || '')) || p.startsWith('/jdata-web/')) { const r = await env.ASSETS.fetch(req), h = new Headers(r.headers); h.set('X-Robots-Tag', 'noindex'); return new Response(r.body, { status: r.status, headers: h }); } // halaman masuk/daftar tidak bersaing dengan halaman produk di Google
       return env.ASSETS.fetch(req);
     }
     // Masuk memakai token di header Authorization, bukan cookie, dan 'Allow-Credentials' tidak pernah dikirim: situs lain tidak bisa menumpang sesi pengguna.
@@ -233,7 +236,7 @@ const APP = {
     const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     if (M == 'OPTIONS') return new Response(null, { headers: cors });
     let b = {};
-    if ((M == 'POST' || M == 'PUT' || M == 'PATCH') && p != '/api/pay/hook' && !p.startsWith('/api/wa/hook/') && p != '/api/admin/apk/chunk' && p != '/api/admin/media/chunk' && !p.startsWith('/api/hs/ib/') && !p.startsWith('/api/pay/gateway/')) { try { b = await req.json(); } catch { } }
+    if ((M == 'POST' || M == 'PUT' || M == 'PATCH') && p != '/api/pay/hook' && !p.startsWith('/api/wa/hook/') && p != '/api/admin/apk/chunk' && !/^\/api\/admin\/releases\/\d+\/part$/.test(p) && p != '/api/admin/media/chunk' && !p.startsWith('/api/hs/ib/') && !p.startsWith('/api/pay/gateway/')) { try { b = await req.json(); } catch { } }
     const bearer = (req.headers.get('Authorization') || '').slice(7);
     try {
       if (!env.DB) return J({ e: 'Database D1 belum terhubung ke Worker (binding DB)' }, 500);
@@ -246,6 +249,7 @@ const APP = {
       if (p == '/api/site/bukti' && M == 'GET') return siteBukti(env, await cfgAll(env), cfgSet, J); // angka nyata toko untuk beranda
       if (p == '/api/site/hit' && M == 'POST') return siteHit(env, ip, J, limited, b, req);
       if (p == '/api/app/hit' && M == 'POST') return appHit(env, ip, J, limited); // aplikasi dibuka tapi belum login — dipantau Head Admin
+      if (p.startsWith('/api/public/products')) { const r = await rilisApi(env, p, M, J); if (r) return r; } // versi terbaru tiap aplikasi
       if (p == '/api/apk' && M == 'GET') return apkPublic(await cfgAll(env), J);
       if (p == '/api/apk/chunk' && M == 'GET') return apkChunkGet(env, u, ip, J, await cfgAll(env), limited);
       if (p == '/api/apk/dl' && M == 'POST') return apkDlCount(env, ip, J, limited);
@@ -343,6 +347,7 @@ const APP = {
       if (p.startsWith('/api/admin/')) {
         const a = await verify(env, bearer);
         if (!a || a.role != 'super') return J({ e: 'Unauthorized' }, 401);
+        { const C = await cfgAll(env), r = await rilisAdmin(env, p, M, u, b, req, ip, J, C, C.admin_user || env.ADMIN_USER || 'headadmin', { cfgSet }); if (r) return r; } // rilis APK & tautan aplikasi
         if (p == '/api/admin/activity' && M == 'GET') return J(await adminActivity(env, u));
         if (p == '/api/admin/pulse' && M == 'GET') return adminPulse(env, J);
         if (p == '/api/admin/dl' && M == 'GET') return dlAdmin(env, J);

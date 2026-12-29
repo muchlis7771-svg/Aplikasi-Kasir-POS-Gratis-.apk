@@ -1,6 +1,51 @@
-# J-POS v230: Mesin Frekuensi F1–F4, Bagi Area, Sales TO, dan mode web/PWA
+# J-POS v231: Rilis APK, JKS Fleksibel, Mesin F1–F4, Bagi Area, Sales TO
 
-## Mesin F1–F4 untuk Sales TO (baru di v230)
+## A. Rilis APK dan halaman produk (baru di v231)
+
+Head Admin › Pengaturan › **Aplikasi & URL**. Kode: `jpos/worker/rilis.js`, `jpos/public/js/ha-rilis.js`.
+
+**Dua jalur terpisah:** APK (`/dl/<slug>/latest`) dan web (`register_url`, `login_url`). Server menolak link daftar/masuk yang dimasukkan sebagai APK, dan sebaliknya. Produk tanpa rilis aktif memakai sumber APK lamanya.
+
+```sql
+CREATE TABLE IF NOT EXISTS app_products(slug TEXT PRIMARY KEY,name TEXT NOT NULL,parent TEXT NOT NULL DEFAULT '',download_page_slug TEXT NOT NULL UNIQUE,register_url TEXT NOT NULL DEFAULT '',login_url TEXT NOT NULL DEFAULT '',active_release_id INTEGER,downloads INTEGER NOT NULL DEFAULT 0,is_active INTEGER NOT NULL DEFAULT 1,sort INTEGER NOT NULL DEFAULT 0,updated INTEGER);
+CREATE TABLE IF NOT EXISTS app_releases(id INTEGER PRIMARY KEY AUTOINCREMENT,product_slug TEXT NOT NULL,platform TEXT NOT NULL DEFAULT 'android',version_name TEXT NOT NULL,version_code INTEGER NOT NULL,source_type TEXT NOT NULL CHECK(source_type IN ('upload','external_link','hybrid')),status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('uploading','draft')),r2_key TEXT,upload_id TEXT,mirror_url TEXT,file_size_bytes INTEGER,sha256 TEXT,changelog TEXT,is_published INTEGER NOT NULL DEFAULT 0,published_at INTEGER,created_by TEXT,created_at INTEGER NOT NULL,download_count INTEGER NOT NULL DEFAULT 0);
+CREATE UNIQUE INDEX IF NOT EXISTS apr_ver ON app_releases(product_slug,platform,version_code);
+CREATE UNIQUE INDEX IF NOT EXISTS apr_live ON app_releases(product_slug,platform) WHERE is_published=1;
+CREATE INDEX IF NOT EXISTS apr_hist ON app_releases(product_slug,published_at);
+```
+
+Tabel `products` tidak ada sebelumnya, jadi `app_products` yang menyimpan `download_page_slug`, `register_url`, `login_url`, dan `active_release_id`. Kolom tambahan di `app_releases`: `status`, `upload_id`, `download_count`.
+
+| API | Kegunaan |
+|---|---|
+| `GET /api/admin/releases` | daftar aplikasi dan rilis |
+| `PUT /api/admin/releases/product` | link daftar/masuk, alamat halaman, tampil atau tidak |
+| `POST /api/admin/releases/init-upload` lalu `PUT /:id/part?n=` lalu `POST /:id/complete` | unggah per 5 MB ke R2, tiap potongan dicoba ulang bila putus |
+| `POST /api/admin/releases` | rilis berisi link mirror saja |
+| `POST /:id/publish` `/:id/rollback` `/:id/unpublish` | bagikan, mundur, kembali ke sumber lama |
+| `PATCH` dan `DELETE /:id` | ubah catatan/mirror, hapus |
+| `PUT /api/admin/releases/keep` | simpan 1 versi lama (bawaan: mati) |
+| `GET /api/public/products/:slug/latest-release` | info versi terbaru |
+| `GET /dl/:slug/latest`, `/apps/:slug`, `/download/:slug`, `/sitemap.xml` | publik |
+
+- **APK lama:** begitu versi baru dibagikan, file lama dihapus dari R2 dan riwayatnya tetap ada. Untuk J-POS, APK lama yang tersimpan di database D1 ikut dibersihkan. Rollback ke file yang sudah dihapus tidak bisa; nyalakan "Simpan 1 versi lama" bila perlu.
+- **SHA-256** dihitung di perangkat admin saat mengunggah. Server memeriksa ukuran, kelengkapan, dan awalan file.
+- **Android menolak** pembaruan APK yang ditandatangani kunci berbeda atau berkode versi lebih rendah. Server tidak bisa memeriksa kuncinya.
+- **noindex** dipasang untuk halaman masuk/daftar J-POS dan J-DATA. Halaman aplikasi lain berada di server masing-masing, jadi tautannya diberi `nofollow` saja.
+
+**Checklist binding (`wrangler.toml`):** D1 `DB`, R2 `APK` → bucket `hometech-apk`, `ASSETS`, `AI`, `ADMIN_USER`, `ADMIN_PASS_HASH`.
+
+## B. JKS Fleksibel / Statik dan rute (baru di v231)
+
+| Pilihan | Yang terjadi |
+|---|---|
+| Fleksibel (bawaan) | semua jadwal dihitung ulang saat jumlah outlet, penanggung jawab, target, kalender, atau bulan berubah |
+| Statik | jadwal tetap, hanya outlet tanpa jadwal yang diisi |
+| Manual | berubah hanya saat admin menekan Terapkan RKS |
+
+Outlet yang diubah sendiri lewat **Ubah frekuensi** dikunci dan tidak pernah diganti mesin. Hari kunjungan dibagi menurut arah outlet dari pusat wilayah (sweep), lalu Sales TO mendapat urutan rute terpendek (tetangga terdekat + 2-opt).
+
+## C. Mesin F1–F4 untuk Sales TO (v230)
 
 ### File yang berubah
 

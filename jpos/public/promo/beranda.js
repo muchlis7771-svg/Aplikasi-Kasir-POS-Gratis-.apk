@@ -92,13 +92,18 @@
     $('#apkL').innerHTML = h; $('#apkD').hidden = !h;
   };
   document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-cek]'); if (!t) return; e.preventDefault(); shClose(function () { go('cek'); }); });
-  var W = function (h) { return 'https://' + h + '.muchlis7771.workers.dev'; }, NEWS = [];
-  function live(keys, o) { keys.forEach(function (k) { LIVE[k] = Object.assign(LIVE[k] || {}, o); }); rows(); }
-  function setA(m) { Object.keys(m).forEach(function (id) { var e = document.getElementById(id); if (e && /^https:\/\//.test(m[id] || '')) e.href = m[id]; }); }
+  var W = function (h) { return 'https://' + h + '.muchlis7771.workers.dev'; }, NEWS = [], RL = {};
+  function live(keys, o) { keys.forEach(function (k) { if (RL[k] && !o.note) return; LIVE[k] = Object.assign(LIVE[k] || {}, o); }); rows(); }
+  function setA(m) { Object.keys(m).forEach(function (id) { var e = document.getElementById(id); if (e && !e.dataset.apk && !e.dataset.w && /^https:\/\//.test(m[id] || '')) e.href = m[id]; }); }
   function news(n, v, d, t) { NEWS.push({ n: n, v: v, d: +new Date(d) || 0, t: t || '' }); }
-  J('apk-info.json').then(function (d) { AI = d.apps || {}; rows();
+  // rilis & link daftar/masuk yang diatur di Head Admin › Aplikasi & URL
+  J('/api/public/products').then(function (d) { d.products.forEach(function (p) {
+    document.querySelectorAll('[data-au="' + p.slug + '"] [data-w]').forEach(function (a) { var h = p[a.dataset.w]; a.hidden = !h; if (h && a.href != h) a.href = h; });
+    if (p.managed && p.info_key) { RL[p.info_key] = { n: p.name, v: p.version_name, size: p.file_size_bytes || 0, sha: p.sha256 || '', d: p.published_at, url: p.download_url }; AI[p.info_key] = RL[p.info_key]; }
+  }); rows(); }).catch(function () { });
+  J('apk-info.json').then(function (d) { AI = Object.assign({}, d.apps || {}, RL); rows();
     // file bisa berganti tanpa website ikut diperbarui → sidik hanya ditampilkan bila ukurannya masih sama
-    ['jpos', 'jdata'].forEach(function (k) { if (AI[k]) fetch(AI[k].url, { method: 'HEAD' }).then(function (r) { var n = +r.headers.get('content-length'); if (r.ok && n > 1e5 && n != AI[k].size) live([k], { size: n, d: ' ' }); }).catch(function () { }); });
+    ['jpos', 'jdata'].forEach(function (k) { if (AI[k] && !RL[k]) fetch(AI[k].url, { method: 'HEAD' }).then(function (r) { var n = +r.headers.get('content-length'); if (r.ok && n > 1e5 && n != AI[k].size) live([k], { size: n, d: ' ' }); }).catch(function () { }); });
   }).catch(function () { });
   var jobs = [
     J('/ota.json').then(function (a) { news('J-POS', a.v, a.t, a.note); live(['jpos'], { note: 'Setelah dipasang, memperbarui diri ke v' + a.v }); }),
@@ -120,7 +125,7 @@
     var out = function (c, t) { o.className = 'cko ' + c; o.innerHTML = t; I.value = ''; };
     if (!window.crypto || !crypto.subtle) return out('no', 'Browser ini belum mendukung pemeriksaan. Coba di Chrome versi terbaru.');
     if (f.size > 3e8) return out('no', 'File ini terlalu besar untuk APK HomeTech.');
-    Promise.all([f.arrayBuffer().then(function (b) { return crypto.subtle.digest('SHA-256', b); }), J('apk-info.json')]).then(function (r) {
+    Promise.all([f.arrayBuffer().then(function (b) { return crypto.subtle.digest('SHA-256', b); }), J('apk-info.json').then(function (d) { return { apps: Object.assign({}, d.apps, RL) }; })]).then(function (r) {
       var h = [].map.call(new Uint8Array(r[0]), function (x) { return x.toString(16).padStart(2, '0'); }).join(''), A = r[1].apps || {}, k = Object.keys(A).filter(function (x) { return A[x].sha == h; })[0];
       if (k) out('ok', '✅ <b>Cocok dengan ' + esc(A[k].n) + ' resmi' + (A[k].v ? ' v' + esc(A[k].v) : '') + '.</b> File ini sama persis dengan yang dibagikan HomeTech.');
       else out('no', '⚠️ <b>Tidak cocok dengan versi terbaru.</b> Bisa jadi ini versi lama, unduhan yang belum selesai, atau file dari tempat lain. Unduh ulang dari halaman ini sebelum memasang.<br><small>SHA-256: ' + h + '</small>');

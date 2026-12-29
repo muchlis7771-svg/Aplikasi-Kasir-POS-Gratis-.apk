@@ -32,6 +32,11 @@ database_name = "jpos"
 # id database produksi (bukan rahasia): supaya "npx wrangler deploy" dari laptop selalu memakai data toko yang sudah ada, tidak membuat database baru
 database_id = "ece1d4dc-34bc-4a29-b8bf-032d6e039fb1"
 
+# File APK yang diunggah dari Head Admin > Aplikasi & URL (worker/rilis.js)
+[[r2_buckets]]
+binding = "APK"
+bucket_name = "hometech-apk"
+
 # */5: pengingat absen lewat Web Push untuk pengguna browser (jpos/worker/push.js).
 # Laporan harian otomatis ke WA & email pemilik toko (dicek tiap jam, dikirim sesuai jam pilihan pemilik)
 [triggers]
