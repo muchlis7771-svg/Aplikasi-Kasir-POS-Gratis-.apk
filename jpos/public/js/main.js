@@ -10,7 +10,7 @@ const PAGES = {
 const ORDER = ['dash', 'kanvas', 'kirim', 'pos', 'onl', 'toh', 'toq', 'his', 'retur', 'prod', 'beli', 'outlet', 'area', 'meja', 'gps', 'kiosMap', 'dnet', 'ana', 'tgt', 'lap', 'keu', 'kas', 'jur', 'aud', 'abs', 'shiftSet', 'gaji', 'chat', 'usr', 'perm', 'set'];
 const TABS = { owner: ['dash', 'pos', 'onl', 'outlet', 'prod'], admin: ['dash', 'pos', 'onl', 'outlet', 'prod'], akuntan: ['dash', 'keu', 'lap', 'jur'], kasir: ['pos', 'dash', 'his', 'abs'], spg: ['dash', 'pos', 'tgt', 'abs'], kanvas: ['dash', 'kanvas', 'pos', 'outlet'], sales: ['dash', 'outlet', 'ana', 'pos'], sales_to: ['dash', 'outlet', 'ana', 'pos'], dropping: ['dash', 'abs', 'chat'], barista: ['dash', 'pos', 'onl', 'prod'], pelayan: ['dash', 'pos', 'onl', 'meja'] };
 const pages = () => ORDER.filter((k) => can(k));
-const pgName = (k) => (k == 'pos' && U && U.r == 'sales_to' ? 'Buat TO' : k == 'pos' && U && U.r == 'sales' ? 'Order' : k == 'pos' && U && U.r == 'kanvas' ? 'Jual' : PAGES[k][1]);
+const pgName = (k) => (k == 'pos' && U && U.r == 'sales_to' ? 'Buat TO' : k == 'pos' && U && U.r == 'sales' ? 'Order' : k == 'pos' && U && U.r == 'kanvas' ? 'Jual' : k == 'toq' && S && toOnlyFS() ? 'Jadwal rute' : PAGES[k][1]);
 let MODE = 'home', SRV = '', SRVOK = false, FROM_PROMO = false;
 // kunci alamat server: hanya pemilik toko (diverifikasi PIN) yang bisa mengganti; kembali ke server bawaan selalu boleh
 async function ownerCheck(id, name, pin) {

@@ -49,7 +49,7 @@ const GCOL = { A: 'g', B: '', C: 'o', D: 'r' }, STN = { telat: ['Terlambat order
 let ANA = { tab: 'jadwal' };
 VW.ana = () => {
   if (U.r == 'sales_to' && !ANA.to) { ANA.to = 1; ANA.tab = 'to'; }
-  const mine = SLSR.includes(U.r), tabs = [...(U.r == 'sales_to' ? [['to', '🎯 Potensi TO']] : []), ...(MGR(U.r) ? [['omzet', '📈 Omzet'], ['stok', '📦 Stok']] : []), ['jadwal', '📅 Jadwal kunjungan'], ['order', '🎯 Saran order'], ['tren', 'Tren produk'], ...(MGR(U.r) ? [['kredit', 'Kredit']] : [])];
+  const mine = SLSR.includes(U.r), tabs = [...(mine ? [['to', U.r == 'sales_to' ? '🎯 Potensi TO' : '🎯 Potensi rute']] : []), ...(MGR(U.r) ? [['omzet', '📈 Omzet'], ['stok', '📦 Stok']] : []), ['jadwal', '📅 Jadwal kunjungan'], ['order', '🎯 Saran order'], ['tren', 'Tren produk'], ...(MGR(U.r) ? [['kredit', 'Kredit']] : [])];
   if (!tabs.some((t) => t[0] == ANA.tab)) ANA.tab = tabs[0][0];
   let h = `<div class="seg" data-sw style="margin-top:0">${tabs.map((t) => `<button class="${ANA.tab == t[0] ? 'a' : ''}" onclick="ANA.tab='${t[0]}';R()">${t[1]}</button>`).join('')}</div>`;
   if (ANA.tab == 'to') return h + arScope(toAna);

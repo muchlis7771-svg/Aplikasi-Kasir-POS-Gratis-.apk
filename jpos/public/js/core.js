@@ -653,6 +653,7 @@ function mkSale(o, t, by) { // o: {items,cd,pay,cu,dpay,dpm,note,kirim}; melempa
   if (!by && o.kirim && o.pay != 'Piutang') { o = { ...o, cm: o.pay, pay: 'Piutang', cod: 1, dpay: 0 }; } // tagih saat barang diantar
   if (!o.items.length) throw new Error('Keranjang kosong');
   for (const i of o.items) { const p = prod(i.id); if (!p) throw new Error('Produk tidak ditemukan'); if (p.st < i.q) throw new Error('Stok ' + p.n + ' kurang (sisa ' + p.st + ')'); if (a.r == 'kanvas' && vanQ(a.n, i.id) < i.q) throw new Error('Stok ' + p.n + ' di mobil kurang (sisa ' + vanQ(a.n, i.id) + '). Muat barang dulu di menu Kanvas.'); }
+  if (!by && a.r == 'sales') for (const i of o.items) { const p = prod(i.id), n = o.items.filter((x) => x.id == i.id).reduce((q, x) => q + x.q, 0), av = toAv(p); if (av < n) throw new Error('Stok ' + p.n + ' di gudang kurang (sisa ' + av + (p.st > av ? ', ' + (p.st - av) + ' lagi ada di mobil kanvas' : '') + ')'); } // Sales mengambil dari gudang, bukan dari mobil kanvas
   if (a.r == 'kanvas') o = { ...o, kirim: false };
   const c = o.cu ? cust(o.cu) : null, r = calc(o.items, o.cd, o.cdRp);
   if (a.r == 'sales_to') throw new Error('Sales TO membuat Taking Order, bukan nota');

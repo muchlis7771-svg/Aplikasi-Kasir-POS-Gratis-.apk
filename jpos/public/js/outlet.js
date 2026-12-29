@@ -67,7 +67,7 @@ function reOrder(id) {
   if (cart.length && !confirm('Keranjang saat ini akan diganti dengan order terakhir. Lanjutkan?')) return;
   resetCart(); const skip = [];
   for (const l of s.L || []) {
-    if (l.free) continue; const p = prod(l.id), mx = !p || p.x ? 0 : U.r == 'kanvas' ? vanQ(U.n, l.id) : pStock(p), q = Math.min(l.q, mx);
+    if (l.free) continue; const p = prod(l.id), mx = !p || p.x ? 0 : posAv(p), q = Math.min(l.q, mx);
     if (q < 1) { skip.push(l.n || (p && p.n) || l.id); continue; } if (q < l.q) skip.push(p.n + ' (hanya ' + q + ')'); cart.push({ id: l.id, q, ld: '' });
   }
   orderFor(id); setTimeout(() => cartOpen(true), 100);
@@ -83,7 +83,8 @@ function oCard(c, OPEN) {
 <div class="oca"><button class="gh a" onclick="orderFor('${c.id}')">Order</button><button class="gh" onclick="visitOutlet('${c.id}')">${mine ? 'Check-out' : 'Check-in'}</button>${lastAct2(c.id) ? `<button class="gh oi" title="Ulangi order terakhir: isi keranjang dengan barang yang sama" aria-label="Ulangi order terakhir ${esc(c.n)}" onclick="reOrder('${c.id}')">${ico('redo')}Ulangi</button>` : ''}${c.lat != null ? `<a class="gh oi" title="Buka petunjuk arah di Google Maps" aria-label="Navigasi ke ${esc(c.n)}" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener">${ico('nav')}Arah</a>` : ''}<button class="gh" onclick="outletDetail('${c.id}')">Detail</button></div></div>`;
 }
 const lastAct2 = (cid) => (ARC ? (ARC[cid] || AR0).last : S.sales.some((s) => s.cu == cid)); // pernah order?
-VW.outlet = () => U.r == 'sales_to' ? toOutlet() : arScope(() => {
+VW.outlet = () => U.r == 'sales_to' ? toOutlet() : isFS() ? fsSeg() + (TOF.v ? toOutlet() : outletAll()) : outletAll();
+const outletAll = () => arScope(() => {
   const L = outlets(), all = S.c.filter((c) => !c.x), tot = all.reduce((a, c) => a + outOf(c.id), 0), OPEN = openCIAll(), nCi = Object.keys(OPEN).length;
   const nKr = all.filter((c) => c.term == 'kredit' || outOf(c.id) > 0).length, nAr = all.filter((c) => outOf(c.id) > 0).length, fN = oFiltN();
   const key = [oQ, oScope, oRad, oSort, oKr, oAg, oCi, SID].join('|'); if (key != oKey) { oKey = key; oLim = 40; }
@@ -149,7 +150,7 @@ function drawMap() {
   const el = $('#omap'); if (!el) return;
   if (!leafletOk()) { el.innerHTML = '<p class="mu" style="padding:14px">Peta tidak tersedia.</p>'; return; }
   if (omap) { try { omap.remove(); } catch (e) { } omap = null; }
-  const to2 = U.r == 'sales_to' && typeof TOF != 'undefined' && TOF.L ? new Set(TOF.L) : null, L2 = S.c.filter((c) => !c.x && c.lat != null && (!to2 || to2.has(c.id))); // Sales TO: peta mengikuti saringan F1–F4 yang sedang dipilih
+  const to2 = (U.r == 'sales_to' || (isFS() && TOF.v)) && typeof TOF != 'undefined' && TOF.L ? new Set(TOF.L) : null, L2 = S.c.filter((c) => !c.x && c.lat != null && (!to2 || to2.has(c.id))); // Sales TO: peta mengikuti saringan F1–F4 yang sedang dipilih
   omap = L.map(el).setView(L2.length ? [L2[0].lat, L2[0].lng] : (MYPOS || DEF_POS), 12); tiles(omap);
   const g = L.featureGroup(L2.map((c) => {
     const st = outStat(c), d = MYPOS ? Math.round(haversine(MYPOS.lat, MYPOS.lng, c.lat, c.lng)) : null, inRange = d != null && d <= CIR();

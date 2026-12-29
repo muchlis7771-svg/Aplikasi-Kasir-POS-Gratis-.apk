@@ -1,3 +1,25 @@
+# v236: fitur Sales TO untuk peran Sales dan Kanvas
+
+Layar yang sama (RKS harian, peta rute, potensi, terlewat, No Order, Hit Rate, saran produk, draft order), transaksinya berbeda:
+
+| Peran | Transaksi | Stok yang berkurang |
+|---|---|---|
+| Sales TO | Taking Order, diproses admin | belum berubah saat order |
+| Sales | nota | gudang, tanpa barang di mobil kanvas |
+| Kanvas | nota | mobil kanvas itu sendiri |
+
+| File | Isi |
+|---|---|
+| `public/js/salesto.js` | `isFS/isRK/FW`, `fqOwn` (penanggung jawab rute), `fsTop/fsMid/fsTiles/fsSeg`; potensi menjelaskan stok kosong |
+| `public/js/dash.js`, `outlet.js`, `ana.js` | Bagian baru disisipkan ke Beranda, tab "Rute saya" di Outlet, tab "Potensi rute" di Analisa. Isi lama tetap |
+| `public/js/pos.js`, `core.js` | `posAv`: batas jual per peran. Sales tidak bisa menjual barang yang ada di mobil kanvas |
+| `public/js/mesin.js`, `area.js`, `main.js` | Mesin jadwal ikut menghitung outlet Sales dan Kanvas; menu admin tampil di toko tanpa Sales TO dengan nama "Jadwal rute" |
+| `worker/tofreq.js` | Server menerima Sales dan Kanvas sebagai penanggung jawab |
+
+Outlet yang dipegang Sales TO tetap memakai jadwal Sales TO, juga saat dilihat Kanvas.
+
+---
+
 # v235: RKS harian di Beranda Sales TO
 
 | File | Isi |

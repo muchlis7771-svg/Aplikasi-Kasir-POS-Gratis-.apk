@@ -69,7 +69,7 @@ function arSave() {
   if (role == 'sales_to' || off) chunk('rks', C.map((c) => ({ id: c.id, to: off ? '' : u, ...(rks ? { f: f.rks_freq, w: f.rks_weeks, d: f.rks_day, lk: 1 } : {}) })));
   if (role != 'sales_to') chunk('wil', C.map((c) => ({ id: c.id, sl: off ? '' : u })));
   AR.sel.clear(); TOX = null; if (typeof JW != 'undefined') JW.wk = null; R(); toast(off ? 'Penanggung jawab dilepas dari ' + C.length + ' outlet' : C.length + ' outlet menjadi tanggung jawab ' + u, 4000);
-  if (role == 'sales_to' && !rks && toBoss() && fqCfg(S.frc).jks != 'manual') fqSend(fqCfg(S.frc).jks == 'static' ? 'missing' : 'all').then((n) => { R(); toast('Jadwal ' + n + ' outlet dibuat otomatis. Lihat di Antrean TO › Mesin F.', 5000); }).catch((e) => toast('Outlet sudah ditugaskan. Jadwal belum dibuat: ' + e.message, 6000));
+  if (!off && !rks && toBoss() && fqCfg(S.frc).jks != 'manual') fqSend(fqCfg(S.frc).jks == 'static' ? 'missing' : 'all').then((n) => { R(); toast('Jadwal ' + n + ' outlet dibuat otomatis. Lihat di Antrean TO › Mesin F.', 5000); }).catch((e) => toast('Outlet sudah ditugaskan. Jadwal belum dibuat: ' + e.message, 6000));
 }
 function arUndo() {
   const k = 'jpos:arundo:' + SID, x = LS.get(k, null); if (!x || !confirm('Kembalikan ' + x.L.length + ' outlet ke penanggung jawab sebelumnya?')) return;

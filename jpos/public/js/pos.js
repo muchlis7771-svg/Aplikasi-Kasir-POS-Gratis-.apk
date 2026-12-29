@@ -36,6 +36,7 @@ const actProds = () => S.p.filter((p) => !p.x && !p.ing); // bahan baku (coffee 
 const ingProds = () => S.p.filter((p) => !p.x && p.ing); // daftar bahan baku saja
 // stok efektif menu: kalau menu punya resep (bahan baku + takaran), stok TIDAK dilacak manual lagi — otomatis dihitung
 // dari stok bahan baku yang paling membatasi (dibagi takaran per porsi). Menu tanpa resep tetap pakai stok manual (p.st) seperti biasa.
+const posAv = (p) => (!p ? 0 : isFS() ? toAv(p) : pStock(p)); // batas jual: Kanvas = stok mobil, Sales = stok gudang (tanpa barang di mobil kanvas), lainnya = stok toko
 function pStock(p) {
   if (!p) return 0;
   if (!(Array.isArray(p.rcp) && p.rcp.length)) return p.st;
@@ -62,7 +63,7 @@ function gridH() {
   let L = actProds().filter((p) => (top ? top.has(p.id) : !pCat || p.c == pCat) && (!pSup || (p.sup || '') == pSup) && (!pPromo || promoSet.has(p.id)) && (!pFocus || focus.has(p.id)) && (!t || p.n.toLowerCase().includes(t) || String(p.sku || '').toLowerCase().includes(t) || String(p.kd || '').toLowerCase().includes(t)));
   if (top) L = L.sort((a, b) => top.get(a.id) - top.get(b.id));
   return L.map((p) => {
-    const kv = U.r == 'kanvas', st = kv ? vanQ(U.n, p.id) : pStock(p), fc = focus.has(p.id), pr = promoSet.has(p.id);
+    const kv = U.r == 'kanvas', st = posAv(p), fc = focus.has(p.id), pr = promoSet.has(p.id);
     return `<button class="pc" ${st < 1 ? 'disabled' : ''} onclick="padd('${p.id}')"><span class="pch"><em style="--c:${COL[p.c.length % COL.length]}">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : esc(p.n[0] || '?')}</em><span class="pcs ${st < 1 ? 'out0' : st <= (p.min ?? 10) ? 'low1' : ''}">${st < 1 ? 'Habis' : (kv ? 'Mobil ' : 'Stok ') + st.toLocaleString('id-ID')}</span></span><b>${esc(p.n)}</b>${p.kd || fc || pr ? `<small class="mu">${fc ? '⭐ ' : ''}${pr ? '🎁 ' : ''}${p.kd ? esc(p.kd) : fc ? 'Fokus' : 'Promo'}</small>` : ''}<span class="pcp">${rp(p.pr)}</span>${tierH(p)}</button>`;
   }).join('') || '<p class="mu">Produk tidak ditemukan dengan filter ini</p>';
 }
@@ -103,7 +104,8 @@ function cartH() {
   h += `<input placeholder="Catatan" value="${esc(cNote)}" onchange="cNote=this.value;toDraftSave()" style="margin-top:6px">`;
   h += `<div class="tt" style="margin-top:8px">${row('Subtotal', rp(r.sub))}${row('Diskon item', rp(-r.ldt))}${r.cdPct ? row('Diskon total %', rp(-r.cdPct)) : ''}${r.cdFlat ? row('Diskon total Rp', rp(-r.cdFlat)) : ''}${row('PPN ' + (S.set.ppn || 0) + '%', rp(r.tax))}<h2>${rp(r.tot)}</h2></div>`;
   if (U.r == 'sales_to') h += (r.lines.length ? toDiscH(r) : cCu && toHist(cCu).length ? `<button class="gh" style="width:100%;margin-top:6px" onclick="reOrder('${cCu}')">${ico('redo')} Ulangi order terakhir outlet ini</button>` : '') + '<small class="mu">TO masuk antrean cetak admin. Stok dan piutang baru berubah setelah admin memprosesnya.</small>';
-  else if (cPay == 'Piutang' && r.tot) h += `<small>Piutang baru: <b>${rp(r.tot - Math.min(cDp, r.tot))}</b></small>`;
+  else if (isFS()) h += (r.lines.length ? toDiscH(r) : cCu && toHist(cCu).length ? `<button class="gh" style="width:100%;margin-top:6px" onclick="reOrder('${cCu}')">${ico('redo')} Ulangi order terakhir outlet ini</button>` : '') + `<small class="mu">${U.r == 'kanvas' ? 'Stok di mobil Anda' : 'Stok gudang'} berkurang begitu order disimpan.</small>`;
+  if (U.r != 'sales_to' && cPay == 'Piutang' && r.tot) h += `<small>Piutang baru: <b>${rp(r.tot - Math.min(cDp, r.tot))}</b></small>`;
   h += `<div class="seg"><button onclick="ptahan()">Tahan</button><button onclick="planjut()">Lanjut (${S.hold.length})</button></div><button class="pr" ${items.length && !needCI ? '' : 'disabled'} onclick="pbayar()">${needCI ? 'Check-in dulu untuk order' : U.r == 'sales_to' ? '📝 Simpan TO' : FLDR.includes(U.r) || krOn() || cPay == 'Piutang' ? '📝 Simpan order' : 'Bayar'}</button>`;
   return h;
 }
@@ -130,7 +132,7 @@ VW.pos = () => {
   if (SLSR.includes(U.r) && !S.c.length && !cCu) { /* sales boleh tambah outlet langsung dari keranjang */ }
   return (typeof shBar == 'function' ? shBar() : '') + `<div class="pos"><section><div class="srch"><input id="pq" placeholder="Cari nama / SKU — Enter menambah" value="${esc(pQ)}" oninput="pQ=this.value;$('#pg').innerHTML=gridH()" onkeydown="pkey(event)"><button class="gh" onclick="scanAdd()" title="Scan barcode / kamera">${ico('scan')}</button></div><div id="pcats">${catsH()}</div><div id="pfilt">${pfiltH()}</div><div class="grid" id="pg">${gridH()}</div></section><aside class="cd" id="ct">${cartH()}</aside></div><div class="cartbar" id="cb" onclick="cartOpen(true)">${cbarH()}</div>`;
 };
-VW.pos.after = () => { if (U.r == 'sales_to' && TODL != toDK()) { toDraftLoad(); if (cart.length) cartUp(); } if (applyAutoPromos()) cartUp(); };
+VW.pos.after = () => { if (isRK() && TODL != toDK()) { toDraftLoad(); if (cart.length) cartUp(); } if (applyAutoPromos()) cartUp(); };
 function pkey(e) {
   if (e.key != 'Enter') return; const v = e.target.value.trim(); if (!v) return;
   const p = bySku(v) || (actProds().filter((x) => x.n.toLowerCase().includes(v.toLowerCase())).length == 1 ? actProds().find((x) => x.n.toLowerCase().includes(v.toLowerCase())) : null);
@@ -141,11 +143,11 @@ const pcat = (c) => { pCat = c; const o = $('.catbar'), x = o ? o.scrollLeft : 0
 function padd(id, n = 1) {
   const p = prod(id); if (!p) return null;
   const c = cart.find((x) => x.id == id && !x.free), q = (c ? c.q : 0) + n;
-  const mx = U.r == 'kanvas' ? vanQ(U.n, id) : pStock(p); if (q > mx) { toast((U.r == 'kanvas' ? 'Stok ' + p.n + ' di mobil hanya ' : 'Stok ' + p.n + ' hanya ') + mx); cartUp(); return null; }
+  const mx = posAv(p); if (q > mx) { toast((U.r == 'kanvas' ? 'Stok ' + p.n + ' di mobil hanya ' : 'Stok ' + p.n + (U.r == 'sales' ? ' di gudang hanya ' : ' hanya ')) + mx); cartUp(); return null; }
   if (c) c.q = q; else cart.push({ id, q: n, ld: '' }); cartUp(); return q; // qty baru item ini di keranjang — dipakai scanAdd() untuk tampilkan konfirmasi qty, bukan cuma "+nama"
 }
-function pset(idx, v) { const c = cart[idx]; if (!c) return; const p = prod(c.id); let q = Math.max(1, num(v)); const mx = U.r == 'kanvas' ? vanQ(U.n, c.id) : pStock(p); if (q > mx) { q = mx; toast('Stok ' + p.n + ' hanya ' + mx); } c.q = q; cartUp(); }
-function pstep(idx, d) { const c = cart[idx]; if (!c) return; if (c.q + d < 1) return pdel(idx); const p = prod(c.id), mx = U.r == 'kanvas' ? vanQ(U.n, c.id) : pStock(p); if (c.q + d > mx) { toast('Stok ' + p.n + ' hanya ' + mx); return; } c.q += d; cartUp(); }
+function pset(idx, v) { const c = cart[idx]; if (!c) return; const p = prod(c.id); let q = Math.max(1, num(v)); const mx = posAv(p); if (q > mx) { q = mx; toast('Stok ' + p.n + ' hanya ' + mx); } c.q = q; cartUp(); }
+function pstep(idx, d) { const c = cart[idx]; if (!c) return; if (c.q + d < 1) return pdel(idx); const p = prod(c.id), mx = posAv(p); if (c.q + d > mx) { toast('Stok ' + p.n + ' hanya ' + mx); return; } c.q += d; cartUp(); }
 const pdel = (idx) => { cart.splice(idx, 1); cartUp(); };
 const pld = (idx, v) => { const c = cart[idx]; if (c) c.ld = v.replace(/[^\d.,+]/g, ''); cartUp(); };
 // pilih outlet: kalau outlet itu punya fasilitas kredit, metode bayar otomatis diarahkan ke "Kredit" (hemat satu tap); kalau tunai-saja, otomatis balik ke Tunai — tombol Kredit sendiri tetap dinonaktifkan untuk outlet tunai-saja (lihat cartH)
@@ -193,7 +195,7 @@ async function pbayar() {
     if (!(await stkLiveWarn(cartItems()))) return;
     const gate = await credGate(calc(cartItems(), cCd, cCdRp).tot); if (!gate) return; // limit kredit & faktur lewat tempo (js/kontrol.js)
     const s = mkSale({ items: cartItems(), cd: cCd, cdRp: cCdRp, pay: cPay, cu: cCu, dpay: cDp, dpm: cDpm, note: cNote, kirim: krOn(), asu: cAs, ...gate });
-    const asTxt = s.asu ? ' · omzet untuk ' + s.asu : ''; const ord = U.r == 'sales' || s.kirim || s.pay == 'Piutang'; resetCart(); R(); if (ord) orderDone(s); else receipt(s); if (PRN.auto) printReceipt(s, null, 'faktur'); if (asTxt) toast('Transaksi tersimpan' + asTxt, 4000);
+    const asTxt = s.asu ? ' · omzet untuk ' + s.asu : ''; const ord = U.r == 'sales' || s.kirim || s.pay == 'Piutang'; resetCart(); toDraftSave(); R(); if (ord) orderDone(s); else receipt(s); if (PRN.auto) printReceipt(s, null, 'faktur'); if (asTxt) toast('Transaksi tersimpan' + asTxt, 4000);
   } catch (e) { if (e.message != 'Dibatalkan') toast(e.message, 5000); }
 }
 
