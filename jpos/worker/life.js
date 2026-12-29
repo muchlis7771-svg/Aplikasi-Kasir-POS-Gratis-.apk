@@ -32,6 +32,9 @@ export const GUIDE = {
   jvc: { reg: 'https://jvc.muchlis7771.workers.dev/', apk: 'https://jvc.muchlis7771.workers.dev/download/jvc.apk', daftar: ['Buka link JVC & buat akun', 'Pasang aplikasi Android JVC', 'Mulai live atau video call'], perpanjang: ['Login ke JVC', 'Buka menu akun / langganan', 'Lakukan pembayaran sesuai petunjuk'] },
   jtrading: { reg: 'https://trading-analisa.muchlis7771.workers.dev/daftar', apk: 'https://trading-analisa.muchlis7771.workers.dev/download/jtrading.apk', daftar: ['Buka link pendaftaran JTRADING', 'Isi nama, email & buat kata sandi', 'Login di web atau pasang aplikasi Android'], perpanjang: ['Login ke JTRADING', 'Buka menu langganan / paket', 'Lakukan pembayaran sesuai petunjuk'] },
 };
+// link daftar mengikuti Head Admin › Kelola aplikasi; link APK selalu versi terbaru
+for (const k in GUIDE) GUIDE[k].apk = '/dl/' + k + '/latest';
+export async function syncAccess(env) { try { for (const r of (await env.DB.prepare("SELECT slug,register_url u FROM app_products WHERE register_url!=''").all()).results) if (GUIDE[r.slug]) GUIDE[r.slug].reg = r.u; } catch (e) { } }
 const abs = (u, origin) => (u && u.startsWith('/') ? origin + u : u || '');
 export function lifeCfg(C) { return { ref: C.life_ref !== '0', on: C.life_on !== '0', dl: C.life_dl !== '0', exp: C.life_exp !== '0', all: C.life_all === '1', gap: Math.max(1, Math.min(30, +C.life_gap || 2)), waMax: Math.max(0, Math.min(5, C.life_wamax == null ? 1 : +C.life_wamax || 0)), max: Math.max(1, Math.min(20, +C.life_max || 5)), key: C.life_key || '' }; }
 export const lifeGuide = (prod, origin) => guideOf(prod, 'daftar', origin);

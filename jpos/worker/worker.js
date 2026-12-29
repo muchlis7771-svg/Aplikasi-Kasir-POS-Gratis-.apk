@@ -6,7 +6,7 @@ import { RSCHEMA, RALTER, rptCfg, cleanCfg, dayRange, buildDaily, sendOut, cronD
 import { TGSCHEMA, tgHook, tgLinkCode, tgSetWebhook } from './tg.js';
 import { ASCHEMA, agentAdmin, agentCron } from './agent.js';
 import { CSSCHEMA, csAdmin } from './cs.js';
-import { LSCHEMA, LALTER, lifePublic, lifeHook, lifeAdmin, lifeCron, lifeTg, lifeApp, hubIntake, lifeGuide, lifeTgStart } from './life.js';
+import { LSCHEMA, LALTER, lifePublic, syncAccess, lifeHook, lifeAdmin, lifeCron, lifeTg, lifeApp, hubIntake, lifeGuide, lifeTgStart } from './life.js';
 import { GSCHEMA, GALTER, tgGrow, growAdmin, growCron, candAdmin, botDesc } from './growth.js';
 import { LEXSCHEMA, lexAdmin } from './lex.js';
 import { VSCHEMA, vidPublic } from './vid.js';
@@ -20,7 +20,7 @@ import { HASCHEMA, HAALTER, haAdmin, runJobs, kbJob, markTests, health } from '.
 import { storeStat } from './stat.js';
 import { auditable, auditOf, audit } from './audit.js';
 import { gwHook } from './gateway.js';
-import { RLSCHEMA, rilisPublic, rilisApi, rilisAdmin, apkServe } from './rilis.js';
+import { RLSCHEMA, rilisPublic, rilisApi, rilisAdmin, apkServe, apkSweep } from './rilis.js';
 import { TFSCHEMA, tfRoutes } from './tofreq.js';
 import { PUSHSCHEMA, pushRoutes, pushCron } from './push.js';
 const TRYSCHEMA = ['CREATE TABLE IF NOT EXISTS web_try(id INTEGER PRIMARY KEY AUTOINCREMENT,t INTEGER,app TEXT,how TEXT,src TEXT,dv TEXT,inch TEXT,ip TEXT)'];
@@ -236,7 +236,7 @@ const APP = {
     const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     if (M == 'OPTIONS') return new Response(null, { headers: cors });
     let b = {};
-    if ((M == 'POST' || M == 'PUT' || M == 'PATCH') && p != '/api/pay/hook' && !p.startsWith('/api/wa/hook/') && p != '/api/admin/apk/chunk' && !/^\/api\/admin\/releases\/\d+\/part$/.test(p) && p != '/api/admin/media/chunk' && !p.startsWith('/api/hs/ib/') && !p.startsWith('/api/pay/gateway/')) { try { b = await req.json(); } catch { } }
+    if ((M == 'POST' || M == 'PUT' || M == 'PATCH') && p != '/api/pay/hook' && !p.startsWith('/api/wa/hook/') && p != '/api/admin/apk/chunk' && !(M == 'PUT' && /^\/api\/admin\/(releases\/\d+\/part|products\/[a-z0-9-]+\/apk-upload)$/.test(p)) && p != '/api/admin/media/chunk' && !p.startsWith('/api/hs/ib/') && !p.startsWith('/api/pay/gateway/')) { try { b = await req.json(); } catch { } }
     const bearer = (req.headers.get('Authorization') || '').slice(7);
     try {
       if (!env.DB) return J({ e: 'Database D1 belum terhubung ke Worker (binding DB)' }, 500);
@@ -262,7 +262,7 @@ const APP = {
       if (p == '/api/hs/try' && M == 'POST') { if (await limited(env, 'try:' + ip, 30, 36e5)) return J({ ok: 1 }); const c = (v, n) => String(v || '').slice(0, n); await env.DB.prepare('INSERT INTO web_try(t,app,how,src,dv,inch,ip) VALUES(?,?,?,?,?,?,?)').bind(Date.now(), c(b.app, 12), c(b.how, 12), c(b.src, 30), c(b.dv, 10), c(b.inch, 6), c(ip, 45)).run(); return J({ ok: 1 }); }
       if (p.startsWith('/api/hs/ib/')) { const r = await ibPublic({ env, p, M, req, u, ip, J, limited, C: await cfgAll(env), origin: u.origin }); if (r) return r; } // DM & komentar TikTok/FB/IG/Zapier → Inbound Leads
       if (p == '/api/hs/order') { const r = await slPublic({ env, p, M, b, ip, J, limited, pkgAll, C: await cfgAll(env) }); if (r) return r; } // pemesanan paket aplikasi dari website → unified_orders (pending)
-      if (p.startsWith('/api/hs/')) { const r = await lifePublic({ env, p, M, b, u, ip, J, limited, pkgAll, C: await cfgAll(env), origin: u.origin }); if (r) return r; } // wizard daftar/perpanjang website HomeTech
+      if (p.startsWith('/api/hs/')) { await syncAccess(env); const r = await lifePublic({ env, p, M, b, u, ip, J, limited, pkgAll, C: await cfgAll(env), origin: u.origin }); if (r) return r; } // wizard daftar/perpanjang website HomeTech
       if ((p == '/api/hub/users' || p == '/api/hub/event') && M == 'POST') return hubIntake(env, req, p, b, J, await cfgAll(env)); // aplikasi HomeTech lain kirim data pengguna
       if (p.startsWith('/api/wa/hook/') && M == 'POST') return lifeHook(env, req, p, J, await cfgAll(env), pkgAll); // WA masuk (Fonnte) → AI follow-up
       if (p == '/api/projek' && M == 'POST') return projPost(env, b, ip, J, limited, await cfgAll(env)); // permintaan projek custom (app/web/bot) dari website HomeTech
@@ -347,7 +347,7 @@ const APP = {
       if (p.startsWith('/api/admin/')) {
         const a = await verify(env, bearer);
         if (!a || a.role != 'super') return J({ e: 'Unauthorized' }, 401);
-        { const C = await cfgAll(env), r = await rilisAdmin(env, p, M, u, b, req, ip, J, C, C.admin_user || env.ADMIN_USER || 'headadmin', { cfgSet }); if (r) return r; } // rilis APK & tautan aplikasi
+        { const C = await cfgAll(env), r = await rilisAdmin(env, p, M, u, b, req, ip, J, C, C.admin_user || env.ADMIN_USER || 'headadmin'); if (r) return r; } // rilis APK & tautan aplikasi
         if (p == '/api/admin/activity' && M == 'GET') return J(await adminActivity(env, u));
         if (p == '/api/admin/pulse' && M == 'GET') return adminPulse(env, J);
         if (p == '/api/admin/dl' && M == 'GET') return dlAdmin(env, J);
@@ -832,6 +832,6 @@ const APP = {
     } catch (x) { console.error(x && x.stack || x); let pp = ''; try { pp = new URL(req.url).pathname; } catch (e) { } return J({ e: 'Server error' + (pp.startsWith('/api/admin/') ? ': ' + String(x && x.message || x).slice(0, 200) : '') }, 500); } // Head Admin melihat penyebab error supaya cepat diperbaiki
   },
   // Cron Trigger (tiap jam): laporan harian otomatis ke WA & email pemilik toko
-  async scheduled(ev, env, ctx) { await ready(env); const now = ev.scheduledTime || Date.now(); if (ev.cron == '*/5 * * * *') { ctx.waitUntil(pushCron(env, Date.now()).catch((e) => console.error('push', e && e.message))); return; } const CFG = await cfgAll(env); ctx.waitUntil(runJobs(env, cronJobs(env, CFG, now))); }, // tiap jam: laporan harian + pengingat piutang/stok cadangan (kalau HP tidak aktif) + backup harian ke R2 (1×/hari per toko) + retry notifikasi gagal + hapus riwayat > 30 hari
+  async scheduled(ev, env, ctx) { await ready(env); const now = ev.scheduledTime || Date.now(); if (ev.cron == '*/5 * * * *') { ctx.waitUntil(pushCron(env, Date.now()).catch((e) => console.error('push', e && e.message))); return; } const CFG = await cfgAll(env); await syncAccess(env); ctx.waitUntil(apkSweep(env).catch((e) => console.error('apk', e && e.message))); ctx.waitUntil(runJobs(env, cronJobs(env, CFG, now))); }, // tiap jam: laporan harian + pengingat piutang/stok cadangan (kalau HP tidak aktif) + backup harian ke R2 (1×/hari per toko) + retry notifikasi gagal + hapus riwayat > 30 hari
 };
 export default APP;

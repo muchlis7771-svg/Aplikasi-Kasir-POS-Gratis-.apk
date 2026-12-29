@@ -1,12 +1,12 @@
-# J-POS v232: Rilis APK, JKS Fleksibel, Mesin F1–F4, Bagi Area, Sales TO
+# J-POS v233: Rilis APK, JKS Fleksibel, Mesin F1–F4, Bagi Area, Sales TO
 
 **v232:** saat JKS Fleksibel atau Statik aktif, Sales TO tidak lagi melihat F1–F4 dan W1–W4. Halaman Outlet, Beranda, Analisa, dan peta menampilkan tanggal **Kunjungan berikutnya**. Admin tetap melihat F1–F4 di Mesin F. Di mode Manual, F1–F4 tampil seperti sebelumnya. File: `salesto.js`, `mesin.js`.
 
-## A. Rilis APK dan halaman produk (baru di v231)
+## A. Rilis APK dan link akses (diperbarui di v233)
 
-Head Admin › Pengaturan › **Aplikasi & URL**. Kode: `jpos/worker/rilis.js`, `jpos/public/js/ha-rilis.js`.
+Head Admin › Produk & Tenant › Aplikasi HomeTech › **APK & link**, atau Pengaturan › Aplikasi & URL › **Kelola**. Kode: `jpos/worker/rilis.js`, `jpos/public/js/ha-rilis.js`.
 
-**Dua jalur terpisah:** APK (`/dl/<slug>/latest`) dan web (`register_url`, `login_url`). Server menolak link daftar/masuk yang dimasukkan sebagai APK, dan sebaliknya. Produk tanpa rilis aktif memakai sumber APK lamanya.
+### Skema D1 (dibuat otomatis)
 
 ```sql
 CREATE TABLE IF NOT EXISTS app_products(slug TEXT PRIMARY KEY,name TEXT NOT NULL,parent TEXT NOT NULL DEFAULT '',download_page_slug TEXT NOT NULL UNIQUE,register_url TEXT NOT NULL DEFAULT '',login_url TEXT NOT NULL DEFAULT '',active_release_id INTEGER,downloads INTEGER NOT NULL DEFAULT 0,is_active INTEGER NOT NULL DEFAULT 1,sort INTEGER NOT NULL DEFAULT 0,updated INTEGER);
@@ -14,28 +14,57 @@ CREATE TABLE IF NOT EXISTS app_releases(id INTEGER PRIMARY KEY AUTOINCREMENT,pro
 CREATE UNIQUE INDEX IF NOT EXISTS apr_ver ON app_releases(product_slug,platform,version_code);
 CREATE UNIQUE INDEX IF NOT EXISTS apr_live ON app_releases(product_slug,platform) WHERE is_published=1;
 CREATE INDEX IF NOT EXISTS apr_hist ON app_releases(product_slug,published_at);
+CREATE TABLE IF NOT EXISTS apk_trash(r2_key TEXT PRIMARY KEY,product_slug TEXT NOT NULL,upload_id TEXT,err TEXT,tries INTEGER NOT NULL DEFAULT 0,t INTEGER NOT NULL);
+CREATE VIEW IF NOT EXISTS products AS SELECT p.slug,p.name,p.register_url,p.login_url,r.mirror_url,r.version_name active_version_name,r.version_code active_version_code,r.r2_key active_r2_key,r.file_size_bytes active_file_size,r.sha256 active_sha256,p.active_release_id,p.updated updated_at FROM app_products p LEFT JOIN app_releases r ON r.product_slug=p.slug AND r.is_published=1;
 ```
 
-Tabel `products` tidak ada sebelumnya, jadi `app_products` yang menyimpan `download_page_slug`, `register_url`, `login_url`, dan `active_release_id`. Kolom tambahan di `app_releases`: `status`, `upload_id`, `download_count`.
+`products` adalah VIEW, jadi `active_r2_key`, `active_sha256`, dan lainnya selalu sama dengan rilis aktif dan tidak bisa berbeda. Data link disimpan di `app_products`.
+
+### Pembersihan saat publish
+
+Satu transaksi D1 (`env.DB.batch`), berurutan:
+
+```sql
+INSERT OR REPLACE INTO apk_trash(r2_key,product_slug,upload_id,t)
+  SELECT r2_key,product_slug,upload_id,? FROM app_releases WHERE product_slug=? AND id!=? AND r2_key IS NOT NULL AND r2_key!=?;
+DELETE FROM app_releases WHERE product_slug=? AND id!=?;
+UPDATE app_releases SET is_published=1,published_at=? WHERE id=?;
+UPDATE app_products SET active_release_id=?,updated=? WHERE slug=?;
+```
+
+Setelah itu: file lain di `releases/<slug>/` (termasuk file yatim) dimasukkan ke `apk_trash`, lalu `env.APK.delete(key)` untuk tiap baris. Berhasil: barisnya hilang. Gagal: baris tetap ada beserta pesan errornya, tampil merah di Head Admin, dan dicoba lagi tiap jam oleh cron. R2 tidak bisa ikut dalam transaksi D1, jadi urutan ini yang menjamin tidak ada file terlupakan. File yang sedang aktif tidak pernah dihapus.
+
+Memakai query, bukan trigger, karena trigger D1 tidak bisa menghapus file R2.
+
+### API (login Head Admin, selain itu 401)
 
 | API | Kegunaan |
 |---|---|
-| `GET /api/admin/releases` | daftar aplikasi dan rilis |
-| `PUT /api/admin/releases/product` | link daftar/masuk, alamat halaman, tampil atau tidak |
-| `POST /api/admin/releases/init-upload` lalu `PUT /:id/part?n=` lalu `POST /:id/complete` | unggah per 5 MB ke R2, tiap potongan dicoba ulang bila putus |
-| `POST /api/admin/releases` | rilis berisi link mirror saja |
-| `POST /:id/publish` `/:id/rollback` `/:id/unpublish` | bagikan, mundur, kembali ke sumber lama |
-| `PATCH` dan `DELETE /:id` | ubah catatan/mirror, hapus |
-| `PUT /api/admin/releases/keep` | simpan 1 versi lama (bawaan: mati) |
-| `GET /api/public/products/:slug/latest-release` | info versi terbaru |
-| `GET /dl/:slug/latest`, `/apps/:slug`, `/download/:slug`, `/sitemap.xml` | publik |
+| `PATCH /api/admin/products/:slug/access-urls` | `register_url`, `login_url` |
+| `POST /api/admin/products/:slug/apk-upload` | mulai unggah: `version_name`, `version_code`, `changelog`, `mirror_url`, `size`, `sha256` |
+| `PUT /api/admin/products/:slug/apk-upload?id=&n=` | potongan 5 MB |
+| `POST /api/admin/products/:slug/apk-upload/complete` | selesai, ukuran diperiksa |
+| `POST /api/admin/products/:slug/apk-publish` | `id`, `confirm_delete: true` |
+| `GET /api/admin/products/:slug/storage` | isi R2 dan D1 sebenarnya |
+| `POST /api/admin/products/:slug/sweep` | bersihkan sekarang |
+| `GET /api/public/products/:slug` | link dan info APK aktif |
+| `GET /dl/:slug/latest` | APK aktif, `Cache-Control: no-store` |
 
-- **APK lama:** begitu versi baru dibagikan, file lama dihapus dari R2 dan riwayatnya tetap ada. Untuk J-POS, APK lama yang tersimpan di database D1 ikut dibersihkan. Rollback ke file yang sudah dihapus tidak bisa; nyalakan "Simpan 1 versi lama" bila perlu.
-- **SHA-256** dihitung di perangkat admin saat mengunggah. Server memeriksa ukuran, kelengkapan, dan awalan file.
-- **Android menolak** pembaruan APK yang ditandatangani kunci berbeda atau berkode versi lebih rendah. Server tidak bisa memeriksa kuncinya.
-- **noindex** dipasang untuk halaman masuk/daftar J-POS dan J-DATA. Halaman aplikasi lain berada di server masing-masing, jadi tautannya diberi `nofollow` saja.
+- **Tidak ada rollback dan arsip.** Kalau APK baru bermasalah, unggah APK perbaikan dengan kode versi lebih tinggi, atau pakai "Hapus, pakai sumber lama".
+- **SHA-256** dihitung di perangkat admin. Server memeriksa ukuran, kelengkapan potongan, dan awalan file.
+- **Link Daftar** juga dipakai panduan pendaftaran di website dan pesan follow-up.
 
-**Checklist binding (`wrangler.toml`):** D1 `DB`, R2 `APK` → bucket `hometech-apk`, `ASSETS`, `AI`, `ADMIN_USER`, `ADMIN_PASS_HASH`.
+### Proyek dengan 2 APK
+
+JKam (Owner + Perekam), JParc (Orang Tua + Anak), dan Jpres (Admin + Anak) tampil dalam satu panel: satu Link Akses, dua APK. Tiap APK punya slug sendiri (`jkam`, `jkam-perekam`), jadi penghapusan APK lama hanya berlaku untuk APK yang diganti.
+
+### Brankas login backend
+
+`jpos/public/js/ha-vault.js`, tabel `admin_vault`, API `GET/PUT /api/admin/vault`. Username dan password dienkripsi di perangkat admin (AES-256-GCM, kunci dari kata sandi brankas lewat PBKDF2 600.000 putaran). Server hanya menyimpan teks sandi. Kata sandi brankas yang lupa **tidak bisa dipulihkan**; hapus barisnya dengan `DELETE FROM admin_vault` untuk mulai dari kosong.
+
+### Checklist `wrangler.toml`
+
+D1 `DB` → `jpos`, R2 `APK` → `hometech-apk`, `ASSETS`, `AI`, `ADMIN_USER`, `ADMIN_PASS_HASH`, cron `5 * * * *`.
 
 ## B. JKS Fleksibel / Statik dan rute (baru di v231)
 

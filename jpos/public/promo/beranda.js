@@ -98,7 +98,7 @@
   function news(n, v, d, t) { NEWS.push({ n: n, v: v, d: +new Date(d) || 0, t: t || '' }); }
   // rilis & link daftar/masuk yang diatur di Head Admin › Aplikasi & URL
   J('/api/public/products').then(function (d) { d.products.forEach(function (p) {
-    document.querySelectorAll('[data-au="' + p.slug + '"] [data-w]').forEach(function (a) { var h = p[a.dataset.w]; a.hidden = !h; if (h && a.href != h) a.href = h; });
+    document.querySelectorAll('[data-au="' + p.slug + '"] [data-w],[data-w][data-au="' + p.slug + '"]').forEach(function (a) { var h = p[a.dataset.w]; a.hidden = !h; if (h && a.href != h) a.href = h; });
     if (p.managed && p.info_key) { RL[p.info_key] = { n: p.name, v: p.version_name, size: p.file_size_bytes || 0, sha: p.sha256 || '', d: p.published_at, url: p.download_url }; AI[p.info_key] = RL[p.info_key]; }
   }); rows(); }).catch(function () { });
   J('apk-info.json').then(function (d) { AI = Object.assign({}, d.apps || {}, RL); rows();

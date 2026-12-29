@@ -1,0 +1,35 @@
+'use strict';
+/* ============ HEAD ADMIN › Aplikasi & URL: brankas login backend tiap aplikasi ============
+   Username & password dienkripsi DI PERANGKAT INI (AES-256-GCM, kunci dari kata sandi brankas lewat PBKDF2 600.000 putaran).
+   Server hanya menyimpan teks sandi: database bocor atau akun Head Admin dibobol pun isinya tidak terbaca tanpa kata sandi brankas. */
+const HVT = { d: null, open: null, key: null, salt: null, show: {}, tm: 0 }, VT_IT = 600000, VT_MS = 5 * 6e4;
+const vtB = (u) => { let s = ''; new Uint8Array(u).forEach((c) => (s += String.fromCharCode(c))); return btoa(s); }, vtU = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function vtKey(pass, salt, it) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: it }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+function vtLock(quiet) { clearTimeout(HVT.tm); HVT.open = HVT.key = HVT.salt = null; HVT.show = {}; if (!quiet) R(); }
+function vtTouch() { clearTimeout(HVT.tm); HVT.tm = setTimeout(() => vtLock(MODE != 'ha'), VT_MS); } // terkunci sendiri 5 menit setelah tidak dipakai
+document.addEventListener('visibilitychange', () => { if (document.hidden && HVT.open) { HVT.show = {}; } });
+async function vtLoad() { HVT.d = { ld: 1 }; try { HVT.d = await haApi('/api/admin/vault'); } catch (e) { HVT.d = { err: e.message }; } R(); }
+async function vtSave(items, key, salt, it, hint) { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(items))), box = { v: 1, it, salt: vtB(salt), iv: vtB(iv), ct: vtB(ct), hint }; const r = await haApi('/api/admin/vault', { method: 'PUT', body: JSON.stringify({ box, base: HVT.d.updated || 0 }) }); HVT.d = { box, updated: r.updated }; HVT.open = items; HVT.key = key; HVT.salt = salt; vtTouch(); hxDrop('audit'); }
+async function vtNew(change) {
+  const r = await hxAsk({ t: change ? 'Ganti kata sandi brankas' : 'Buat brankas login', d: '<p>Kata sandi ini membuka semua login di bawah. <b>Tidak bisa dipulihkan kalau lupa</b>, termasuk oleh saya atau server. Tulis di kertas dan simpan di tempat aman.</p>', ok: change ? 'Ganti' : 'Buat brankas', fields: [{ id: 'a', l: 'Kata sandi brankas (minimal 10 karakter, beda dari password Head Admin)', type: 'password' }, { id: 'b', l: 'Ulangi', type: 'password' }, { id: 'h', l: 'Petunjuk untuk Anda sendiri (opsional, terlihat sebelum dibuka)', v: change && HVT.d.box ? HVT.d.box.hint : '' }], check: (v) => (v.a.length < 10 ? 'Minimal 10 karakter' : v.a != v.b ? 'Kedua kata sandi tidak sama' : v.h && v.h.toLowerCase().includes(v.a.toLowerCase()) ? 'Petunjuk tidak boleh berisi kata sandinya' : '') });
+  if (!r) return; const salt = crypto.getRandomValues(new Uint8Array(16)); toast('Mengunci dengan aman…'); try { await vtSave(HVT.open || {}, await vtKey(r.a, salt, VT_IT), salt, VT_IT, r.h.trim().slice(0, 80)); R(); toast(change ? 'Kata sandi brankas diganti' : 'Brankas siap. Isi login tiap aplikasi.'); } catch (e) { toast(e.message, 6000); }
+}
+async function vtOpen() {
+  const B = HVT.d.box, r = await hxAsk({ t: 'Buka brankas', d: B.hint ? 'Petunjuk: ' + esc(B.hint) : '', ok: 'Buka', fields: [{ id: 'a', l: 'Kata sandi brankas', type: 'password' }] }); if (!r) return; toast('Membuka…', 1500);
+  try { const salt = vtU(B.salt), key = await vtKey(r.a, salt, B.it), t = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vtU(B.iv) }, key, vtU(B.ct)); HVT.open = JSON.parse(new TextDecoder().decode(t)); HVT.key = key; HVT.salt = salt; vtTouch(); R(); } catch (e) { toast('Kata sandi brankas salah', 4000); }
+}
+async function vtEdit(id) {
+  if (!HVT.open) return; const x = HVT.open[id] || {}, n = (vtApps().find((a) => a.id == id) || {}).n || id, r = await hxAsk({ t: 'Login ' + esc(n), d: 'Dikunci di perangkat ini sebelum dikirim ke server.', ok: 'Simpan', fields: [{ id: 'u', l: 'Username / email / nomor HP', v: x.u || '' }, { id: 'p', l: 'Password', type: 'password', v: x.p || '' }, { id: 'c', l: 'Catatan (opsional)', v: x.c || '' }] }); if (!r || !HVT.open) return;
+  const it = { ...HVT.open }; if (r.u || r.p || r.c) it[id] = { u: r.u.trim(), p: r.p, c: r.c.trim(), t: Date.now() }; else delete it[id]; try { await vtSave(it, HVT.key, HVT.salt, HVT.d.box.it, HVT.d.box.hint); R(); toast('Login ' + n + ' disimpan'); } catch (e) { toast(e.message, 6000); if (e.status == 409) { vtLock(1); vtLoad(); } }
+}
+function vtShow(id) { HVT.show[id] = !HVT.show[id]; vtTouch(); R(); }
+async function vtCopy(id, k) { const v = ((HVT.open || {})[id] || {})[k]; if (!v) return; vtTouch(); try { await navigator.clipboard.writeText(v); toast((k == 'p' ? 'Password' : 'Username') + ' disalin'); } catch (e) { HVT.show[id] = true; R(); toast('Tidak bisa menyalin otomatis, salin manual'); } }
+const vtApps = () => { const L = ((HX.d.health || {}).list || []), P = ((HX.d.rilis || {}).products || []).filter((p) => !p.parent); return P.map((p) => { const a = L.find((x) => x.id == p.slug) || {}; return { id: p.slug, n: p.name, url: p.slug == 'jpos' ? '' : a.admin || p.login_url }; }); };
+function vtCard() {
+  if (!HVT.d) { HVT.d = { ld: 1 }; setTimeout(vtLoad, 0); return hxSkel(); } if (HVT.d.ld) return hxSkel(); const T = 'Login backend tiap aplikasi'; if (HVT.d.err) return hxNote('r', 'Brankas gagal dimuat: ' + esc(HVT.d.err), hxBtn('', 'Coba lagi', 'HVT.d=null;R()'));
+  if (!HVT.d.box) return hxCard(T, 'Simpan username dan password supaya tidak lupa', '<p class="mu">Password lama tidak bisa diambil otomatis, karena tiap server hanya menyimpan sidiknya. Anda isi sekali, lalu tersimpan terkunci di sini.</p>', hxBtn('', 'Buat brankas', 'vtNew()', 'pri'));
+  if (!HVT.open) return hxCard(T, 'Terkunci. Isinya hanya bisa dibaca dengan kata sandi brankas.', '', hxBtn('', 'Buka brankas', 'vtOpen()', 'pri'));
+  return hxCard(T, 'Terbuka. Terkunci lagi otomatis setelah 5 menit.', hxT([['Aplikasi'], ['Username'], ['Password'], ['', 'r']], vtApps().map((a) => { const x = HVT.open[a.id] || {}, s = HVT.show[a.id]; return [[`<b>${esc(a.n)}</b>${x.c ? `<small>${esc(x.c)}</small>` : ''}`, x.u ? `<span class="hx-mo">${esc(x.u)}</span> ${hxIBtn('copy', 'Salin username', `vtCopy('${a.id}','u')`)}` : '<small>belum diisi</small>', x.p ? `<span class="hx-mo">${s ? esc(x.p) : '••••••••'}</span> <button class="hx-lk" onclick="vtShow('${a.id}')">${s ? 'Tutup' : 'Lihat'}</button> ${hxIBtn('copy', 'Salin password', `vtCopy('${a.id}','p')`)}` : '<small>belum diisi</small>', `<span class="hx-ra">${/^https:/.test(a.url) ? `<a class="gh" target="_blank" rel="noopener" href="${esc(a.url)}">Buka</a>` : ''}${hxBtn('pencil', x.u || x.p ? 'Ubah' : 'Isi', `vtEdit('${a.id}')`)}</span>`], '']; })), hxBtn('', 'Kunci', 'vtLock()') + hxBtn('', 'Ganti kata sandi', 'vtNew(1)'));
+}
+const VTURLS0 = HXV.urls; HXV.urls = () => (HRL.s ? VTURLS0() : VTURLS0() + vtCard());
+const VTOUT0 = haOut; haOut = function () { vtLock(1); HVT.d = null; return VTOUT0(); };
