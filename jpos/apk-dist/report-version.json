@@ -1,7 +1,7 @@
 {
- "versionCode": 280,
+ "versionCode": 282,
  "versionName": "1.0",
  "force": true,
  "url": "https://github.com/muchlis7771-svg/Aplikasi-Kasir-POS-Gratis-.apk/raw/main/jpos/apk-dist/JDATA-Report-latest.apk",
- "notes": "Baru: (1) Sales TO dari J-POS: kunjungan & order jadi Rekap WA, isi DSR, atau keduanya. (2) Isi ACT tanggal kosong lewat persentase, manual, atau paste teks WA; hari libur dilewati. (3) Estimasi 70% target harian saat data hari ini belum ada."
+ "notes": "Baru: (1) Laporan BB per area di Export Excel Dashboard: omset per channel, history, Lapangan vs OFFICE, potensi, dan prioritas toko tiap area. (2) Upload stok membaca semua sheet dan mengenali judul kolom otomatis. Angka stok desimal diperbaiki, jadi upload ulang stok Anda. (3) Sales TO dan Sales dari J-POS dipisah."
 }
