@@ -218,9 +218,9 @@ function jtView() {
 const KV_ICO = '<svg viewBox="0 0 64 64" width="20" height="20" style="vertical-align:-4px"><defs><linearGradient id="kgi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9f8f"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#kgi)"/><path d="M14 14h16l6 6v18H14z" fill="#fff"/><path d="M34 30h16v20H28V40" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/><path d="M19 25h12M19 31h8" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/></svg>';
 const KVT = { pdf2xlsx: 'PDF → Excel', pdf2docx: 'PDF → Word', pdf2jpg: 'PDF → JPG', img2pdf: 'JPG → PDF', img2docx: 'JPG → Word', docx2pdf: 'Word → PDF', docx2jpg: 'Word → JPG', xlsx2pdf: 'Excel → PDF', xlsx2jpg: 'Excel → JPG' };
 let HKV = null, HKVQ = '', HKVV = 'dev';
-async function kvLoad() { try { HKV = await haApi('/api/admin/kv' + (HKVQ ? '?q=' + encodeURIComponent(HKVQ) : '')); } catch (e) { HKV = { err: e.message }; } hxDraw(); }
+async function hkvLoad() { try { HKV = await haApi('/api/admin/kv' + (HKVQ ? '?q=' + encodeURIComponent(HKVQ) : '')); } catch (e) { HKV = { err: e.message }; } hxDraw(); }
 function kvView() {
-  if (!HKV) { kvLoad(); return '<div class="cd"><p class="mu">Memuat data JKonv…</p></div>'; }
+  if (!HKV) { hkvLoad(); return '<div class="cd"><p class="mu">Memuat data JKonv…</p></div>'; }
   if (HKV.err) return `<div class="cd"><p class="r">${esc(HKV.err)}</p><button class="gh" onclick="HKV=null;R()">Coba lagi</button></div>`;
   const T = HKV, mx = Math.max(1, ...(T.days || []).map((d) => d.u)), bars = (T.days || []).map((d) => { const dt = new Date(d.d * 864e5); return `<div class="jtb" title="${dt.toLocaleDateString('id-ID')}: ${d.u} perangkat, ${d.cv || 0} konversi"><i style="height:${Math.round(d.u / mx * 100)}%;background:linear-gradient(#2563eb,#0f9f8f)"></i><small>${dt.getUTCDate()}</small></div>`; }).join('');
   const rate = T.cv + T.fail ? Math.round(T.cv / (T.cv + T.fail) * 100) : 100;

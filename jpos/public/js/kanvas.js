@@ -38,8 +38,9 @@ function kvItems(title, rows, cap, btn, on) {
   return { m, Q, draw };
 }
 function kvLoad() {
-  const u = kvWho(); if (!u) return toast('Belum ada sales kanvas');
-  kvItems('🚚 Muat barang ke mobil · ' + esc(u), actProds().map((p) => ({ p, max: whFree(p.id) })).filter((x) => x.max > 0), (x) => `gudang ${x.max}${x.p.u ? ' ' + esc(x.p.u) : ''} · di mobil ${vanQ(u, x.p.id)}`, U.r == 'kanvas' ? 'Kirim permintaan muat ke admin' : 'Muat ke mobil', (L) => { if (U.r == 'kanvas') { emit('kvr', { op: 'muat', L }); toast('Permintaan muat terkirim — tunggu admin menyiapkan & menyetujui', 4000); } else { emit('kvl', { to: u, L }); toast('Barang dimuat ke mobil ' + u); } R(); });
+  if (U.r == 'kanvas') return mtForm(); // form minta muat terpadu: js/muat.js
+  const u = kvWho(); if (!u) return toast('Belum ada sales kanvas'); if (!actProds().some((p) => whFree(p.id) > 0)) return toast('Stok gudang kosong. Catat pembelian atau opname stok dulu.', 5000);
+  kvItems('🚚 Muat barang ke mobil · ' + esc(u), actProds().map((p) => ({ p, max: whFree(p.id) })).filter((x) => x.max > 0), (x) => `gudang ${x.max}${x.p.u ? ' ' + esc(x.p.u) : ''} · di mobil ${vanQ(u, x.p.id)}`, 'Muat ke mobil', (L) => { emit('kvl', { to: u, L }); toast('Barang dimuat ke mobil ' + u); R(); });
 }
 // sku yang dimuat sejak pengembalian terakhir (gabungan semua "pemuatan" berturut-turut sebelum pengembalian berikutnya) —
 // dipakai supaya layar "Balikin barang" bawaan hanya menampilkan sku dari muatan terbaru, bukan semua sisa lama yang menumpuk
@@ -61,43 +62,45 @@ function kvBack(all) {
   }
 }
 async function kvSetor() {
+  if (U.r == 'kanvas' && !KVD) LS.set(mtSetK(), Date.now());
   const u = kvWho(), d0 = kvSod(Date.now() + KVD * 864e5), R0 = kvRekap(u, d0), text = kvText(u, d0, R0);
   if (vanList(u).length && !kvPend(u).some((q) => q.op == 'balik') && confirm('Masih ada sisa barang di mobil. Ajukan balik semua sisa ke gudang sekarang?')) { const L = vanList(u).map((x) => ({ id: x.p.id, q: x.q })); if (U.r == 'kanvas') emit('kvr', { op: 'balik', L, note: 'balik saat setor' }); else emit('kvb', { to: u, L, note: 'balik saat setor' }); }
   const t2 = kvText(u, d0, kvRekap(u, d0)); let sent = null;
   try { if (S.srv && canNet()) { await sync(); sent = await api('/api/rpt/push', { method: 'POST', body: JSON.stringify({ kind: 'kanvas', text: t2, subject: 'Rekap kanvas ' + u + ' · ' + S.name }) }); } } catch (e) { }
   R(); if (typeof shDone == 'function') shDone(t2, sent); else rptShow(t2, sent && sent.res);
 }
-const kvPend = (u) => (S.kvq || []).filter((q) => q.st == 'tunggu' && (!u || q.u == u));
+const kvPend = (u) => (S.kvq || []).filter((q) => q.st == 'tunggu' && !mtRej(q.no) && (!u || q.u == u));
 const kvL = (L) => L.map((i) => esc((prod(i.id) || { n: '?' }).n) + ' <b>' + i.q + '</b>').join(', ');
 // admin / pemilik: setujui (boleh ubah jumlah sesuai barang fisik) atau tolak
 function kvApprove(no) {
   const q = (S.kvq || []).find((x) => x.no == no); if (!q || q.st != 'tunggu') return;
   const muat = q.op == 'muat', rows = q.L.map((i) => ({ p: prod(i.id), q: i.q, max: muat ? whFree(i.id) : vanQ(q.u, i.id) })).filter((x) => x.p);
-  const m = modal(`<h3>${muat ? '🚚 Setujui muat barang' : '↩️ Terima barang kembali'}</h3><small class="mu">${esc(q.u)} · ${dstr(q.t)} ${hm(q.t)}${q.note ? ' · ' + esc(q.note) : ''}</small><small class="mu">${muat ? 'Siapkan barang dari gudang. Ubah jumlah bila stok fisik berbeda.' : 'Hitung barang yang benar-benar diterima di gudang. Ubah jumlah bila berbeda.'}</small>
+  const m = modal(`<h3>${muat ? '🚚 Setujui muat barang' : '↩️ Terima barang kembali'}</h3><small class="mu">${esc(q.u)} · ${dstr(q.t)} ${hm(q.t)}${q.d ? ' · untuk ' + esc(mtD(q.d)) : ''}${q.note ? ' · ' + esc(q.note) : ''}</small><small class="mu">${muat ? 'Siapkan barang dari gudang. Ubah jumlah bila stok fisik berbeda.' : 'Hitung barang yang benar-benar diterima di gudang. Ubah jumlah bila berbeda.'}</small>
 ${rows.map((x, n) => `<div class="row kvrow"><span><b>${esc(x.p.n)}</b><br><small class="mu">diminta ${x.q} · ${muat ? 'gudang' : 'di mobil'} ${x.max}</small></span><input id="ka${n}" type="number" min="0" max="${x.max}" value="${Math.min(x.q, x.max)}" style="width:90px"></div>`).join('')}
-<div class="fm2"><button class="gh d" id="no">Tolak</button><button class="pr" id="ok">${muat ? 'Setujui & muat' : 'Terima di gudang'}</button></div>`, 'w');
-  $('#ok', m).onclick = () => { const L = rows.map((x, n) => ({ id: x.p.id, q: Math.max(0, Math.min(x.max, num($('#ka' + n, m).value))) })).filter((i) => i.q > 0); if (!L.length) return toast('Jumlah kosong — gunakan Tolak'); emit(muat ? 'kvl' : 'kvb', { to: q.u, L, ref: q.no }); m.close(); toast(muat ? 'Barang dimuat ke mobil ' + q.u : 'Barang diterima di gudang'); R(); };
-  $('#no', m).onclick = () => { const why = prompt('Alasan ditolak (opsional):') ?? null; if (why === null) return; emit('kvr', { op: 'tolak', ref: q.no, why }); m.close(); toast('Permintaan ditolak'); R(); };
+${muat && rows.every((x) => x.max < 1) ? '<div class="mwarn">' + ico('warn') + '<span>Stok gudang kosong untuk semua barang ini. Tambah stok dulu, atau tolak dengan alasan.</span></div>' : ''}<input id="kn" placeholder="Catatan / alasan untuk sales (wajib bila ditolak)" maxlength="120">
+<div class="fm2"><button class="gh d" id="no">Tolak</button><button class="pr" id="ok">${muat ? 'Setujui' : 'Terima di gudang'}</button></div>`, 'w');
+  $('#ok', m).onclick = () => { const L = rows.map((x, n) => ({ id: x.p.id, q: Math.max(0, Math.min(x.max, num($('#ka' + n, m).value))) })).filter((i) => i.q > 0); if (!L.length) return toast('Jumlah kosong — gunakan Tolak'); emit(muat ? 'kvl' : 'kvb', { to: q.u, L, ref: q.no, ...(muat ? { ap: 1 } : {}), ...($('#kn', m).value.trim() ? { note: $('#kn', m).value.trim() } : {}) }); m.close(); toast(muat ? 'Disetujui. Stok pindah dari gudang ke mobil ' + q.u : 'Barang diterima di gudang'); R(); };
+  $('#no', m).onclick = () => { const why = $('#kn', m).value.trim(); if (!why) { $('#kn', m).focus(); return toast('Tulis alasan penolakan dulu, supaya sales tahu apa yang harus diperbaiki'); } emit('kvr', { op: 'tolak', ref: q.no, why }); m.close(); toast('Permintaan ditolak'); R(); };
 }
 function kvPendCard(u) {
-  const mgr = U.r != 'kanvas', L = kvPend(mgr ? null : U.n); if (!L.length) return '';
+  const mgr = U.r != 'kanvas'; if (!mgr) return ''; /* milik Kanvas tampil di mtHist() */ const L = kvPend(mgr ? null : U.n); if (!L.length) return '';
   return `<div class="cd fbar"><b>⏳ ${mgr ? 'Permintaan menunggu persetujuan' : 'Menunggu admin'} (${L.length})</b>${L.map((q) => `<div class="row kvrow"><span><b>${q.op == 'muat' ? '🚚 Muat' : '↩️ Balik'}</b>${mgr ? ' · ' + esc(q.u) : ''} · ${hm(q.t)}<br><small class="mu">${kvL(q.L)}</small></span>${mgr && ['owner', 'admin'].includes(U.r) ? `<button class="gh pri" onclick="kvApprove('${q.no}')">Proses</button>` : U.r == 'kanvas' ? `<button class="gh d" onclick="emit('kvr',{op:'batal',ref:'${q.no}'});R()">Batal</button>` : ''}</div>`).join('')}</div>`;
 }
 const kvSod = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 VW.kanvas = () => {
   const mgr = U.r != 'kanvas', us = kvUsers(), u = kvWho(), d0 = kvSod(Date.now() + KVD * 864e5), R0 = u ? kvRekap(u, d0) : null, V0 = u ? vanList(u) : [];
   const head = `<div class="cd">${mgr ? `<label><small class="mu">Sales kanvas</small><select onchange="KVU=this.value;R()">${us.map((x) => `<option ${x == u ? 'selected' : ''}>${esc(x)}</option>`).join('') || '<option value="">Belum ada — tambah pengguna peran Sales Kanvas</option>'}</select></label>` : ''}
-<div class="row" style="margin:${mgr ? '8px' : '0'} 0 0"><button class="gh" aria-label="Hari sebelumnya" onclick="KVD--;R()">‹</button><b>${KVD ? dstr(d0) : 'Hari ini · ' + dstr(d0)}</b><button class="gh" aria-label="Hari berikutnya" onclick="KVD=Math.min(0,KVD+1);R()" ${KVD >= 0 ? 'disabled' : ''}>›</button></div></div>`;
+<div class="row" style="margin:${mgr ? '8px' : '0'} 0 0"><button class="gh" aria-label="Hari sebelumnya" onclick="KVD--;R()">‹</button><b>${KVD ? dstr(d0) : 'Hari ini · ' + dstr(d0)}</b><button class="gh" aria-label="Hari berikutnya" onclick="KVD=Math.min(0,KVD+1);R()" ${KVD >= 0 ? 'disabled' : ''}>›</button></div>${KVD ? `<div class="mwarn rkwarn" role="status">${ico('warn')}<span><b>Anda melihat data ${rkTx(d0, 1)}, bukan hari ini.</b> <button class="lnk" onclick="KVD=0;R()">Kembali ke hari ini</button></span></div>` : ''}</div>`;
   if (!u) return head;
   const nV = V0.reduce((a, x) => a + x.q, 0), vV = V0.reduce((a, x) => a + x.q * x.p.pr, 0);
-  return head + kvPendCard(u) + `<div class="kp"><div class="cd k0"><small>Omzet</small><h2>${rp(R0.omz)}</h2><small>${R0.sales.length} nota</small></div><div class="cd k1"><small>Setor tunai</small><h2>${rp(R0.M.Tunai)}</h2><small>QRIS ${rp(R0.M.QRIS || 0)} · TF ${rp(R0.M.Transfer || 0)}</small></div><div class="cd k2"><small>Kredit ke outlet</small><h2>${rp(R0.kred)}</h2><small>tagihan masuk ${rp(R0.pay)}</small></div><div class="cd k3"><small>Outlet</small><h2>${R0.vis} dikunjungi</h2><small>${R0.nOut} transaksi${R0.noo ? ' · ' + R0.noo + ' baru' : ''}</small></div></div>
+  return head + (mgr ? '' : toNet()) + (KVD || mgr ? '' : mtSteps()) + kvPendCard(u) + (mgr || KVD ? '' : tgtMini()) + `<div class="kp"><div class="cd k0"><small>Omzet</small><h2>${rp(R0.omz)}</h2><small>${R0.sales.length} nota</small></div><div class="cd k1"><small>Setor tunai</small><h2>${rp(R0.M.Tunai)}</h2><small>rincian di bawah</small></div><div class="cd k2"><small>Kredit ke outlet</small><h2>${rp(R0.kred)}</h2><small>tagihan masuk ${rp(R0.pay)}</small></div><div class="cd k3"><small>Outlet</small><h2>${R0.vis} dikunjungi</h2><small>${R0.nOut} transaksi${R0.noo ? ' · ' + R0.noo + ' baru' : ''}</small></div></div>
 <div class="cd"><div class="row" style="margin:0"><h3 style="margin:0">🚚 Stok di mobil</h3><small class="mu">${nV} unit · ${rp(vV)}</small></div>
 ${V0.map((x) => `<div class="row kvrow"><span><b>${esc(x.p.n)}</b><br><small class="mu">${x.p.kd ? esc(x.p.kd) + ' · ' : ''}${rp(x.p.pr)}</small></span><b>${x.q.toLocaleString('id-ID')} ${esc(x.p.u || '')}</b></div>`).join('') || '<small class="mu">Mobil kosong. Muat barang dari gudang dulu.</small>'}
 ${KVD ? '' : `<div class="wrap" style="margin-top:10px"><button class="gh pri" onclick="kvLoad()">＋ ${U.r == 'kanvas' ? 'Minta muat barang' : 'Muat barang'}</button>${V0.length ? '<button class="gh" onclick="kvBack()">↩️ ' + (U.r == 'kanvas' ? 'Minta balik barang' : 'Balikin barang') + '</button><button class="gh" onclick="kvBack(1)">Balikin semua sisa</button>' : ''}${U.r == 'kanvas' ? '<button class="gh" onclick="go(\'pos\')">🛒 Jual ke outlet</button><button class="gh" onclick="go(\'outlet\')">📍 Outlet</button>' : ''}</div>`}</div>
-<div class="cd"><h3>📦 Rekap barang</h3><div class="ov"><table><tr><th>Produk<th class="n">Muat<th class="n">Jual<th class="n">Retur<th class="n">Balik<th class="n">Sisa</tr>${Object.entries(R0.P).map(([id, r]) => { const p = prod(id); return p ? `<tr><td>${esc(p.n)}<td class="n">${r.muat}<td class="n"><b>${r.jual}</b><td class="n">${r.retur || 0}<td class="n">${r.balik}<td class="n">${vanQ(u, id)}</tr>` : ''; }).join('') || '<tr><td colspan="6" class="mu">Belum ada pergerakan barang.</td></tr>'}</table></div></div>
+${mtHist(u)}${mtRekap(u, R0)}${mtSetoran(R0)}
 <div class="cd"><h3>🧾 Nota hari ini</h3>${R0.sales.map((s) => `<div class="row"><span><b>${esc(s.cn || 'Umum')}</b><br><small class="mu">${hm(s.t)} · ${esc(s.pay == 'Piutang' ? 'Kredit' : s.pay)}</small></span><b>${rp(s.tot)}</b></div>`).join('') || '<small class="mu">Belum ada penjualan.</small>'}</div>
-${KVD ? '' : `<button class="pr" style="margin-bottom:12px" onclick="kvSetor()">✅ Selesai hari ini — setor & kirim rekap</button>`}
+${KVD ? '' : `<button class="pr" id="kvset" style="margin-bottom:12px" onclick="kvSetor()">✅ Selesai hari ini — setor & kirim rekap</button>`}
 <div class="cd"><h3>🕘 Riwayat muat & balik</h3>${(S.kvq || []).filter((q) => q.u == u && (q.st == 'ditolak' || q.st == 'batal') && q.t >= d0 && q.t < d0 + 864e5).map((q) => `<div class="row"><span><b class="rd">${q.st == 'ditolak' ? '✕ Ditolak' : 'Dibatalkan'}</b> · ${q.op} · ${hm(q.t)}<br><small class="mu">${kvL(q.L)}${q.why ? ' · ' + esc(q.why) : ''}</small></span></div>`).join('')}${R0.mv.slice().reverse().map((x) => `<div class="row"><span><b>${x.k == 'muat' ? '🚚 Muat' : '↩️ Balik'}</b> · ${hm(x.t)}<br><small class="mu">${x.L.map((i) => esc((prod(i.id) || { n: '?' }).n) + ' ' + i.q).join(', ')}${x.oleh != x.u ? ' · disetujui ' + esc(x.oleh) : ''}</small></span></div>`).join('') || '<small class="mu">Belum ada.</small>'}</div>`;
 };
 // kartu ringkas di beranda kanvas
-function kvMini() { if (U.r != 'kanvas') return ''; const V0 = vanList(U.n), R0 = kvRekap(U.n, kvSod(Date.now())); return `<button class="cd kioshead" style="width:100%;text-align:left;cursor:pointer" onclick="go('kanvas')"><div class="row" style="margin:0"><b>🚚 Kanvas hari ini</b><b>${rp(R0.omz)}</b></div><small class="mu">${V0.reduce((a, x) => a + x.q, 0)} unit di mobil · ${R0.sales.length} nota · setor tunai ${rp(R0.M.Tunai)}</small></button>`; }
+function kvMini() { if (U.r != 'kanvas') return ''; const V0 = vanList(U.n), R0 = kvRekap(U.n, kvSod(Date.now())); return `<div class="cd kioshead"><button class="kvhd" onclick="go('kanvas')"><span class="row" style="margin:0"><b>🚚 Kanvas hari ini</b><b>${rp(R0.omz)}</b></span><small class="mu">${V0.reduce((a, x) => a + x.q, 0)} unit di mobil · ${R0.sales.length} nota · setor tunai ${rp(R0.M.Tunai)}</small></button>${mtSteps(1)}</div>`; }

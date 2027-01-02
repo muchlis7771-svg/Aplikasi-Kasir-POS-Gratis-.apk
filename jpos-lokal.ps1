@@ -5,7 +5,7 @@ Set-Location $PSScriptRoot
 $Url = 'https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev'
 $env:WRANGLER_HIDE_BANNER = 'true'
 $Out = Join-Path $PSScriptRoot '..\jpos-backup'; $Now = Get-Date -Format 'yyyyMMdd-HHmm'
-$Isi = @('jpos', 'wrangler.toml', 'jpos-lokal.sh', 'jpos-lokal.ps1', 'PANDUAN-LOKAL.md', 'CATATAN-v236.md', 'apk-lokal', '.gitignore', '.gitattributes') | Where-Object { Test-Path $_ }
+$Isi = @('jpos', 'wrangler.toml', 'jpos-lokal.sh', 'jpos-lokal.ps1', 'PANDUAN-LOKAL.md', 'CATATAN-v237.md', 'apk-lokal', '.gitignore', '.gitattributes') | Where-Object { Test-Path $_ }
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
 function Ada($n) { [bool](Get-Command $n -ErrorAction SilentlyContinue) }
 function Berhenti($t) { Write-Host $t -ForegroundColor Red; exit 1 }
@@ -34,7 +34,7 @@ function VerLive { try { (Invoke-RestMethod "$Url/ota.json?t=$(Get-Random)" -Tim
 function Cek {
   ButuhNode; Write-Host '1/3 Periksa tulisan kode'
   Get-ChildItem jpos\public\js\*.js, jpos\worker\*.js | ForEach-Object { & node --check $_.FullName; if ($LASTEXITCODE -ne 0) { Berhenti "Ada kesalahan di $($_.Name)" } }
-  Write-Host '2/3 Periksa paket pembaruan (ota.json cocok dengan isi file)'; & node jpos/scripts/cek-ota.mjs; if ($LASTEXITCODE -ne 0) { Berhenti 'Jalankan dulu: ota "catatan"' }
+  Write-Host '2/3 Periksa paket pembaruan (ota.json cocok dengan isi file)'; & node jpos/scripts/cek-nama.mjs; if ($LASTEXITCODE -ne 0) { Berhenti 'Ada nama fungsi yang bentrok' }; & node jpos/scripts/cek-ota.mjs; if ($LASTEXITCODE -ne 0) { Berhenti 'Jalankan dulu: ota "catatan"' }
   Write-Host '3/3 Uji susun server tanpa mengirim'; W deploy --dry-run --outdir (Join-Path ([IO.Path]::GetTempPath()) 'jpos-dry') | Out-Null; Write-Host 'Semua pemeriksaan lolos.' -ForegroundColor Green
 }
 function Backup { New-Item -ItemType Directory -Force $Out | Out-Null; $z = Join-Path $Out "kode-$Now.zip"; Compress-Archive -Path ($Isi | Where-Object { $_ -notlike '.*' }) -DestinationPath $z -Force; Write-Host "Arsip kode: $z" }

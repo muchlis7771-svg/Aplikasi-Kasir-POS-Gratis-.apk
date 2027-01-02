@@ -53,7 +53,7 @@ async function sync() {
     if (!S.rtbCk) { const r = await api('/api/ev?since=0&k=rtb'); if (S !== S0) return; for (const e of r.items) if (e.k == 'rtb' && !(S.rtb || []).some((x) => x.no == e.no) && !(S.lastRstSel > e.t || S.lastRstAll > e.t)) { delete S.done[e.no]; if (apply(e)) n++; } if (r.items.every((e) => e.k == 'rtb')) S.rtbCk = 1; } // server lama (sebelum v227 / setelah mundur) mengabaikan saringan k dan mengirim SEMUA catatan: jangan pernah diterapkan ulang. Sekali saja: retur beli yang sempat lewat saat perangkat ini masih memakai versi lama
     if (!(S.toCk >= 3)) { if (await toCatchup()) n++; if (S !== S0) return; } // sekali saja: catatan Sales TO yang lewat saat perangkat ini masih versi lama
     await chatFlush(); if (S !== S0) return;
-    SY.state = 'ok'; SY.last = S.lt = Date.now(); S.reauth = false; save();
+    SY.state = 'ok'; SY.last = S.lt = Date.now(); S.reauth = false; save(); mtSync();
     if (typeof publishCatalog == 'function') publishCatalog();
   } catch (e) {
     if (S !== S0) return;

@@ -22,7 +22,8 @@ import { auditable, auditOf, audit } from './audit.js';
 import { gwHook } from './gateway.js';
 import { RLSCHEMA, rilisPublic, rilisApi, rilisAdmin, apkServe, apkSweep } from './rilis.js';
 import { TFSCHEMA, tfRoutes } from './tofreq.js';
-import { PUSHSCHEMA, pushRoutes, pushCron, pushPull } from './push.js';
+import { kvCheck, kvRoutes, kvPush } from './kanvas.js';
+import { PUSHSCHEMA, pushRoutes, pushCron, pushPull, pushTo } from './push.js';
 import { PRSCHEMA, printAgent, printRoutes, printCron, receiptPage } from './cetak.js';
 const TRYSCHEMA = ['CREATE TABLE IF NOT EXISTS web_try(id INTEGER PRIMARY KEY AUTOINCREMENT,t INTEGER,app TEXT,how TEXT,src TEXT,dv TEXT,inch TEXT,ip TEXT)'];
 import { aiJudge, ruleScore } from './agent.js';
@@ -617,6 +618,7 @@ const APP = {
         if (p == '/api/rpt/tg/clear' && M == 'POST') { const o = { ...rc, tg: [] }; await env.DB.prepare('UPDATE stores SET rpt=? WHERE id=?').bind(JSON.stringify(o), sid).run(); return J({ ok: 1 }); }
       }
 
+      { const r = await kvRoutes(env, p, M, u, b, { sid, name: uname, role, feats: featsOf(me, role), exp: EXP, RO, J }); if (r) return r; } // minta muat Kanvas: cek & riwayat
       { const r = await tfRoutes(env, p, M, u, b, { sid, name: uname, role, feats: featsOf(me, role), exp: EXP, RO, J, limited }); if (r) return r; } // mesin F1–F4 Sales TO
       if (p.startsWith('/api/print')) { const r = await printRoutes(env, p, M, b, { sid, name: uname, role, feats: featsOf(me, role), exp: EXP, RO, J, limited, C: await cfgAll(env), ctx, origin: u.origin }); if (r) return r; } // antrean cetak & tautan struk
       if (p.startsWith('/api/push/')) { const r = await pushRoutes(env, p, M, b, sid, uname, J, limited); if (r) return r; }
@@ -659,7 +661,7 @@ const APP = {
           for (const x of (Array.isArray(b.items) ? b.items : []).slice(0, 100)) {
             if (!x || typeof x != 'object' || !NO.test(x.no || '') || !KINDS.has(x.k) || !Number.isFinite(x.t)) { rej.push({ no: x && x.no, e: 'format' }); if (x && x.no) done.push(x.no); continue; }
             done.push(x.no);
-            if (!kindOk(feats, role, x.k) && !(x.k == 'dlv' && x.st == 'baru' && feats.includes('pos'))) { rej.push({ no: x.no, e: 'peran ' + role + ' tidak boleh ' + x.k + ' (hak akses / paket)' }); continue; }
+            if (!kindOk(feats, role, x.k) && !(x.k == 'dlv' && x.st == 'baru' && feats.includes('pos'))) { rej.push({ no: x.no, e: 'peran ' + role + ' tidak boleh ' + x.k + ' (hak akses / paket)', s: 403, c: 'PERAN' }); continue; }
             if (x.k == 'rst' || x.k == 'rstSel') {
               const v = await verify(env, x.rtk);
               if (!v || v.k != 'rst' || v.sid != sid || v.u != uname) { rej.push({ no: x.no, e: 'reset data wajib konfirmasi PIN pemilik ke server' }); continue; }
@@ -671,7 +673,7 @@ const APP = {
               if (last && !JSON.parse(last.data).x) { rej.push({ no: x.no, e: 'wajah sudah terdaftar — minta pemilik mereset' }); continue; }
             }
             if (x.k == 'gji' && ((['cfg', 'paid'].includes(x.op) && role != 'owner') || (['ok', 'tolak'].includes(x.op) && role != 'owner' && role != 'admin'))) { rej.push({ no: x.no, e: 'pengaturan gaji & persetujuan hanya untuk admin / pemilik' }); continue; }
-            if ((x.k == 'kvl' || x.k == 'kvb') && role != 'owner' && role != 'admin') { rej.push({ no: x.no, e: 'muat & balik barang kanvas harus disetujui admin / pemilik' }); continue; }
+            if (x.k == 'kvr' || x.k == 'kvl' || x.k == 'kvb') { const kv = await kvCheck(env, sid, uname, role, feats, x, ins.map((y) => ({ ...y[1], u: uname }))); if (kv) { rej.push({ no: x.no, e: kv.e, s: kv.s, c: kv.c }); continue; } }
             if (x.k == 'bst' && role != 'owner' && role != 'admin') { rej.push({ no: x.no, e: 'bad stock & pemusnahan hanya oleh pemilik / admin' }); continue; }
             if (role != 'owner' && ((x.k == 'pu' && x.p && x.p.x) || (x.k == 'cu' && x.c && x.c.x) || (x.k == 'sup' && x.s && x.s.x))) { rej.push({ no: x.no, e: 'hapus/arsip data hanya oleh pemilik' }); continue; }
             // Taking Order: dibuat Sales TO; cetak & penugasan outlet hanya admin / pemilik; batal oleh admin / pemilik atau pembuatnya
@@ -708,6 +710,7 @@ const APP = {
             const br = await env.DB.batch(st);
             // nomor sudah ada: kiriman ulang yang sama = aman; isi berbeda (dua perangkat bernomor sama) = laporkan, jangan dianggap tersimpan
             for (const [i, x] of ins) if (br[i] && br[i].meta && br[i].meta.changes === 0) { const o = await env.DB.prepare('SELECT k,t FROM ev WHERE store_id=? AND no=?').bind(sid, x.no).first(); if (o && (o.k != x.k || o.t != Math.round(x.t))) rej.push({ no: x.no, e: 'nomor bentrok dengan catatan dari HP lain' }); }
+            if (ctx) for (const [i, x] of ins) if ((x.k == 'kvr' || x.k == 'kvl') && br[i] && br[i].meta && br[i].meta.changes) ctx.waitUntil(kvPush(env, sid, x, role, uname, pushTo).catch(() => { }));
             const kinds = {}; for (const x of b.items || []) if (x && x.k) kinds[x.k] = (kinds[x.k] || 0) + 1; if (kinds.loc) { try { await env.DB.prepare("DELETE FROM ev WHERE store_id=? AND k='loc' AND json_extract(data,'$.u')=? AND seq < (SELECT MAX(seq) FROM ev WHERE store_id=? AND k='loc' AND json_extract(data,'$.u')=?)").bind(sid, uname, sid, uname).run(); } catch (e) { } } await logAct(env, 'staff', uname, uname, sid, 'sinkron data', Object.entries(kinds).map(([k, n]) => k + '×' + n).join(', ')); }
           return J({ done, rej, st: stInfo(me) });
         }

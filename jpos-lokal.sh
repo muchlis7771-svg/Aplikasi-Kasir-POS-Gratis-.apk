@@ -9,7 +9,7 @@ if [ -x node_modules/.bin/wrangler ]; then W="$PWD/node_modules/.bin/wrangler"; 
 export JPOS_WRANGLER="$W"
 bantu() { node jpos/scripts/lokal.mjs "$1"; }
 tanya() { [ "${YA:-}" = 1 ] && return; read -r -p "$1 Ketik YA untuk lanjut: " j; [ "$j" = YA ] || { echo "Dibatalkan. Tidak ada yang berubah."; exit 1; }; }
-arsip() { mkdir -p "$OUT"; tar --exclude=node_modules --exclude=.wrangler --exclude=apk-lokal/android --exclude=apk-lokal/public -czf "$OUT/kode-$NOW.tar.gz" jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v236.md apk-lokal; echo "Arsip kode: $OUT/kode-$NOW.tar.gz"; }
+arsip() { mkdir -p "$OUT"; tar --exclude=node_modules --exclude=.wrangler --exclude=apk-lokal/android --exclude=apk-lokal/public -czf "$OUT/kode-$NOW.tar.gz" jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v237.md apk-lokal; echo "Arsip kode: $OUT/kode-$NOW.tar.gz"; }
 OUT="../jpos-backup"; NOW=$(date +%Y%m%d-%H%M)
 ver_lokal() { node -p "JSON.parse(require('fs').readFileSync('jpos/public/ota.json','utf8')).v"; }
 ver_live() { node -e "fetch('$URL/ota.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>console.log(j.v)).catch(()=>console.log('tidak terbaca'))"; }
@@ -17,7 +17,7 @@ butuh_node() { command -v node >/dev/null || { echo "Node.js belum ada. Pasang v
 cek() {
   butuh_node; echo "1/3 Periksa tulisan kode"
   for f in jpos/public/js/*.js jpos/worker/*.js; do node --check "$f"; done
-  echo "2/3 Periksa paket pembaruan (ota.json cocok dengan isi file)"; node jpos/scripts/cek-ota.mjs
+  echo "2/3 Periksa paket pembaruan (ota.json cocok dengan isi file)"; node jpos/scripts/cek-ota.mjs; node jpos/scripts/cek-nama.mjs
   echo "3/3 Uji susun server tanpa mengirim"; $W deploy --dry-run --outdir "$(mktemp -d)" >/dev/null; echo "Semua pemeriksaan lolos."
 }
 status() { butuh_node; echo "Versi di laptop : v$(ver_lokal)"; echo "Versi yang live : v$(ver_live)"; node -e "fetch('$URL/api/ping').then(r=>console.log('Server         :',r.ok?'hidup':'error '+r.status)).catch(e=>console.log('Server          : tidak terjangkau'))"; }
@@ -36,7 +36,7 @@ case "${1:-}" in
     tanya "Siapkan dan kirim ke semua HP?"; bantu web-lama; cek; $W deploy; bantu cek-live ;;
   rekon) butuh_node; bantu rekon ;;
   status) status ;;
-  simpan) [ -d .git ] || git init -q; git add -A jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v236.md apk-lokal .gitignore .gitattributes; git commit -m "${2:-Simpan perubahan $NOW} [skip ci]" || echo "Tidak ada perubahan baru."; git log --oneline -3 ;;
+  simpan) [ -d .git ] || git init -q; git add -A jpos wrangler.toml jpos-lokal.sh jpos-lokal.ps1 PANDUAN-LOKAL.md CATATAN-v237.md apk-lokal .gitignore .gitattributes; git commit -m "${2:-Simpan perubahan $NOW} [skip ci]" || echo "Tidak ada perubahan baru."; git log --oneline -3 ;;
   backup) arsip ;;
   backup-data) mkdir -p "$OUT"; $W d1 export jpos --remote --output "$OUT/data-toko-$NOW.sql"; echo "Tersimpan: $OUT/data-toko-$NOW.sql (berisi data semua toko, jangan dibagikan)" ;;
   *) cat <<'T'

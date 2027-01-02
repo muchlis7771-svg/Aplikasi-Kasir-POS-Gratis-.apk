@@ -1,0 +1,4 @@
+// Semua js berbagi satu ruang nama. Dua berkas dengan nama fungsi sama = yang terakhir diam-diam menimpa (penyebab tombol Minta muat barang mati sejak 16 Des 2026).
+import { readFileSync, readdirSync } from 'node:fs'; const d = new URL('../public/js/', import.meta.url), M = new Map();
+for (const f of readdirSync(d)) if (f.endsWith('.js') && readFileSync(new URL('../public/index.html', import.meta.url), 'utf8').includes('js/' + f)) for (const m of readFileSync(new URL(f, d), 'utf8').matchAll(/^(?:async )?function (\w+)|^(?:let|const|var) (\w+)/gm)) { const n = m[1] || m[2]; M.set(n, [...(M.get(n) || []), f]); }
+const B = [...M].filter(([, L]) => L.length > 1); if (B.length) { B.forEach(([n, L]) => console.error('NAMA BENTROK: ' + n + ' ada di ' + L.join(' dan '))); process.exit(1); } console.log('Nama fungsi: tidak ada yang bentrok (' + M.size + ')');

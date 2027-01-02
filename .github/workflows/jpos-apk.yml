@@ -1,0 +1,77 @@
+name: Build APK J-POS
+# Hanya jalan bila dipicu manual. Uji dulu, lalu bangun APK release dari jpos/public.
+# APK yang bisa menimpa aplikasi di HP HARUS ditandatangani kunci resmi (sidik 944628e9…). Kunci itu dibaca dari GitHub Secrets:
+#   JPOS_KEYSTORE_B64, JPOS_KEYSTORE_PASSWORD, JPOS_KEY_ALIAS, JPOS_KEY_PASSWORD (boleh kosong bila sama dengan sandi keystore)
+# Tanpa secret itu hasilnya hanya APK belum bertanda tangan, dan tidak pernah dirilis sebagai APK siap pasang.
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: versionCode, harus lebih besar dari APK terakhir yang dibagikan
+        required: true
+        default: '2'
+permissions:
+  contents: read
+env:
+  KUNCI_RESMI: 944628e9c25d2753ed2b3434dd2b4c2ec06de10980d50d5a6953c726b68b9c89
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Tulisan kode, nama fungsi, paket pembaruan
+        run: |
+          for f in jpos/public/js/*.js jpos/worker/*.js; do node --check "$f"; done
+          node jpos/scripts/cek-nama.mjs
+          node jpos/scripts/cek-ota.mjs
+      - name: Uji minta muat Kanvas di server lokal (bukan toko asli)
+        run: |
+          sed '/^\[ai\]/,$d' wrangler.toml > uji.toml
+          npx --yes wrangler@4 dev -c uji.toml --local --port 8788 > dev.log 2>&1 &
+          for i in $(seq 90); do sleep 1; curl -fs localhost:8788/api/ping && break; done
+          node jpos/uji/muat-kanvas.mjs || { tail -40 dev.log; exit 1; }
+  apk:
+    needs: uji
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Siapkan proyek Android
+        working-directory: apk-lokal
+        env: { VC: '${{ inputs.version_code }}' }
+        run: |
+          [[ "$VC" =~ ^[0-9]+$ ]] && [ "$VC" -ge 2 ] || { echo "::error::versionCode harus angka 2 atau lebih"; exit 1; }
+          V=$(node -p "JSON.parse(require('fs').readFileSync('../jpos/public/ota.json','utf8')).v"); echo "V=$V" >> "$GITHUB_ENV"
+          rm -rf public android; cp -r ../jpos/public public; rm -rf public/promo public/report public/jdata-web
+          npm install --no-audit --no-fund; pip install pillow
+          npx cap add android; node scripts/patch-android.js; python3 scripts/make-icons.py; npx cap sync android
+          sed -i -E "s/versionCode +[0-9]+/versionCode $VC/; s/versionName +\"[^\"]*\"/versionName \"$V\"/" android/app/build.gradle
+          grep -E "versionCode $VC\b" android/app/build.gradle; grep "versionName \"$V\"" android/app/build.gradle
+      - name: Bangun APK release
+        working-directory: apk-lokal/android
+        run: ./gradlew assembleRelease --no-daemon && cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/belum-ttd.apk"
+      - name: Tanda tangan dengan kunci resmi
+        id: ttd
+        env:
+          KS: ${{ secrets.JPOS_KEYSTORE_B64 }}
+          KP: ${{ secrets.JPOS_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.JPOS_KEY_ALIAS }}
+          KK: ${{ secrets.JPOS_KEY_PASSWORD }}
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); mkdir -p out; "$BT/aapt2" dump badging belum-ttd.apk | head -1
+          "$BT/zipalign" -f -p 4 belum-ttd.apk rata.apk
+          if [ -z "$KS" ] || [ -z "$KP" ] || [ -z "$KA" ]; then
+            echo "::warning::Secret kunci resmi belum diisi. APK ini BELUM bertanda tangan dan tidak bisa dipasang di HP."
+            mv rata.apk "out/J-POS-v$V-BELUM-TTD.apk"; echo "nama=J-POS-v$V-BELUM-TTD" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          F="$RUNNER_TEMP/k"; trap 'rm -f "$F"' EXIT; printf '%s' "$KS" | base64 -d > "$F"; export KK="${KK:-$KP}"
+          "$BT/apksigner" sign --ks "$F" --ks-key-alias "$KA" --ks-pass env:KP --key-pass env:KK --out "out/J-POS-v$V.apk" rata.apk
+          "$BT/apksigner" verify --print-certs "out/J-POS-v$V.apk" | grep -q "$KUNCI_RESMI" || { rm -f out/*; echo "::error::Kunci berbeda dari APK resmi. HP pelanggan akan menolak, jadi APK dibuang."; exit 1; }
+          rm -f out/*.idsig; sha256sum out/*.apk; echo "nama=J-POS-v$V" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: '${{ steps.ttd.outputs.nama }}', path: out/*.apk, if-no-files-found: error }

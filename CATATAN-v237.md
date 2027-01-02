@@ -1,3 +1,25 @@
+# v237: Minta muat barang Kanvas hidup lagi
+
+**Akar masalah.** Semua berkas js berbagi satu ruang nama. Sejak 16 Des 2026 `hub.js` (panel JKonv) punya fungsi `kvLoad()` yang menimpa `kvLoad()` milik `kanvas.js`. Tombol "Minta muat barang" dan "Muat barang" admin menjalankan fungsi yang salah, tanpa error. Bukan masalah izin: peran `kanvas` memang sudah boleh.
+
+| File | Isi |
+|---|---|
+| `public/js/hub.js` | `kvLoad` JKonv menjadi `hkvLoad` |
+| `public/js/muat.js` (baru) | Form minta muat terpadu, draft di HP, isi otomatis dari RKS, riwayat + badge, langkah harian, rekap barang, rincian setoran |
+| `public/js/kanvas.js` | Memakai muat.js; penolakan wajib beralasan; banner tanggal |
+| `public/js/core.js` | `kvr`: tanggal, kendaraan, gudang, tanda sudah dimuat. `kvl`: disetujui dua admin hanya memindah stok sekali |
+| `public/js/salesto.js`, `net.js`, `css/store.css` | Tautan RKS ke form yang sama, banner tanggal RKS, badge segar setelah sinkron |
+| `worker/kanvas.js` (baru), `worker/worker.js` | Pemeriksaan 401/403/404/409/422, `POST /api/kanvas/muat/cek`, `GET /api/kanvas/muat`, notifikasi HP |
+| `scripts/cek-nama.mjs` (baru) | Menolak rilis bila ada nama fungsi bentrok |
+| `uji/muat-kanvas.mjs` (baru) | 30 uji izin dan alur, hanya untuk server lokal |
+| `.github/workflows/jpos-apk.yml` (baru) | Uji + build APK release, dipicu manual |
+
+**Status:** draft (di HP) → pending_approval → approved (stok pindah gudang ke mobil) → loaded, atau rejected / cancelled.
+
+**Database:** tidak ada migrasi. Semua memakai tabel `ev` di D1 `jpos`. D1 `salescanvasto` milik aplikasi lain dan tidak disentuh.
+
+---
+
 # v236: fitur Sales TO untuk peran Sales dan Kanvas
 
 Layar yang sama (RKS harian, peta rute, potensi, terlewat, No Order, Hit Rate, saran produk, draft order), transaksinya berbeda:
