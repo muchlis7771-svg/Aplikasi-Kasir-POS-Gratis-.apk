@@ -45,11 +45,11 @@ function gjCalc(u, m) {
 
 /* ---------- penjaga jam kerja (dipanggil di R) ---------- */
 function workWin(u) {
-  const n = new Date(), k = dkey(n.getTime()), mins = n.getHours() * 60 + n.getMinutes();
+  const n = new Date(gNow()), k = dkey(n.getTime()), mins = n.getHours() * 60 + n.getMinutes();
   if (gjReq(u, k, 'ok').length) return { ok: true };
   if (isHol(k)) return { ok: false, kind: 'lembur', why: 'Hari ini hari libur (' + (n.getDay() == 0 ? 'Minggu' : 'tanggal merah') + ').' };
   if (shDefs().length && gjHasSh(u)) {
-    const s = shiftFor(u); if (!s) return { ok: false, kind: 'lembur', why: 'Hari ini jadwal Anda libur.' };
+    const s = shiftFor(u, n.getTime()); if (!s) return { ok: false, kind: 'lembur', why: 'Hari ini jadwal Anda libur.' };
     const a = tmin(s.s) - 30, b = tmin(s.e) + 60, inn = b > a ? mins >= a && mins <= b : mins >= a || mins <= b % 1440;
     return inn ? { ok: true } : { ok: false, kind: 'luar', why: 'Shift Anda hari ini ' + s.n + ' ' + s.s + '–' + s.e + '. Aplikasi bisa dibuka 30 menit sebelum shift sampai 1 jam setelah shift selesai.' };
   }
@@ -58,14 +58,14 @@ function workWin(u) {
 }
 const workGate = () => !!(U && S && GJROLES().includes(U.r) && gjLock() && !workWin(U.n).ok);
 function workGateView() {
-  const w = workWin(U.n), k = dkey(Date.now()), pend = gjReq(U.n, k, 'tunggu'), no = gjReq(U.n, k, 'tolak');
+  const w = workWin(U.n), k = dkey(gNow()), pend = gjReq(U.n, k, 'tunggu'), no = gjReq(U.n, k, 'tolak');
   return `<main class="gate"><div class="gc"><div class="gico">${ico('lock')}</div><h2 style="margin:6px 0">Di luar jam kerja</h2><small class="gh1">${esc(U.n)} · ${esc(ROLE[U.r] || U.r)} · ${todayLong()}</small>
 <div class="gmsg"><b>${esc(w.why || '')}</b><small>${w.kind == 'lembur' ? 'Bila Anda masuk lembur hari ini, minta persetujuan admin / pemilik. Lembur yang disetujui dibayar sesuai uang lembur.' : 'Minta izin admin / pemilik bila perlu membuka aplikasi sekarang.'}</small></div>
 ${pend.length ? '<div class="gmsg"><b>⏳ Permintaan terkirim</b><small>Menunggu persetujuan admin / pemilik. Layar ini terbuka otomatis setelah disetujui.</small></div><button class="gbtn" onclick="sync().then(R)">⟳ Cek persetujuan</button>' : `<input id="gzn" placeholder="${w.kind == 'lembur' ? 'Alasan lembur (mis. stok opname, pesanan besar)' : 'Alasan (mis. ada pengiriman pagi)'}"><button class="gbtn" onclick="gjAsk('${w.kind}')">${w.kind == 'lembur' ? 'Minta izin lembur' : 'Minta izin masuk'}</button>`}
 ${no.length ? `<small class="rd">Permintaan sebelumnya ditolak${no[no.length - 1].why ? ': ' + esc(no[no.length - 1].why) : ''}.</small>` : ''}
 <button class="gh big" style="margin-top:10px;color:#fff;border-color:#ffffff44;background:transparent" onclick="logout()">Keluar</button></div></main>`;
 }
-function gjAsk(kind) { const note = ($('#gzn') || {}).value || ''; emit('gji', { op: 'izin', d: dkey(Date.now()), kind, note: note.trim().slice(0, 120) }); toast('Permintaan terkirim ke admin / pemilik'); R(); setTimeout(() => { try { sync(); } catch (e) { } }, 300); }
+function gjAsk(kind) { const note = ($('#gzn') || {}).value || ''; emit('gji', { op: 'izin', d: dkey(gNow()), kind, note: note.trim().slice(0, 120) }); toast('Permintaan terkirim ke admin / pemilik'); R(); setTimeout(() => { try { sync(); } catch (e) { } }, 300); }
 let gjPoll = 0; setInterval(() => { try { if (U && S && workGate() && gjReq(U.n, dkey(Date.now()), 'tunggu').length && canNet() && Date.now() - gjPoll > 25000) { gjPoll = Date.now(); sync().then(() => { if (!workGate()) { toast('Disetujui — selamat bekerja'); R(); } }); } } catch (e) { } }, 5000);
 
 /* ---------- persetujuan (admin / pemilik) ---------- */

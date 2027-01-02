@@ -59,7 +59,7 @@ ${st}${A.H.length ? `<details style="margin-top:6px"><summary><small>📜 Riwaya
   }
   return h;
 }
-// tanda tangan & foto TIDAK wajib untuk retur (pengambilan barang kembali dari outlet oleh karyawan) — hanya bukti serah-terima
+// sejak v238 foto retur wajib dicoba; bila kamera gagal harus menulis alasan. Tanda tangan tetap pilihan — hanya bukti serah-terima
 // saat PENGANTARAN (lihat kirim.js dlvDone) yang wajib. Pemilik masih bisa mewajibkan tanda tangan retur lewat pengaturan.
 const sigNeed = () => S.set.rsig === true;
 /* ---------- tanda tangan digital ---------- */
@@ -98,11 +98,12 @@ async function rtrSave() {
   if (sigNeed() && !(RTO.sn || '').trim()) return toast('Isi nama penanda tangan di outlet');
   const stamp = 'RETUR · ' + c.n + ' · ' + U.n + ' · ' + tstr((typeof trustNow == 'function' && trustNow()) || Date.now());
   const [ph, pos] = await Promise.all([RTO.ph ? Promise.resolve(RTO.ph) : autoShot(stamp), getPos(true).catch(() => null)]);
-  if (!ph && sigNeed()) return toast('Foto bukti wajib — izinkan kamera lalu simpan lagi'); RTO.ph = ph;
+  if (!ph && sigNeed()) return toast('Foto bukti wajib — izinkan kamera lalu simpan lagi');
+  let nph = ''; if (!ph) { nph = (prompt('Foto bukti retur tidak terambil. Batal untuk mencoba lagi, atau tulis alasan menyimpan tanpa foto:') || '').trim(); if (nph.length < 4) return toast('Retur belum disimpan. Izinkan kamera lalu simpan lagi, atau tulis alasannya.', 5000); } RTO.ph = ph;
   const dist = pos && c.lat != null ? Math.round(haversine(pos.lat, pos.lng, c.lat, c.lng)) : null;
   const grp = 'rt' + uid(), ev = {}; // gabungkan per faktur + alasan
   for (const l of RTO.L) for (const a of rtrAlloc(c.id, l.id, l.q)) { const k = a.no + '|' + l.why; (ev[k] = ev[k] || { sale: a.no, why: l.why, L: [] }).L.push({ id: l.id, q: a.q }); }
-  let n = 0; for (const k in ev) { const x = ev[k]; emit('retur', { sale: x.sale, L: x.L, m: RTO.m == 'Potong tagihan' ? 'Tunai' : RTO.m, why: x.why, bad: rGood(x.why) ? undefined : 1, note: RTO.note || undefined, ph: n == 0 ? RTO.ph || undefined : undefined, sig: n == 0 ? RTO.sig || undefined : undefined, sn: (RTO.sn || '').trim() || undefined, lat: pos ? +pos.lat.toFixed(6) : undefined, lng: pos ? +pos.lng.toFixed(6) : undefined, dist: dist ?? undefined, grp, cu: c.id }); n++; }
+  let n = 0; for (const k in ev) { const x = ev[k]; emit('retur', { sale: x.sale, L: x.L, m: RTO.m == 'Potong tagihan' ? 'Tunai' : RTO.m, why: x.why, bad: rGood(x.why) ? undefined : 1, note: [RTO.note, nph && 'tanpa foto: ' + nph].filter(Boolean).join(' · ') || undefined, ph: n == 0 ? RTO.ph || undefined : undefined, sig: n == 0 ? RTO.sig || undefined : undefined, sn: (RTO.sn || '').trim() || undefined, lat: pos ? +pos.lat.toFixed(6) : undefined, lng: pos ? +pos.lng.toFixed(6) : undefined, dist: dist ?? undefined, grp, cu: c.id }); n++; }
   const recs = (S.rtr || []).filter((r) => r.grp == grp);
   Object.assign(RTO, { L: [], note: '', ph: null, q: '', sig: null, sn: '' }); toast('Retur disimpan (' + n + ' faktur asal)'); R(); rtrResult(recs);
 }

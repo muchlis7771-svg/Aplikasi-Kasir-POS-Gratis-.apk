@@ -17,16 +17,16 @@ async function addUser() {
   if (!/^[\p{L}\p{N} ._-]{2,40}$/u.test(n)) return toast('Nama 2–40 karakter (huruf/angka)'); if (!/^\d{4,8}$/.test(p)) return toast('PIN harus 4–8 angka');
   if (staffList().some((u) => u.name.toLowerCase() == n.toLowerCase())) return toast('Nama sudah dipakai');
   try { if (S.srv) await post('/api/staff', { name: n, role: r, pin: p }); else S.users.push({ n, r, h: await sha(SID + ':' + n.toLowerCase() + ':' + p) }); } catch (e) { return toast(e.message); }
-  toast('Pengguna ditambahkan'); save(); S.srv ? await loadStaff() : R(); $('#un').value = ''; $('#up').value = '';
+  bkLog('Pengguna ' + n + ' ditambahkan sebagai ' + (ROLE[r] || r), 'staff'); toast('Pengguna ditambahkan'); save(); S.srv ? await loadStaff() : R(); $('#un').value = ''; $('#up').value = '';
 }
 async function resetPin(i) {
   const u = staffList()[i], p = prompt('PIN baru untuk ' + u.name + ' (4–8 angka):'); if (p == null) return; if (!/^\d{4,8}$/.test(p)) return toast('PIN harus 4–8 angka');
-  try { if (S.srv) await api('/api/staff/' + encodeURIComponent(u.name), { method: 'PATCH', body: JSON.stringify({ pin: p }) }); else { const x = S.users.find((y) => y.n == u.name); x.h = await sha(SID + ':' + x.n.toLowerCase() + ':' + p); save(); } toast('PIN diubah'); } catch (e) { toast(e.message); }
+  try { if (S.srv) await api('/api/staff/' + encodeURIComponent(u.name), { method: 'PATCH', body: JSON.stringify({ pin: p }) }); else { const x = S.users.find((y) => y.n == u.name); x.h = await sha(SID + ':' + x.n.toLowerCase() + ':' + p); save(); } bkLog('PIN ' + u.name + ' diganti', 'staff'); toast('PIN diubah'); } catch (e) { toast(e.message); }
 }
-async function setRole(i, r) { const u = staffList()[i]; try { await api('/api/staff/' + encodeURIComponent(u.name), { method: 'PATCH', body: JSON.stringify({ role: r }) }); toast('Peran diubah'); loadStaff(); } catch (e) { toast(e.message); loadStaff(); } }
+async function setRole(i, r) { const u = staffList()[i]; try { await api('/api/staff/' + encodeURIComponent(u.name), { method: 'PATCH', body: JSON.stringify({ role: r }) }); bkLog('Peran ' + u.name + ': ' + (ROLE[u.role] || u.role) + ' → ' + (ROLE[r] || r), 'staff'); toast('Peran diubah'); loadStaff(); } catch (e) { toast(e.message); loadStaff(); } }
 async function delUser(i) {
   const u = staffList()[i]; if (!confirm('Hapus pengguna ' + u.name + '?')) return;
-  try { if (S.srv) await api('/api/staff/' + encodeURIComponent(u.name), { method: 'DELETE' }); else S.users = S.users.filter((x) => x.n != u.name); toast('Dihapus'); save(); S.srv ? loadStaff() : R(); } catch (e) { toast(e.message); }
+  try { if (S.srv) await api('/api/staff/' + encodeURIComponent(u.name), { method: 'DELETE' }); else S.users = S.users.filter((x) => x.n != u.name); bkLog('Pengguna ' + u.name + ' dihapus', 'staff'); toast('Dihapus'); save(); S.srv ? loadStaff() : R(); } catch (e) { toast(e.message); }
 }
 function changeMyPin() {
   const m = modal(`<h3>Ubah PIN saya</h3><input id="p0" type="password" inputmode="numeric" placeholder="PIN lama"><input id="p1" type="password" inputmode="numeric" maxlength="8" placeholder="PIN baru (4–8 angka)"><button class="pr" id="ok">Simpan</button>`);
@@ -43,16 +43,16 @@ function changeMyPin() {
 
 /* ============ ABSENSI ============ */
 function attRecap(f, t) {
-  const m = {}, jn = String(S.set.jin || '08:00').split(':'), lim = +jn[0] * 60 + +jn[1] + 10;
+  const m = {};
   for (const a of S.att) {
     if (a.t < f || a.t > t) continue; const u = m[a.u] || (m[a.u] = { u: a.u, d: {}, visits: 0 });
     if (a.k == 'vout') continue; if (a.k == 'visit') { u.visits++; continue; }
-    const d = u.d[dkey(a.t)] || (u.d[dkey(a.t)] = { in: 0, out: 0 });
+    const k = absKey(a.u, a.t), d = u.d[k] || (u.d[k] = { in: 0, out: 0 });
     if (a.k == 'in' && (!d.in || a.t < d.in)) d.in = a.t; if (a.k == 'out' && a.t > d.out) d.out = a.t;
   }
-  return Object.values(m).map((u) => { let days = 0, late = 0, hours = 0; for (const d of Object.values(u.d)) { if (!d.in) continue; days++; const dt = new Date(d.in); const jj = String(typeof jinOf == 'function' ? jinOf(u.u, d.in) : S.set.jin || '08:00').split(':'); if (dt.getHours() * 60 + dt.getMinutes() > +jj[0] * 60 + +jj[1] + 10) late++; if (d.out > d.in) hours += (d.out - d.in) / 36e5; } return { u: u.u, days, late, hours, visits: u.visits }; }).sort((a, b) => a.u.localeCompare(b.u));
+  return Object.values(m).map((u) => { let days = 0, late = 0, hours = 0; for (const [k, d] of Object.entries(u.d)) { if (!d.in) continue; days++; if (absTelat(u.u, k, d.in)) late++; if (d.out > d.in) hours += (d.out - d.in) / 36e5; } return { u: u.u, days, late, hours, visits: u.visits }; }).sort((a, b) => a.u.localeCompare(b.u));
 }
-const myToday = () => S.att.filter((a) => a.u == U.n && (a.k == 'in' || a.k == 'out') && dkey(a.t) == dkey(Date.now())).sort((a, b) => a.t - b.t);
+const myToday = () => absHari(U.n, absKey(U.n, gNow())); // hari kerja menurut jam server (js/jaga.js)
 async function clock(kind) {
   const td = myToday(), last = td[td.length - 1];
   if (kind == 'in' && last && last.k == 'in') return toast('Anda sudah absen masuk ' + hm(last.t));
@@ -65,16 +65,16 @@ async function clock(kind) {
   if (geo && pr.lat != null) { const d = haversine(pr.lat, pr.lng, S.set.glat, S.set.glng); if (d > (S.set.grad || 200)) { if (anti) return alertBox('Anda ' + distStr(d) + ' dari lokasi toko (batas ' + distStr(S.set.grad || 200) + '). Absen hanya bisa di toko.', 'Absen ditolak'); if (!confirm('Anda ' + distStr(d) + ' dari lokasi toko. Tetap absen?')) return; fx.push('lokasi'); } }
   emit(kind, { lat: pr.lat, lng: pr.lng, acc: pr.acc, on: pr.on, sk: pr.sk, fx: fxs(fx), ph: pr.ph || undefined, fm: fc.fm, note: ($('#an') || {}).value ? $('#an').value.trim() : pr.lat != null ? '' : 'tanpa GPS' }, pr.t);
   if (typeof trackSync == 'function') setTimeout(trackSync, 300); // mulai / hentikan pantau lokasi latar sesuai absen masuk / pulang
-  toast((fc.baru ? 'Wajah Anda terdaftar · ' : fc.fm != null ? 'Wajah cocok ✓ · ' : '') + (kind == 'in' ? 'Absen masuk ' + hm(pr.t) + (lateMin() > 0 ? ' (terlambat)' : '') : 'Absen pulang ' + hm(pr.t))); R();
+  toast((fc.baru ? 'Wajah Anda terdaftar · ' : fc.fm != null ? 'Wajah cocok ✓ · ' : '') + (kind == 'in' ? 'Absen masuk ' + hm(pr.t) + (lateMin() > 0 ? ' (terlambat ' + lateMin() + ' menit)' : '') : 'Absen pulang ' + hm(pr.t))); R();
 }
-const lateMin = () => { const jn = String(typeof jinOf == 'function' ? jinOf(U.n) : S.set.jin || '08:00').split(':'), n = new Date(); return n.getHours() * 60 + n.getMinutes() - (+jn[0] * 60 + +jn[1] + 10); };
+const lateMin = () => absState(U.n).late;
 VW.abs = () => {
-  const td = myToday(), last = td[td.length - 1], inn = last && last.k == 'in', mgr = MGR(U.r);
+  const td = myToday(), last = td[td.length - 1], inn = last && last.k == 'in', mgr = MGR(U.r), A = absState(U.n);
   const names = [...new Set([...staffList().map((u) => u.name), ...S.att.map((a) => a.u)])].sort();
-  const board = names.map((n) => { const t = S.att.filter((a) => a.u == n && (a.k == 'in' || a.k == 'out') && dkey(a.t) == dkey(Date.now())).sort((a, b) => a.t - b.t), i = t.find((x) => x.k == 'in'), o = [...t].reverse().find((x) => x.k == 'out'); return [n, i, o && (!i || o.t > i.t) ? o : null]; });
+  const board = names.map((n) => { const a = absState(n); return [n, a.i, a.o, a]; });
   const mine = Object.entries(S.att.filter((a) => a.u == U.n && (a.k == 'in' || a.k == 'out')).reduce((g, a) => { (g[dkey(a.t)] = g[dkey(a.t)] || []).push(a); return g; }, {})).sort().reverse().slice(0, 14);
-  return (typeof myCal == 'function' ? myCal() : '') + `<div class="cd"><h3>Absensi saya · ${dstr(Date.now())}</h3><div class="row"><span>Status</span><b class="${inn ? 'gr' : 'mu'}">${inn ? 'Masuk ' + hm(last.t) : last ? 'Pulang ' + hm(last.t) : 'Belum absen'}</b></div><input id="an" placeholder="Catatan (opsional)"><div class="fm2" style="margin-top:8px"><button class="pr" ${inn ? 'disabled' : ''} onclick="clock('in')">Absen masuk</button><button class="pr" style="background:linear-gradient(135deg,#ff9f43,#ff5d73)" ${inn ? '' : 'disabled'} onclick="clock('out')">Absen pulang</button></div><small class="mu">Jam masuk ${esc(S.set.jin || '08:00')} (toleransi 10 menit). Lokasi GPS dicatat saat absen.</small></div>
-${mgr ? `<div class="cd"><h3>Kehadiran hari ini</h3><table>${board.map((r) => `<tr><td>${esc(r[0])}<td>${r[1] ? '<span class="chip g">Masuk ' + hm(r[1].t) + '</span>' + (r[1].ph ? ` <img src="${r[1].ph}" alt="" style="width:30px;border-radius:6px;vertical-align:middle">` : '') + (fxTxt(r[1]).length ? ' <span class="chip o" title="' + esc(fxTxt(r[1]).join(', ')) + '">⚠</span>' : '') : '<span class="chip r">Belum hadir</span>'}<td>${r[2] ? 'Pulang ' + hm(r[2].t) : ''}<td><button class="gh" style="padding:4px 8px" onclick="faceView('${esc(r[0])}')">${(S.face || {})[r[0]] ? '🙂 Wajah' : '— belum'}</button></tr>`).join('') || '<tr><td class="mu">Belum ada karyawan</tr>'}</table></div>${perBar()}${secH(RPT.absen(PF, PT)[0])}<div class="cd"><div class="wrap"><button class="gh" onclick="RT='absen';expXlsx('cur')">⬇ Rekap Excel</button><button class="gh" onclick="RT='absen';expPdf('cur')">Rekap PDF</button></div></div>` : ''}
+  return (typeof myCal == 'function' ? myCal() : '') + `<div class="cd"><h3>Absensi saya · ${dstr(gNow())}</h3><div class="row"><span>Status</span><b class="${A.c}">${A.tx}</b></div><input id="an" placeholder="Catatan (opsional)"><div class="fm2" style="margin-top:8px"><button class="pr" ${inn ? 'disabled' : ''} onclick="clock('in')">Absen masuk</button><button class="pr" style="background:linear-gradient(135deg,#ff9f43,#ff5d73)" ${inn ? '' : 'disabled'} onclick="clock('out')">Absen pulang</button></div><small class="mu">${absJadwal(U.n)} Lokasi GPS dicatat saat absen.</small></div>
+${mgr ? `<div class="cd"><h3>Kehadiran hari ini</h3><table>${board.map((r) => `<tr><td>${esc(r[0])}<td>${r[1] ? '<span class="chip ' + (r[3].late ? 'o' : 'g') + '">Masuk ' + hm(r[1].t) + (r[3].late ? ' · telat ' + r[3].late + ' mnt' : '') + '</span>' + (r[1].ph ? ` <img src="${r[1].ph}" alt="" style="width:30px;border-radius:6px;vertical-align:middle">` : '') + (fxTxt(r[1]).length ? ' <span class="chip o" title="' + esc(fxTxt(r[1]).join(', ')) + '">⚠</span>' : '') : '<span class="chip ' + (r[3].st == 'terlambat' ? 'r' : '') + '">' + r[3].lb + '</span>'}<td>${r[2] ? 'Pulang ' + hm(r[2].t) : ''}<td><button class="gh" style="padding:4px 8px" onclick="faceView('${esc(r[0])}')">${(S.face || {})[r[0]] ? '🙂 Wajah' : '— belum'}</button></tr>`).join('') || '<tr><td class="mu">Belum ada karyawan</tr>'}</table></div>${perBar()}${secH(RPT.absen(PF, PT)[0])}<div class="cd"><div class="wrap"><button class="gh" onclick="RT='absen';expXlsx('cur')">⬇ Rekap Excel</button><button class="gh" onclick="RT='absen';expPdf('cur')">Rekap PDF</button></div></div>` : ''}
 <div class="cd"><h3>Riwayat saya</h3><table>${mine.map(([k, a]) => { const i = a.find((x) => x.k == 'in'), o = [...a].reverse().find((x) => x.k == 'out'); return `<tr><td>${k.split('-').reverse().join('/')}<td>${i ? hm(i.t) : '-'}<td>${o ? hm(o.t) : '-'}<td class="n">${i && o && o.t > i.t ? ((o.t - i.t) / 36e5).toFixed(1) + ' jam' : ''}</tr>`; }).join('') || '<tr><td class="mu">Belum ada riwayat</tr>'}</table></div>`;
 };
 

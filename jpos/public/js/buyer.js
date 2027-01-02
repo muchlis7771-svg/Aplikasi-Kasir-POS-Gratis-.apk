@@ -31,7 +31,7 @@ function buyerShell() {
 function bAfter() { if (['ord', 'od'].includes(BY.pg)) bLoadOrders(); }
 
 /* ---- kartu & gambar produk ---- */
-const pimg = (x, cls) => `<em class="${cls || 'bimg'}" style="background:${COL[(x.c || x.n || '').length % COL.length]}">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : `<span>${catIcon(x.c)}</span>`}</em>`;
+const pimg = (x, cls) => `<em class="${cls || 'bimg'}" style="background:${COL[(x.c || x.n || '').length % COL.length]}">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : `<span>${inisial(x.n)}</span>`}</em>`;
 const disc = (x) => (x.fsp && x.orig > x.price ? Math.round((1 - x.price / x.orig) * 100) : 0);
 const pcardB = (x) => `<button class="bpc" onclick="bProd('${esc(x.sid)}','${esc(x.pid)}')">${pimg(x)}<div class="bpb"><b>${esc(x.n)}</b><div class="bpr"><span>${rp(x.price)}</span></div>${disc(x) ? `<div class="bpo"><i>${disc(x)}%</i><s>${rp(x.orig)}</s></div>` : ''}<small class="bst">${x.st > 0 ? '<b class="gr">Stok ' + x.st + '</b>' : '<b class="rd">Habis</b>'}</small></div></button>`;
 

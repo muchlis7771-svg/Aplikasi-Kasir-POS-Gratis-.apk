@@ -167,7 +167,9 @@ const Ap = {
   pay(e) {
     const s = S.sales.find((x) => x.no == e.sale);
     if (!s) { (S.pend[e.sale] = S.pend[e.sale] || []).push(e); return; }
-    const amt = Math.min(e.amt, sOut(s)); if (amt <= 0) return;
+    const amt = Math.min(e.amt, sOut(s)), lb = Math.round(e.amt - amt);
+    if (lb > 0) { (s.lebih = s.lebih || []).push({ t: e.t, amt: lb, m: e.m || 'Tunai', u: e.u }); notif(e, 'nota', '⚠ Kelebihan bayar ' + rp(lb) + ' di nota ' + s.no + ' (' + (s.cn || '-') + '), diterima ' + e.u + '. Tagihan sudah lunas lebih dulu.'); } // dua orang menagih nota yang sama saat offline: uangnya tidak hilang diam-diam
+    if (amt <= 0) return;
     s.pa = (s.pa || 0) + amt; (s.pays = s.pays || []).push({ t: e.t, amt, m: e.m || 'Tunai', u: e.u });
     jr(e, 'Pelunasan ' + s.no + (s.cn ? ' · ' + s.cn : ''), [[payAcc(e.m || 'Tunai'), amt, 0], ['1103', 0, amt]]);
   },
@@ -358,7 +360,7 @@ const Ap = {
     notif(e, 'reset', '🔄 Reset data oleh ' + e.u + ': ' + [...P].map((x) => NM[x]).join(', ') + ' dinolkan ulang.');
   },
   pu(e) {
-    const q = e.p || {}; if (!/^[\w-]{1,40}$/.test(String(q.id))) return; let p = prod(q.id);
+    const q = typeof lwwQ == 'function' ? lwwQ(e, prod((e.p || {}).id), e.p || {}) : e.p || {}; if (!/^[\w-]{1,40}$/.test(String(q.id))) return; let p = prod(q.id);
     const isNew = !p, prevPr = p ? p.pr : null;
     if (!p) {
       p = { id: q.id, n: '', c: 'Umum', pr: 0, co: 0, st: 0, sku: '', tiers: [], min: 10, ing: !!q.ing }; p.kd = kdOk(q.kd, S.p, p) ? String(q.kd).toUpperCase() : nextKd('BRG', S.p); S.p.push(p);
@@ -372,7 +374,7 @@ const Ap = {
     else if ('pr' in q && prevPr != null && prevPr != p.pr) notif(e, 'harga', '💲 Harga ' + p.n + ' diubah ' + e.u + ': ' + rp(prevPr) + ' → ' + rp(p.pr));
   },
   cu(e) {
-    const q = e.c || {}; if (!/^[\w-]{1,40}$/.test(String(q.id))) return; let c = cust(q.id);
+    const q = typeof lwwQ == 'function' ? lwwQ(e, cust((e.c || {}).id), e.c || {}) : e.c || {}; if (!/^[\w-]{1,40}$/.test(String(q.id))) return; let c = cust(q.id);
     if (!c) { c = { id: q.id, n: '', ph: '', ad: '', lat: null, lng: null, term: 'cash', lim: 0, tempo: S.set.tempo || 30, sl: e.r == 'sales' || e.r == 'sales_to' ? e.u : '', note: '', t: e.t, by: e.u, tbl: !!q.tbl }; c.kd = kdOk(q.kd, S.c, c) ? String(q.kd).toUpperCase() : nextKd('OT', S.c); S.c.push(c); } // tbl = meja (coffee shop), bukan outlet/pelanggan sungguhan
     if ('lat' in q && q.lat != null && !(Math.abs(+q.lat) <= 90 && Math.abs(+q.lng) <= 180 && !(Math.abs(+q.lat) < 0.01 && Math.abs(+q.lng) < 0.01))) { q.lat = null; q.lng = null; } // titik 0,0 = GPS belum terkunci → abaikan
     if (c.lat == null || c.lng == null || (Math.abs(c.lat) < 0.01 && Math.abs(c.lng) < 0.01)) { c.lat = null; c.lng = null; } // titik tidak lengkap / 0,0 = belum punya titik
@@ -484,7 +486,7 @@ const Ap = {
     (S.bst = S.bst || []).push({ no: e.no, t: e.t, u: e.u, act: e.act, src: e.src || 'bad', id: p.id, n: p.n, q, v, why: e.why || '', saksi: e.saksi || '', ph: e.ph });
   },
   face(e) { S.face = S.face || {}; const u = e.fu; if (!u || (e.r != 'owner' && u != e.u)) return; if (e.x) { delete S.face[u]; return; } if (!Array.isArray(e.d) || e.d.length != 128) return; if (S.face[u] && e.r != 'owner') return; S.face[u] = { d: e.d, ph: e.ph, t: e.t, by: e.u }; },
-  sec(e) { if (e.w == 'pin') return; (S.sec = S.sec || []).push({ t: e.t, u: e.u, w: e.w, d: e.d }); if (S.sec.length > 300) S.sec.shift(); },
+  sec(e) { if (e.w == 'pin' || e.w == 'staff' || e.w == 'data') return; (S.sec = S.sec || []).push({ t: e.t, u: e.u, w: e.w, d: e.d }); if (S.sec.length > 300) S.sec.shift(); },
   sup(e) {
     const q = e.s || {}; if (!/^[\w-]{1,40}$/.test(String(q.id))) return; S.sup = S.sup || []; let x = S.sup.find((y) => y.id == q.id);
     if (!x) { x = { id: q.id, n: '', ph: '', ad: '', note: '', t: e.t }; S.sup.push(x); }
@@ -603,6 +605,7 @@ function emit(k, data, t, by) {
   if (!by && isExp()) { toast('Masa aktif toko habis — data hanya bisa dilihat. Hubungi pemilik aplikasi untuk perpanjangan.', 6000); throw new Error('Masa aktif toko habis'); }
   if (k == 'pu' && data.p && !prod(data.p.id) && !kdOk(data.p.kd, S.p)) data = { ...data, p: { ...data.p, kd: nextKd('BRG', S.p) } };
   if (k == 'cu' && data.c && !cust(data.c.id) && !kdOk(data.c.kd, S.c)) data = { ...data, c: { ...data.c, kd: nextKd('OT', S.c) } };
+  if (!by && (k == 'pu' || k == 'cu') && typeof lwwE == 'function') data = lwwE(k, data); // hanya kolom yang berubah (js/jaga.js)
   const e = { no: k + '-' + S.dv + TABX + '-' + (S.seq++), k, t: t || Date.now(), u: a.n, r: a.r, ...data };
   apply(e); if (typeof tmark == 'function') tmark(e.t);
   if (S.srv) S.eq.push(e); if (!by) qjAdd(e); // jurnal: tidak hilang walau aplikasi mati sebelum save() selesai

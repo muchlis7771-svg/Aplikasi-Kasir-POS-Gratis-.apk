@@ -3,7 +3,7 @@
 const ABSROLES = ['admin', 'akuntan', 'kasir', 'spg', 'sales', 'sales_to', 'kanvas', 'dropping', 'barista', 'pelayan'];
 const gNow = () => (typeof trustNow == 'function' && trustNow()) || Date.now();     // jam tepercaya (server) bila ada, agar tanggal HP tidak bisa dipakai mengakali
 const absReq = () => !!(U && S && !S.locked && S.set.absReq !== false && (ABSROLES.includes(U.r) || (U.r == 'owner' && S.set.absOwn === true)));
-const absDone = () => S.att.some((a) => a.u == U.n && a.k == 'in' && dkey(a.t) == dkey(gNow()));
+const absDone = () => S.att.some((a) => a.u == U.n && a.k == 'in' && absKey(U.n, a.t) == absKey(U.n, gNow()));
 const absGate = () => absReq() && !absDone();
 const almTime = () => /^\d\d:\d\d$/.test(S.set.alm || '') ? S.set.alm : '07:30';
 const almOn = () => absReq() && S.set.almOn !== false && LS.get('jpos:alm', '1') != '0';
@@ -13,7 +13,7 @@ function absGateView() {
   const anti = antiOn(), off = S.srv && !canNet(), blockOff = anti && S.set.onReq === true && off;
   return `<header><button class="av">${S.logo ? `<img src="${esc(S.logo)}" alt="">` : esc((S.name || '?')[0].toUpperCase())}</button><div class="hn"><b>${esc(S.name)}</b><small>${esc(U.n)} · ${esc(ROLE[U.r])}</small></div><span class="sp"></span><span id="sy" class="bd"></span></header>
 <main class="gate"><div class="gc"><small class="gh1">${esc(greet())}, ${esc(U.n)} 👋</small><div class="gclk" id="gclk">${hm(gNow())}</div><div class="gdt">${todayLong()}</div>
-<div class="gmsg"><b>Absen masuk dulu untuk mulai bekerja</b><small>Fitur aplikasi terbuka setelah Anda absen hari ini. Jam masuk ${esc(typeof jinOf == 'function' ? jinOf(U.n) : S.set.jin || '08:00')}${typeof shiftFor == 'function' && shiftFor(U.n) ? ' · shift ' + esc(shiftFor(U.n).n) : ''} (toleransi 10 menit).</small></div>
+<div class="gmsg"><b>Absen masuk dulu untuk mulai bekerja</b><small>Fitur aplikasi terbuka setelah Anda absen hari ini. ${absJadwal(U.n)}</small></div>
 <input id="an" placeholder="Catatan (opsional)">
 <button class="gbtn" onclick="clock('in')" ${blockOff ? 'disabled' : ''}><i>🕒</i> Absen masuk sekarang</button>
 ${blockOff ? '<small class="rd">Perangkat sedang offline. Absen butuh internet agar jam diverifikasi server — sambungkan internet lalu coba lagi.</small>' : ''}
@@ -52,7 +52,7 @@ async function almSync(force) {
     const [h, m] = almTime().split(':').map(Number), now = Date.now(), done = absDone(), list = [], T = ['⏰ Waktunya absen masuk!', '⏰ Anda belum absen', '⏰ Segera absen — sudah terlambat'];
     for (let d = 0; d < 30; d++) {
       const day = new Date(); day.setDate(day.getDate() + d); day.setHours(h, m, 0, 0);
-      if (day.getDay() == 0 && S.set.almMg === false) continue; if (d == 0 && done) continue;
+      if ((day.getDay() == 0 && S.set.almMg === false) || almLibur(day.getTime())) continue; if (d == 0 && done) continue;
       for (let k = 0; k < 3; k++) { const at = new Date(day.getTime() + k * 300000); if (at.getTime() <= now) continue; list.push({ id: 7000 + d * 3 + k, title: T[k], body: (S.name || 'J-POS') + ' · buka J-POS lalu tekan “Absen masuk”.', schedule: { at, allowWhileIdle: true }, channelId: 'absen', autoCancel: true }); }
     }
     if (list.length) await LN.schedule({ notifications: list });
@@ -77,7 +77,7 @@ function almTick() {
     if (!U || !S || !almOn()) return ringStop();
     if (absDone()) return ringStop();
     const [h, m] = almTime().split(':').map(Number), n = new Date(gNow()), mins = n.getHours() * 60 + n.getMinutes(), st = h * 60 + m;
-    if (n.getDay() == 0 && S.set.almMg === false) return;
+    if ((n.getDay() == 0 && S.set.almMg === false) || almLibur(n.getTime())) return;
     if (mins < st || mins > st + 30) return; if (LS.get('jpos:almOff', '') == dkey(gNow())) return; if (LS.get('jpos:almSn', 0) > gNow()) return;
     ringStart();
   } catch (e) { }

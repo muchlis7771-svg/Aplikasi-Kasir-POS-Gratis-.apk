@@ -87,23 +87,23 @@ const agoTxt = (t) => { if (!t) return 'belum pernah'; const m = Math.floor((Dat
 function teamStatus() {
   const field = (S.srv ? (S.staff || []).map((u) => ({ name: u.name, role: u.role })) : S.users.map((u) => ({ name: u.n, r: u.r }))).map((u) => ({ name: u.name, role: u.role || u.r }))
     .filter((u) => SLSR.includes(u.role) || u.role == 'kasir' || u.role == 'dropping');
-  const td = dkey(Date.now()), locs = S.locs || {};
+  const td = dkey(gNow()), locs = S.locs || {};
   return field.map((u) => {
-    const at = S.att.filter((a) => a.u == u.name && dkey(a.t) == td), inn = at.filter((a) => a.k == 'in').sort((a, b) => a.t - b.t)[0], out = at.filter((a) => a.k == 'out').sort((a, b) => b.t - a.t)[0];
+    const A = absState(u.name), inn = A.i, out = A.o;
     const vis = S.att.filter((a) => a.k == 'visit' && a.u == u.name && dkey(a.t) == td), lastV = vis.sort((a, b) => b.t - a.t)[0], loc = locs[u.name];
     const sales = S.sales.filter((s) => s.u == u.name && dkey(s.t) == td), omz = sales.reduce((a, s) => a + netSale(s), 0);
     const clockedIn = inn && !out, live = loc && Date.now() - loc.t < 12 * 6e4;
-    let st = 'off', lbl = 'Belum absen';
+    let st = A.st == 'libur' ? 'libur' : 'off', lbl = A.lb;
     if (clockedIn) { st = live ? 'on' : 'idle'; lbl = live ? 'Aktif di lapangan' : 'Absen, sinyal lama'; }
     else if (out) { st = 'done'; lbl = 'Sudah pulang'; }
     return { ...u, inn, out, clockedIn, loc, live, lastV, visN: vis.length, omz, sales: sales.length, st, lbl };
-  }).sort((a, b) => ({ on: 0, idle: 1, off: 2, done: 3 }[a.st] - { on: 0, idle: 1, off: 2, done: 3 }[b.st]));
+  }).sort((a, b) => ({ on: 0, idle: 1, off: 2, done: 3, libur: 4 }[a.st] - { on: 0, idle: 1, off: 2, done: 3, libur: 4 }[b.st]));
 }
 function teamCard() {
   const T = teamStatus(); if (!T.length) return '';
   teamMapPending = T.some((u) => u.loc) ? 1 : 0;
   const on = T.filter((u) => u.st == 'on').length, mangkir = T.filter((u) => u.st == 'idle' || (hrNow() >= 9 && hrNow() < 16 && u.st == 'off'));
-  const dot = { on: '#00b894', idle: '#ff9f43', off: '#b2bec3', done: '#54a0ff' };
+  const dot = { on: '#00b894', idle: '#ff9f43', off: '#b2bec3', done: '#54a0ff', libur: '#dfe4ea' };
   return `<div class="cd"><div class="row" style="margin:0 0 4px"><h3 style="margin:0">📍 Lokasi & kehadiran tim</h3><small class="mu">${on}/${T.length} aktif</small></div>
 <small class="mu">Posisi dibagikan oleh HP karyawan selama jam kerja (setelah absen masuk &amp; aplikasi dibuka).</small>
 ${teamMapPending ? '<div class="map" id="tmap" style="margin-top:8px"></div>' : ''}
@@ -233,7 +233,7 @@ function toggleShare() { if (LOCMUST()) return toast('Berbagi lokasi wajib untuk
 function dashKasir() {
   const [t0, t1] = todayR(), mine = S.sales.filter((s) => s.u == U.n && s.t >= t0 && s.t <= t1), tot = mine.reduce((a, s) => a + s.tot - (s.rtot || 0), 0), cash = mine.filter((s) => s.pay == 'Tunai').reduce((a, s) => a + s.tot - (s.rtot || 0), 0);
   const td = myToday(), last = td[td.length - 1], inn = last && last.k == 'in', byPay = {}; mine.forEach((s) => { const k = s.pay == 'Piutang' ? 'Kredit' : s.pay; byPay[k] = (byPay[k] || 0) + s.tot - (s.rtot || 0); });
-  return heroCard('Penjualan Anda hari ini', rp(tot), mine.length + ' transaksi', null, [['Tunai di laci', rp(cash)], ['Rata-rata', rp(mine.length ? tot / mine.length : 0)], ['Status', inn ? 'Sudah absen' : 'Belum absen']])
+  return heroCard('Penjualan Anda hari ini', rp(tot), mine.length + ' transaksi', null, [['Tunai di laci', rp(cash)], ['Rata-rata', rp(mine.length ? tot / mine.length : 0)], ['Absensi', absState(U.n).lb]])
     + (U.r == 'spg' && typeof spgTasks == 'function' ? spgTasks() : '')
     + (typeof myCal == 'function' ? myCal() : '')
     + tiles2([['pos', '🛒', 'Mulai jual', 0, '#22366e'], ['his', '🧾', 'Riwayat', 0, '#54a0ff'], ['abs', '🕒', inn ? 'Absen pulang' : 'Absen masuk', 0, '#20bf6b'], ['chat', '💬', 'Chat', 0, '#4b7bec']])

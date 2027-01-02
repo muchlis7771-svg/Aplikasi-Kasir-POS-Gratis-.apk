@@ -648,7 +648,7 @@ const APP = {
         if (await limited(env, 'ovrpin:' + sid + ':' + uname.toLowerCase(), 5, 6e5)) return J({ e: 'Terlalu banyak percobaan. Coba lagi 10 menit lagi' }, 429);
         const O = (await env.DB.prepare("SELECT name,pin_hash FROM staff WHERE store_id=? AND role='owner' LIMIT 3").bind(sid).all()).results;
         for (const o of O) if (PIN.test(String(b.pin || '')) && (await same(o.pin_hash, await hp(String(b.pin), sid, o.name)))) {
-          if (ctx) ctx.waitUntil(logAct(env, 'staff', uname, uname, sid, 'override kredit', 'disetujui ' + o.name + ' · nota ' + b.no, ip).catch(() => {}));
+          if (ctx) ctx.waitUntil(logAct(env, 'staff', uname, uname, sid, /^pu-/.test(b.no) ? 'izin harga di bawah modal' : 'override kredit', 'disetujui ' + o.name + ' · nota ' + b.no, ip).catch(() => {}));
           return J({ by: o.name, tok: await sign(env, { k: 'ovr', sid, u: uname, no: b.no, by: o.name, ...(Number.isFinite(+b.amt) && b.amt != null ? { amt: Math.round(+b.amt) } : {}), exp: Date.now() + 45 * DAY }) });
         }
         return J({ e: 'PIN pemilik salah' }, 400);
@@ -691,7 +691,7 @@ const APP = {
             if (x.k == 'cred' && x.op && role != 'owner') { rej.push({ no: x.no, e: 'persetujuan limit kredit hanya oleh pemilik' }); continue; }
             const ev = { ...x, u: uname, r: role, rt }; delete ev.rtk;
             // persetujuan limit/tempo: token harus dari PIN pemilik untuk nota INI. Nota tidak pernah ditolak (barang sudah keluar), hanya ditandai supaya pemilik tahu.
-            if ((x.k == 'sale' || x.k == 'to') && x.ovr && typeof x.ovr == 'object') { const { tok, ...o } = x.ovr; delete o.bad; if (role == 'owner' && !o.to) o.by = uname; else if (TO && TO.ovr && TO.ovr.ok && o.to && (+x.tot || 0) <= (+TO.tot || 0)) { o.by = TO.ovr.by; o.ok = 1; } /* persetujuan yang sudah terbukti di TO-nya */ else {
+            if ((x.k == 'sale' || x.k == 'to' || x.k == 'pu') && x.ovr && typeof x.ovr == 'object') { const { tok, ...o } = x.ovr; delete o.bad; if (role == 'owner' && !o.to) o.by = uname; else if (TO && TO.ovr && TO.ovr.ok && o.to && (+x.tot || 0) <= (+TO.tot || 0)) { o.by = TO.ovr.by; o.ok = 1; } /* persetujuan yang sudah terbukti di TO-nya */ else {
               delete o.self; delete o.ok; delete o.to; const v = tok ? await verify(env, tok) : null;
               if (v && v.k == 'ovr' && v.sid == sid && v.no == x.no && v.u == uname && (v.amt == null || v.amt >= (+x.tot || 0))) { o.by = v.by; o.ok = 1; }
               else { let hit = ''; if (o.prf) for (const w of (await env.DB.prepare("SELECT name,pin_hash FROM staff WHERE store_id=? AND role='owner' LIMIT 3").bind(sid).all()).results) if (await same(o.prf, await hmac(w.pin_hash, [x.no, x.cu || '', x.tot].join('|')))) { hit = w.name; break; } if (hit) { o.by = hit; o.ok = 1; } else o.bad = 1; } // disetujui tanpa internet: bukti dicocokkan dengan PIN pemilik yang berlaku

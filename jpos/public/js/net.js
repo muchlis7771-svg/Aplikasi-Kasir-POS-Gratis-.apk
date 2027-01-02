@@ -34,7 +34,7 @@ const canNet = () => !!AP && navigator.onLine;
 /* ---------- sinkron: kirim antrian, tarik kejadian baru ---------- */
 const SY = { state: 'idle', last: 0, err: '' };
 let syncing = false, kt = null;
-function kick() { clearTimeout(kt); kt = setTimeout(sync, 700); }
+function kick() { clearTimeout(kt); kt = setTimeout(syAuto, 700); }
 async function sync() {
   if (syncing || !S || !S.srv || !canNet() || S.locked) return; if (!TK()) { if (U && !S.reauth) { S.reauth = true; updBadge(); } return; }
   // numpang tiap sync (kejadian: buka app, selesai transaksi, dll) utk kirim snapshot kalau sudah
@@ -53,11 +53,11 @@ async function sync() {
     if (!S.rtbCk) { const r = await api('/api/ev?since=0&k=rtb'); if (S !== S0) return; for (const e of r.items) if (e.k == 'rtb' && !(S.rtb || []).some((x) => x.no == e.no) && !(S.lastRstSel > e.t || S.lastRstAll > e.t)) { delete S.done[e.no]; if (apply(e)) n++; } if (r.items.every((e) => e.k == 'rtb')) S.rtbCk = 1; } // server lama (sebelum v227 / setelah mundur) mengabaikan saringan k dan mengirim SEMUA catatan: jangan pernah diterapkan ulang. Sekali saja: retur beli yang sempat lewat saat perangkat ini masih memakai versi lama
     if (!(S.toCk >= 3)) { if (await toCatchup()) n++; if (S !== S0) return; } // sekali saja: catatan Sales TO yang lewat saat perangkat ini masih versi lama
     await chatFlush(); if (S !== S0) return;
-    SY.state = 'ok'; SY.last = S.lt = Date.now(); S.reauth = false; save(); mtSync();
+    syOk(); SY.state = 'ok'; SY.last = S.lt = Date.now(); S.reauth = false; save(); mtSync();
     if (typeof publishCatalog == 'function') publishCatalog();
   } catch (e) {
     if (S !== S0) return;
-    SY.state = e.net ? 'off' : 'err'; SY.err = e.message;
+    SY.state = e.net ? 'off' : 'err'; SY.err = e.message; if (e.net || e.status >= 500 || e.status == 429) syFail();
     if (e.status == 401) { S.reauth = true; S.reauthDup = !!(e.body && e.body.dupSess); }
     else if (e.status == 402) { stApply(e.body); SY.state = 'exp'; }
     else if (e.status == 403 && /suspend/i.test(e.message)) { S.locked = e.message; save(); }
@@ -74,17 +74,17 @@ function updBadge() {
     else if (!navigator.onLine || SY.state == 'off') { t = q ? 'Offline · ' + q : 'Offline'; c = 'off'; i = 'wifi0'; full = q ? q + ' data menunggu sinyal, tersimpan aman di perangkat' : 'Tidak ada internet, transaksi tetap tersimpan'; }
     else if (SY.state == 'sync') { t = 'Sinkron…'; c = 'on'; i = 'sync'; full = q ? 'Mengirim ' + q + ' data' : 'Mengambil data terbaru'; }
     else if (isExp() || SY.state == 'exp') { t = 'Masa aktif habis'; c = 'off'; i = 'warn'; full = 'Transaksi baru dikunci sampai diperpanjang' + (q ? ', ' + q + ' data menunggu' : ''); }
-    else if (SY.state == 'err') { t = q ? q + ' antrian' : 'Gagal sinkron'; c = 'wa'; i = 'warn'; full = 'Sinkron gagal, dicoba lagi otomatis'; }
+    else if (SY.state == 'err') { t = q ? q + ' antrian' : 'Gagal sinkron'; c = 'wa'; i = 'warn'; full = syNextTx() || 'Sinkron gagal, dicoba lagi otomatis'; }
     else if (SY.full) { t = 'Memori penuh'; c = 'off'; i = 'warn'; full = 'Penyimpanan HP penuh, jangan tutup aplikasi'; }
     else if ((S.rejq || []).length) { t = S.rejq.length + ' ditolak'; c = 'off'; i = 'warn'; full = 'Ada catatan yang ditolak server'; }
     else { t = q ? q + ' antrian' : 'Online'; c = q ? 'wa' : 'on'; i = q ? 'wait' : 'wifi'; full = q ? q + ' data belum terkirim' : 'Semua data sudah tersinkron'; }
   }
   b.className = 'bd ' + c + (i == 'sync' ? ' spin' : ''); b.innerHTML = ico(i) + `<span>${t}</span>`; b.title = full + ' — ketuk untuk detail';
 }
-setInterval(() => { if (U) sync(); if (ownerPinMem) autoConnect(ownerPinMem); }, 25000);
-addEventListener('online', () => { updBadge(); kick(); if (typeof R == 'function' && U) toast('Kembali online — menyinkron'); });
+setInterval(() => { if (U) syAuto(); if (ownerPinMem) autoConnect(ownerPinMem); }, 25000);
+addEventListener('online', () => { SY.next = 0; updBadge(); kick(); if (typeof R == 'function' && U) toast('Kembali online — menyinkron'); });
 addEventListener('offline', () => { updBadge(); if (U) toast('Mode offline: transaksi tetap tersimpan'); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && U) kick(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && U) { SY.next = 0; kick(); } });
 
 // status toko dari server: masa aktif, paket, nama
 function stApply(st) { if (!st || !S) return; const was = isExp(); if (st.exp != null) S.exp = +st.exp || 0; if (st.plan) S.plan = st.plan; if (st.sn) S.name = st.sn; if (st.tier) { S.tier = st.tier; S.tn = st.tn; S.pf = st.pf; S.lim = st.lim; S.pm = st.pm || {}; } save(); if (U && was != isExp()) setTimeout(R, 0); }

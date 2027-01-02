@@ -5,7 +5,7 @@ Set-Location $PSScriptRoot
 $Url = 'https://aplikasi-kasir-pos-gratis--apk.muchlis7771.workers.dev'
 $env:WRANGLER_HIDE_BANNER = 'true'
 $Out = Join-Path $PSScriptRoot '..\jpos-backup'; $Now = Get-Date -Format 'yyyyMMdd-HHmm'
-$Isi = @('jpos', 'wrangler.toml', 'jpos-lokal.sh', 'jpos-lokal.ps1', 'PANDUAN-LOKAL.md', 'CATATAN-v237.md', 'apk-lokal', '.gitignore', '.gitattributes') | Where-Object { Test-Path $_ }
+$Isi = @('jpos', 'wrangler.toml', 'jpos-lokal.sh', 'jpos-lokal.ps1', 'PANDUAN-LOKAL.md', 'CATATAN-v238.md', 'apk-lokal', '.gitignore', '.gitattributes') | Where-Object { Test-Path $_ }
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
 function Ada($n) { [bool](Get-Command $n -ErrorAction SilentlyContinue) }
 function Berhenti($t) { Write-Host $t -ForegroundColor Red; exit 1 }

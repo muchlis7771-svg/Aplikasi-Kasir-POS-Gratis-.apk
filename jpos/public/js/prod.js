@@ -73,8 +73,8 @@ function prodForm(id, sku, then, isIng) {
 ${isIng ? '' : `<div><small class="mu">SKU / barcode</small><div class="srch" style="margin-top:2px"><input id="fk" placeholder="SKU / barcode" value="${esc(p ? p.sku || '' : sku || '')}"><button class="gh" id="fsc" title="Scan barcode yang sudah ada">▣ Scan</button><button class="gh" id="fgen" title="Belum ada barcode? Buat otomatis">＋ Buat</button></div></div>
 <input id="fsup" list="supl" placeholder="Supplier (untuk filter saat order)" value="${esc(p ? p.sup || '' : '')}"><datalist id="supl">${[...new Set([...(S.sup || []).filter((x) => !x.x).map((x) => x.n), ...S.p.map((x) => x.sup).filter(Boolean)])].map((c) => `<option value="${esc(c)}">`).join('')}</datalist>`}
 <div class="fm2">${isIng ? '<input id="fp" type="hidden" value="0">' : '<input id="fp" type="number" placeholder="Harga jual (Rp) *" value="' + (p ? p.pr : '') + '">'}<input id="fh" type="number" placeholder="${isIng ? 'Harga beli / satuan (Rp)' : 'HPP / harga beli (Rp)'}" value="${p ? p.co : ''}"></div><div id="fmw" class="fm"></div>
-<div class="fm2">${p ? '' : '<input id="fs" type="number" placeholder="Stok awal">'}<input id="fm" type="number" placeholder="Stok minimum" value="${p ? p.min ?? 10 : 10}"></div>
-${isIng ? '' : `<div class="cd info" style="padding:10px"><b>🛎️ Pesan dari meja (QR)</b><div class="fm2" style="margin-top:6px"><input id="fo" type="number" placeholder="Harga khusus pesan-meja (kosong = sama)" value="${p && p.opr ? p.opr : ''}"><input id="fu" placeholder="Satuan (pcs/dus/kg)" value="${esc(p ? p.u || '' : '')}"></div><label class="row" style="margin:6px 0 0"><span>Tampilkan di menu pesan-meja</span><input type="checkbox" id="fon" ${!p || p.on !== false ? 'checked' : ''}></label></div>
+<div class="fm2">${isIng ? '' : `<label><small class="mu">Satuan jual (wajib)</small><input id="fu" list="ful" maxlength="20" placeholder="pcs, pak, dus, kg" value="${esc(p ? p.u || '' : '')}"><datalist id="ful">${[...new Set([...S.p.map((x) => x.u).filter(Boolean), 'pcs', 'pak', 'dus', 'lusin', 'bal', 'kg', 'botol'])].map((c) => `<option value="${esc(c)}">`).join('')}</datalist></label>`}<label><small class="mu">Stok minimum</small><input id="fm" type="number" placeholder="Stok minimum" value="${p ? p.min ?? 10 : 10}"></label>${p ? '' : '<input id="fs" type="number" style="grid-column:1/-1" placeholder="Stok awal">'}</div>
+${isIng ? '' : `<div class="cd info" style="padding:10px"><b>🛎️ Pesan dari meja (QR)</b><div class="fm2" style="margin-top:6px"><input id="fo" type="number" style="grid-column:1/-1" placeholder="Harga khusus pesan-meja (kosong = sama)" value="${p && p.opr ? p.opr : ''}"></div><label class="row" style="margin:6px 0 0"><span>Tampilkan di menu pesan-meja</span><input type="checkbox" id="fon" ${!p || p.on !== false ? 'checked' : ''}></label></div>
 <div><b>Foto produk</b><div class="row" style="margin:4px 0"><img id="fpi" src="${p && p.img ? p.img : ''}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;${p && p.img ? '' : 'display:none'}" alt=""><div class="wrap" style="flex:1"><button type="button" class="gh" id="fcam">📷 Kamera</button><label class="gh">🖼️ Galeri<input id="fi" type="file" accept="image/*" style="display:none"></label>${p && p.img ? '<button type="button" class="gh d" id="fimx">Hapus foto</button>' : ''}</div></div></div>
 <div><b>Diskon grosir bertingkat</b><br><small class="mu">Minimal qty → diskon %. Boleh berlapis, mis. 10+5 = 10% lalu 5%. Yang dipakai selalu tingkat tertinggi yang tercapai, tidak dijumlah.</small><div id="tr"></div><button class="gh" id="ta">+ Tingkat</button></div>
 ${S.set.biz == 'cafe' ? `<div><b>🧂 Resep (bahan baku per 1 ${p && p.u ? esc(p.u) : 'porsi'} terjual)</b><br><small class="mu">Stok bahan baku otomatis terpotong tiap menu ini laku. Kosongkan jika tidak perlu.</small><div id="rcp"></div><button class="gh" id="rcadd">+ Bahan</button></div>` : ''}`}
@@ -82,7 +82,7 @@ ${S.set.biz == 'cafe' ? `<div><b>🧂 Resep (bahan baku per 1 ${p && p.u ? esc(p
   const tr = (p && p.tiers ? p.tiers : []).map((t) => ({ ...t })); const draw = () => { const el = $('#tr', m); if (el) el.innerHTML = tr.map((t, i) => `<div class="fm2" style="grid-template-columns:90px 1fr 36px;margin:6px 0"><input type="number" min="2" placeholder="Min qty" value="${t.min || ''}" data-i="${i}" data-f="min"><input placeholder="Diskon % (mis. 5 atau 10+5)" value="${esc(t.d || '')}" data-i="${i}" data-f="d"><button class="gh d" data-del="${i}">✕</button></div>`).join(''); };
   const rcp = (p && Array.isArray(p.rcp) ? p.rcp : []).map((r) => ({ ...r })), drawR = () => { const el = $('#rcp', m); if (el) el.innerHTML = rcp.map((r, i) => rcpRowH(r, i)).join('') || '<small class="mu">Belum ada bahan baku di resep ini.</small>'; };
   // cek margin langsung saat harga jual, HPP, atau diskon grosir diubah
-  const fmw = () => { const el = $('#fmw', m); if (!el || isIng) return; const pr = num($('#fp', m).value), co = num($('#fh', m).value), L = mgnChk(pr, co, tr.filter((t) => t.min > 1), pr && p && pr == p.pr ? p.id : ''); el.innerHTML = pr > 0 && co > 0 ? (L.length ? mgnH(L) : `<small class="gr">Laba ${rp(pr - co)}/unit · margin ${mgnTx(mgnPct(pr, co))}</small>`) : ''; };
+  const fmw = () => { const el = $('#fmw', m); if (!el || isIng) return; const pr = num($('#fp', m).value), co = num($('#fh', m).value), L = mgnChk(pr, co, tr.filter((t) => t.min > 1), pr && p && pr == p.pr ? p.id : ''); el.innerHTML = pr > 0 && co > 0 ? (L.length ? mgnH(L) : `<small class="gr">Laba ${rp(pr - co)}/unit · margin ${mgnTx(mgnPct(pr, co))}</small>`) + (hrgCek({ pr, co, tiers: tr.filter((t) => t.min > 1 && cfac(t.d) < 1), opr: num(($('#fo', m) || {}).value) || 0 }, p).length ? `<div class="mwarn b">${ico('lock')}<span>Harga atau grosir ini tidak lebih tinggi dari HPP. Menyimpannya butuh PIN pemilik dan alasan.</span></div>` : '') : pr > 0 ? '<small class="or">HPP belum diisi, jadi laba dan batas rugi belum bisa diperiksa.</small>' : ''; };
   draw(); drawR(); fmw(); m.addEventListener('input', () => setTimeout(fmw, 0)); m.addEventListener('click', () => setTimeout(fmw, 0));
   m.addEventListener('input', (e) => {
     const i = e.target.dataset.i; if (i != null) tr[i][e.target.dataset.f] = e.target.dataset.f == 'min' ? num(e.target.value) : e.target.value.replace(/[^\d.,+]/g, '');
@@ -107,7 +107,9 @@ ${S.set.biz == 'cafe' ? `<div><b>🧂 Resep (bahan baku per 1 ${p && p.u ? esc(p
     else { d.b = $('#fb', m).value.trim(); d.opr = num($('#fo', m).value) || 0; d.u = $('#fu', m).value.trim(); d.on = $('#fon', m).checked; d.sup = $('#fsup', m).value.trim(); d.tiers = tr.filter((t) => t.min > 1 && cfac(t.d) < 1).map((t) => ({ min: t.min, d: t.d })); if (S.set.biz == 'cafe') d.rcp = rcp.filter((r) => r.id && r.q > 0); }
     const co = num($('#fh', m).value); if (!p) { d.co = co; d.s0 = num(($('#fs', m) || {}).value); } else if (co != p.co) d.co = co;
     if (imgD && imgD != (p && p.img)) d.img = imgD; else if (imgRm) d.img = '';
-    emit('pu', { p: d }); m.close(); R(); toast((isIng ? 'Bahan baku' : 'Produk') + ' disimpan'); if (typeof then == 'function') try { then(d.id); } catch (e) { }
+    if (!isIng && !d.u) { $('#fu', m).focus(); return toast('Isi satuan jual dulu, mis. pcs, pak, atau dus'); }
+    const gt = isIng ? {} : await hrgGate({ ...d, co }, p, n); if (!gt) return;
+    emit('pu', { p: d, ...gt }); m.close(); R(); toast((isIng ? 'Bahan baku' : 'Produk') + ' disimpan'); if (typeof then == 'function') try { then(d.id); } catch (e) { }
   };
   const ar = $('#ar', m); if (ar) ar.onclick = () => { if (confirm('Arsipkan ' + p.n + '? ' + (isIng ? 'Bahan baku' : 'Produk') + ' disembunyikan (riwayat tetap ada).')) { emit('pu', { p: { id: p.id, x: 1 } }); m.close(); R(); } };
 }
@@ -243,7 +245,7 @@ ${U.r == 'owner' ? `<div class="wrap" style="margin-top:6px"><button class="gh a
   draw();
 }
 /* ---- impor / template ---- */
-const PCOL = { nama: 'n', produk: 'n', 'nama produk': 'n', kategori: 'c', sku: 'sku', barcode: 'sku', 'harga jual': 'pr', harga: 'pr', hpp: 'co', 'harga beli': 'co', stok: 's0', 'stok awal': 's0', min: 'min', 'stok minimum': 'min' };
+const PCOL = { nama: 'n', produk: 'n', 'nama produk': 'n', kategori: 'c', sku: 'sku', barcode: 'sku', 'harga jual': 'pr', harga: 'pr', hpp: 'co', 'harga beli': 'co', stok: 's0', 'stok awal': 's0', min: 'min', 'stok minimum': 'min', satuan: 'u', unit: 'u' };
 function impProd(el) {
   const f = el.files[0]; el.value = ''; if (!f) return; if (!window.XLSX) return toast('Pustaka Excel belum termuat');
   const r = new FileReader();
@@ -255,14 +257,15 @@ function impProd(el) {
       const items = rows.slice(hi + 1, hi + 2001).map((x) => { const o = {}; map.forEach((k, i) => { if (k) o[k] = x[i]; }); return o; }).filter((o) => String(o.n || '').trim() && num(o.pr) > 0);
       if (!items.length) return toast('Tidak ada baris valid. Pakai kolom: Nama, Kategori, SKU, Harga Jual, HPP, Stok');
       if (!confirm(items.length + ' produk akan diimpor (SKU yang sama = perbarui harga). Lanjutkan?')) return;
-      let nw = 0, up = 0;
+      let nw = 0, up = 0, rg = [];
       for (const o of items) {
         const sku = String(o.sku || '').trim(), ex = sku ? S.p.find((p) => !p.x && p.sku == sku) : null;
         const d = { id: ex ? ex.id : 'p' + uid(), n: String(o.n).trim(), c: String(o.c || 'Umum').trim() || 'Umum', pr: num(o.pr), sku, min: o.min === '' || o.min == null ? 10 : num(o.min) };
-        if (ex) { d.co = num(o.co) || ex.co; up++; } else { d.co = num(o.co); d.s0 = num(o.s0); nw++; }
+        const u = String(o.u || '').trim(); if (u || !ex) d.u = u || 'pcs'; d.co = num(o.co) || (ex ? ex.co : 0); if (hrgCek(d, ex).length) { rg.push(d.n); continue; }
+        if (ex) up++; else { d.s0 = num(o.s0); nw++; }
         emit('pu', { p: d });
       }
-      R(); toast(nw + ' baru, ' + up + ' diperbarui');
+      R(); toast(nw + ' baru, ' + up + ' diperbarui'); if (rg.length) alertBox(rg.length + ' produk dilewati karena harganya tidak lebih tinggi dari HPP: ' + rg.slice(0, 15).join(', ') + (rg.length > 15 ? ', dan lainnya' : '') + '. Ubah lewat Edit produk dengan PIN pemilik.', 'Sebagian dilewati');
     } catch (e) { console.error(e); toast('File tidak bisa dibaca'); }
   };
   r.readAsArrayBuffer(f);

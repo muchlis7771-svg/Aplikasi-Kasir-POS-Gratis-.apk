@@ -1,3 +1,23 @@
+# v238: penjaga lapangan (harga, kredit, absensi, sinkron, log)
+
+Audit lengkap: https://claude.ai/artifact/NaAU9vyr6MpJh9mXFFhTNz
+
+| File | Isi |
+|---|---|
+| `public/js/jaga.js` (baru) | `absState` (satu status absensi, jam server, shift malam), `hrgGate` (harga ≤ HPP butuh PIN), `lwwE`/`lwwQ` (edit ganda), jeda kirim ulang, `cicH` (cicilan per nota), `menuLock`, papan ketik |
+| `public/js/core.js` | `pu`/`cu` hanya mengirim kolom yang berubah; kelebihan bayar tidak lagi hilang |
+| `public/js/prod.js`, `xls.js`, `buy.js` | Satuan wajib; impor melewati harga ≤ HPP; potongan supplier tidak bisa membuat laba Rp0 |
+| `public/js/kontrol.js` | Alasan wajib untuk izin kredit; log aksi: area, pengguna, backup, izin harga |
+| `public/js/team.js`, `absen.js`, `shift.js`, `gaji.js`, `dash.js`, `kirim.js`, `webcap.js` | Memakai `absState`; toleransi mengikuti pengaturan; alarm diam pada hari libur |
+| `public/js/net.js`, `antrean.js` | Jeda 5–120 detik, jadwal percobaan berikutnya, peringatan jam HP, daftar edit ganda |
+| `public/js/retur.js`, `pos.js`, `main.js`, `css/store.css` | Foto retur atau alasan; riwayat pembayaran; menu terkunci; satu angka jarak bawah |
+| `worker/worker.js` | Izin harga (`pu.ovr`) diperiksa dengan token yang sama seperti izin kredit |
+| `uji/jaga-harga.mjs` (baru) | 6 uji izin harga, hanya server lokal |
+
+**Database:** tidak ada migrasi. **Tidak diubah:** hitungan gaji dan lembur.
+
+---
+
 # v237: Minta muat barang Kanvas hidup lagi
 
 **Akar masalah.** Semua berkas js berbagi satu ruang nama. Sejak 16 Des 2026 `hub.js` (panel JKonv) punya fungsi `kvLoad()` yang menimpa `kvLoad()` milik `kanvas.js`. Tombol "Minta muat barang" dan "Muat barang" admin menjalankan fungsi yang salah, tanpa error. Bukan masalah izin: peran `kanvas` memang sudah boleh.

@@ -4,7 +4,7 @@
 
 /* ---------- legenda diskon bertingkat ---------- */
 const tierAny = () => actProds().find((p) => (p.tiers || []).length > 1) || actProds().find((p) => (p.tiers || []).length);
-const tierBtn = () => (tierAny() ? `<button class="gh tgb" type="button" onclick="tierHelp()" title="Contoh: 20+ −10% artinya beli 20 atau lebih, harga turun 10%">${ico('info')} Arti 20+ −10%</button>` : '');
+const tierBtn = () => (tierAny() ? `<button class="gh tgb" type="button" onclick="tierHelp()" title="Contoh: 20+ −10% artinya beli 20 atau lebih, harga turun 10%">${ico('info')} Cara baca grosir</button>` : '');
 function tierHelp() {
   const p = tierAny(); if (!p) return; const T = p.tiers.slice().sort((a, b) => a.min - b.min);
   const m = modal(`<h3>Cara baca diskon grosir</h3><p style="margin:0">Angka di depan adalah jumlah minimal, angka di belakang potongan harganya. Contoh <b>${esc(p.n)}</b>, harga normal ${rp(p.pr)}:</p><div class="tleg">${T.map((t) => `<div><i>${t.min}+ −${esc(String(t.d))}%</i><span>Beli ${t.min} atau lebih, harga jadi <b>${rp(Math.round(p.pr * cfac(t.d)))}</b> per unit</span></div>`).join('')}</div><small class="mu">Potongan dihitung otomatis di keranjang dari jumlah satu barang yang sama. Yang dipakai hanya tingkat tertinggi yang tercapai, tidak dijumlah. Tulisan seperti 10+5% berarti dipotong 10%, lalu sisanya dipotong 5% lagi.</small><button class="pr" id="ok">Mengerti</button>`);
@@ -24,7 +24,7 @@ function credWarnH() {
 async function credGate(tot) {
   if (cPay != 'Piutang' || !cCu) return {}; const K = credChk(cCu, Math.max(0, tot - Math.min(cDp || 0, tot)), crXo(cCu)); if (!K) return {};
   const crw = K.od > 0 ? { crw: { od: K.od, n: K.nOd, d: K.days } } : {};
-  if (U.r == 'owner') return !K.over && !K.od ? {} : confirm(credMsg(K) + '\n\nSebagai pemilik, tetap lanjutkan? Keputusan ini dicatat di log.') ? { ovr: { by: U.n, self: 1, why: K.why.length ? K.why : ['tempo'], over: K.over, od: K.od }, ...crw } : null;
+  if (U.r == 'owner') return !K.over && !K.od ? {} : ovrAsk({ ...K, why: K.why.length ? K.why : ['tempo'] }, '', tot, { self: 1, ttl: 'Tetap beri kredit?' }).then((r) => (r ? { ovr: r, ...crw } : null));
   if (!K.why.length) return K.od > 0 ? (confirm(credMsg(K) + '\n\nTetap simpan order kredit ini? Peringatan ini dicatat di log.') ? crw : null) : {};
   const no = (U.r == 'sales_to' ? 'to-' : 'sale-') + S.dv + TABX + '-' + S.seq++, r = await ovrAsk(K, no, tot); return r ? { ovr: r, no, ...crw } : null;
 }
@@ -43,13 +43,13 @@ async function ovrLocal(pin, K, no, tot) {
   for (const o of O) if (o.h == (await sha(SID + ':' + o.n.toLowerCase() + ':' + pin))) { if (S.ovf) S.ovf.t = []; return { by: o.n, off: 1, ...(S.srv ? { prf: await ovrProof(pin, o.n, no, K.c.id, tot) } : {}) }; }
   ovrFail(K.c.id); throw new Error('PIN pemilik salah');
 }
-function ovrAsk(K, no, tot) {
+function ovrAsk(K, no, tot, o = {}) { // o: { ttl, txt, ph, self } — self = pemilik sendiri yang sedang masuk (nota kredit): cukup alasan, tanpa PIN
   return new Promise((res) => {
-    const m = modal(`<h3>Butuh persetujuan pemilik</h3><div class="mwarn b">${ico('warn')}<span>${credMsg(K).split('\n').map(esc).join('<br>')}</span></div><div class="fm nofl"><label><small class="mu">Alasan</small><input id="ovw" maxlength="120" placeholder="mis. sudah janji bayar Jumat" autocomplete="off"></label><label><small class="mu">PIN pemilik</small><input id="ovp" type="password" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="4–8 angka"></label></div><small class="mu">Pemilik mengetik PIN sendiri. Nama pemilik, waktu, dan alasan tersimpan di nota dan log aksi sensitif.</small><small class="rd" id="ove" role="alert"></small><div class="fm2"><button class="gh" id="ovx">Batal</button><button class="pr" id="ok">Setujui</button></div>`);
-    let done = 0; const end = (v) => { if (done) return; done = 1; m.close(); res(v); }; m.onclose = () => end(null); $('#ovx', m).onclick = () => end(null); $('#ovp', m).focus();
+    const m = modal(`<h3>${esc(o.ttl || 'Butuh persetujuan pemilik')}</h3><div class="mwarn b">${ico('warn')}<span>${(o.txt || credMsg(K)).split('\n').map(esc).join('<br>')}</span></div><div class="fm nofl"><label><small class="mu">Alasan (wajib)</small><input id="ovw" maxlength="120" placeholder="${esc(o.ph || 'mis. sudah janji bayar Jumat')}" autocomplete="off"></label><label ${o.self ? 'hidden' : ''}><small class="mu">PIN pemilik</small><input id="ovp" type="password" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="4–8 angka"></label></div><small class="mu">${o.self ? '' : 'Pemilik mengetik PIN sendiri. '}Nama, waktu, dan alasan tersimpan di log aksi sensitif.</small><small class="rd" id="ove" role="alert"></small><div class="fm2"><button class="gh" id="ovx">Batal</button><button class="pr" id="ok">Setujui</button></div>`);
+    let done = 0; const end = (v) => { if (done) return; done = 1; m.close(); res(v); }; m.onclose = () => end(null); $('#ovx', m).onclick = () => end(null); $('#ovw', m).focus();
     $('#ovp', m).onkeydown = (e) => { if (e.key == 'Enter') $('#ok', m).click(); };
     $('#ok', m).onclick = () => busy($('#ok', m), async () => {
-      const pin = $('#ovp', m).value.trim(), note = $('#ovw', m).value.trim(), er = $('#ove', m); er.textContent = ''; if (!/^\d{4,8}$/.test(pin)) { er.textContent = 'Isi PIN pemilik, 4–8 angka'; return; }
+      const pin = $('#ovp', m).value.trim(), note = $('#ovw', m).value.trim(), er = $('#ove', m); er.textContent = ''; if (note.length < 4) { er.textContent = 'Tulis alasannya dulu'; $('#ovw', m).focus(); return; } if (o.self) return end({ by: U.n, self: 1, why: K.why, over: K.over, od: K.od, note }); if (!/^\d{4,8}$/.test(pin)) { er.textContent = 'Isi PIN pemilik, 4–8 angka'; return; }
       try {
         let v; if (S.srv && canNet()) { try { v = await post('/api/ovr/auth', { pin, no, cu: K.c.id, amt: tot }); v = { by: v.by, tok: v.tok }; S.ovf = null; } catch (e) { if (!e.net) { if (e.status == 400) ovrFail(K.c.id); throw e; } v = await ovrLocal(pin, K, no, tot); } } else v = await ovrLocal(pin, K, no, tot);
         end({ ...v, why: K.why, over: K.over, od: K.od, note });
@@ -86,19 +86,20 @@ ${row('Uang masuk tercatat', rp(W.inn))}${row('Uang keluar tercatat', '−' + rp
 /* ============ LOG AKSI SENSITIF ============
    Disusun otomatis dari kejadian yang sudah ada (tidak ada tabel baru), jadi sama di semua perangkat dan TIDAK ikut terhapus saat reset data.
    alogPre(e) dipanggil apply() sebelum kejadian diterapkan; mengembalikan fungsi yang dijalankan sesudahnya untuk mencatat perubahan nyata. */
-const ALC = { harga: 'Harga & diskon', kredit: 'Kredit outlet', nota: 'Koreksi nota', reset: 'Reset data', setelan: 'Pengaturan', retur: 'Retur supplier' };
+const ALC = { harga: 'Harga & diskon', kredit: 'Kredit outlet', nota: 'Koreksi nota', reset: 'Reset data', area: 'Area & pembagian outlet', akses: 'Pengguna & hak akses', data: 'Backup & pemulihan', setelan: 'Pengaturan', retur: 'Retur supplier' };
 const tierS = (T) => (T || []).slice().sort((a, b) => a.min - b.min).map((t) => t.min + '+ −' + t.d + '%').join(', ') || 'tanpa grosir';
 function alogAdd(e, c, m) { S.alog = S.alog || []; S.alog.push({ no: e.no, t: e.t, u: e.u, r: e.r || '', c, m: String(m).slice(0, 400) }); if (S.alog.length > 1500) S.alog = S.alog.slice(-1500); }
 function alogPre(e) {
   const k = e.k, q = e.p || {}, cc = e.c || {};
   if (k == 'pu') {
-    const p = prod(q.id); if (!p) return null; const o = { pr: p.pr, co: p.co, t: tierS(p.tiers), x: !!p.x, n: p.n };
-    return () => { const n = [], t = tierS(p.tiers); if (p.pr != o.pr) n.push('harga jual ' + rp(o.pr) + ' → ' + rp(p.pr)); if (p.co != o.co) n.push('HPP ' + rp(o.co) + ' → ' + rp(p.co)); if (t != o.t) n.push('diskon grosir ' + o.t + ' → ' + t); if (!!p.x != o.x) n.push(p.x ? 'diarsipkan' : 'diaktifkan lagi'); if (n.length) alogAdd(e, 'harga', p.n + ': ' + n.join(' · ')); };
+    const rg = () => { const p = prod(q.id), L = p && ['pr', 'co', 'tiers', 'opr'].some((f) => f in q) && (e.vt || e.ovr) ? hrgRugi(p.pr, p.co, p.tiers, p.opr) : [], v = e.ovr; if (L.length) alogAdd(e, 'harga', '⚠ ' + p.n + ': ' + L.join('; ') + ' · ' + (!v ? 'TANPA persetujuan pemilik' : v.bad ? 'persetujuan TIDAK SAH' : 'disetujui PIN ' + v.by + (v.off ? ' (tanpa internet)' : '')) + (v && v.note ? ' · alasan: ' + v.note : '')); };
+    const p = prod(q.id); if (!p) return e.vt || e.ovr ? rg : null; const o = { pr: p.pr, co: p.co, t: tierS(p.tiers), x: !!p.x, n: p.n };
+    return () => { const n = [], t = tierS(p.tiers); if (p.pr != o.pr) n.push('harga jual ' + rp(o.pr) + ' → ' + rp(p.pr)); if (p.co != o.co) n.push('HPP ' + rp(o.co) + ' → ' + rp(p.co)); if (t != o.t) n.push('diskon grosir ' + o.t + ' → ' + t); if (!!p.x != o.x) n.push(p.x ? 'diarsipkan' : 'diaktifkan lagi'); if (n.length) alogAdd(e, 'harga', p.n + ': ' + n.join(' · ')); rg(); };
   }
   if (k == 'bdl') { const b = (S.bundle || []).find((x) => x.id == (e.id || (e.bundle || {}).id)), nm = (e.bundle || {}).n || (b || {}).n || '-'; return () => alogAdd(e, 'harga', 'Promo "' + nm + '" ' + ({ del: 'dihapus', approve: 'disetujui', reject: 'ditolak' }[e.op] || (b ? 'diubah' : 'dibuat'))); }
   if (k == 'cu') {
-    const c = cust(cc.id); if (!c) return null; const o = { term: c.term, lim: c.lim || 0, tempo: c.tempo, x: !!c.x };
-    return () => { const n = []; if (c.term != o.term) n.push(c.term == 'kredit' ? 'jadi boleh kredit' : 'jadi tunai saja'); if ((c.lim || 0) != o.lim) n.push('limit ' + rp(o.lim) + ' → ' + rp(c.lim || 0)); if (c.tempo != o.tempo) n.push('tempo ' + (o.tempo || '-') + ' → ' + c.tempo + ' hari'); if (!!c.x != o.x) n.push(c.x ? 'outlet diarsipkan' : 'outlet diaktifkan lagi'); if (n.length) alogAdd(e, 'kredit', c.n + ': ' + n.join(' · ')); };
+    const c = cust(cc.id); if (!c) return null; const o = { term: c.term, lim: c.lim || 0, tempo: c.tempo, x: !!c.x, sl: c.sl || '' };
+    return () => { const n = []; if (c.term != o.term) n.push(c.term == 'kredit' ? 'jadi boleh kredit' : 'jadi tunai saja'); if ((c.lim || 0) != o.lim) n.push('limit ' + rp(o.lim) + ' → ' + rp(c.lim || 0)); if (c.tempo != o.tempo) n.push('tempo ' + (o.tempo || '-') + ' → ' + c.tempo + ' hari'); if (!!c.x != o.x) n.push(c.x ? 'outlet diarsipkan' : 'outlet diaktifkan lagi'); if (n.length) alogAdd(e, 'kredit', c.n + ': ' + n.join(' · ')); if ((c.sl || '') != o.sl) alogAdd(e, 'area', c.n + ': penanggung jawab ' + (o.sl || 'kosong') + ' → ' + (c.sl || 'kosong')); };
   }
   if (k == 'cred' && e.op) { const r = (S.creq || []).find((x) => x.id == e.id), c = r && cust(r.cid); return () => { if (r && r.st != 'pending') alogAdd(e, 'kredit', 'Pengajuan kredit ' + (c ? c.n : r.cid) + ' dari ' + r.by + (r.st == 'ok' ? ' disetujui, limit ' + rp(r.lim) : ' ditolak')); }; }
   if (k == 'sale') return () => {
@@ -114,10 +115,16 @@ function alogPre(e) {
     return () => alogAdd(e, 'reset', (k == 'rstSel' ? 'Reset sebagian: ' + (e.parts || []).map((x) => NM[x] || x).join(', ') : k == 'rst' ? 'Reset buku akuntansi & kas' : 'Reset total') + '. ' + b);
   }
   if (k == 'set') {
-    const F = { od: 'Blokir kredit saat ada tunggakan', ppn: 'PPN', tempo: 'Tempo bawaan', qn: 'Nama merchant QRIS', qris: 'Gambar QRIS', bank: 'Rekening toko', rsig: 'Wajib tanda tangan retur' }, o = {}; for (const f in F) o[f] = JSON.stringify(S.set[f] ?? null);
-    return () => { const n = []; for (const f in F) if (JSON.stringify(S.set[f] ?? null) != o[f]) n.push(f == 'qris' || f == 'bank' ? F[f] + ' diganti' : F[f] + ': ' + (S.set[f] === true ? 'aktif' : S.set[f] === false ? 'mati' : S.set[f] === '' || S.set[f] == null ? 'kosong' : S.set[f])); if (n.length) alogAdd(e, 'setelan', n.join(' · ')); };
+    const F = { od: 'Blokir kredit saat ada tunggakan', ppn: 'PPN', tempo: 'Tempo bawaan', qn: 'Nama merchant QRIS', qris: 'Gambar QRIS', bank: 'Rekening toko', rsig: 'Wajib tanda tangan retur', jin: 'Jam masuk', absReq: 'Wajib absen', onReq: 'Absen wajib online', glat: 'Titik absensi toko' }, o = {}; for (const f in F) o[f] = JSON.stringify(S.set[f] ?? null);
+    return () => { const n = []; for (const f in F) if (JSON.stringify(S.set[f] ?? null) != o[f]) n.push(f == 'qris' || f == 'bank' || f == 'glat' ? F[f] + ' diganti' : F[f] + ': ' + (S.set[f] === true ? 'aktif' : S.set[f] === false ? 'mati' : S.set[f] === '' || S.set[f] == null ? 'kosong' : S.set[f])); if (n.length) alogAdd(e, 'setelan', n.join(' · ')); };
   }
   if (k == 'sec' && e.w == 'pin') { const c = cust(e.cu); return () => alogAdd(e, 'kredit', '⚠ PIN pemilik salah ' + e.d + '× di HP ' + e.u + (c ? ' · outlet ' + c.n : '')); }
+  if (k == 'sec' && (e.w == 'staff' || e.w == 'data') && (e.r == 'owner' || e.r == 'admin')) return () => alogAdd(e, e.w == 'data' ? 'data' : 'akses', e.d);
+  if ((k == 'wil' || k == 'rks') && Array.isArray(e.L)) { // pindah area / pembagian outlet: dicatat per tujuan, bukan per outlet
+    const P = e.L.map((x) => cust(x.id)).filter(Boolean).map((c) => [c, c.sl || '', c.sales_to_id || '', c.wil || '', c.kec || c.kab || '']);
+    return () => { const G = {}, add = (t, c) => (G[t] = G[t] || []).push(c.n); for (const [c, a, b, w, d] of P) { if ((c.sl || '') != a) add('penanggung jawab ' + (a || 'kosong') + ' → ' + (c.sl || 'kosong'), c); if ((c.sales_to_id || '') != b) add('Sales TO ' + (b || 'kosong') + ' → ' + (c.sales_to_id || 'kosong'), c); if (w && (c.wil || '') != w && c.wsrc == 'manual') add('area ' + (d || w) + ' → ' + (c.kec || c.kab || c.wil), c); } for (const t in G) alogAdd(e, 'area', G[t].length + ' outlet pindah ' + t + ': ' + G[t].slice(0, 8).join(', ') + (G[t].length > 8 ? ', dan lainnya' : '')); };
+  }
+  if (k == 'pay') return () => { const s = S.sales.find((x) => x.no == e.sale), l = s && (s.lebih || []).find((x) => x.t == e.t && x.u == e.u); if (l) alogAdd(e, 'nota', '⚠ Kelebihan bayar ' + rp(l.amt) + ' di nota ' + s.no + ' · ' + (s.cn || '-') + ' · diterima ' + e.u); };
   if (k == 'rtb') return () => { const r = (S.rtb || []).find((x) => x.no == e.no); if (r) alogAdd(e, 'retur', 'Retur ke ' + r.sn + (r.pn ? ' · ' + r.pn : '') + ' · ' + r.L.map((l) => l.n + ' ×' + l.q).join(', ') + ' · ' + rp(r.val)); };
   return null;
 }
@@ -164,6 +171,7 @@ function rtbSave() {
    File lama (isi data langsung) tetap bisa dipulihkan. Sidik PIN & sesi login tidak pernah ikut diekspor. */
 const BKV = 2, b64e = (u) => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); }, b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function bkKey(pw, salt, it) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: it }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+function bkLog(d, w) { try { emit('sec', { w: w || 'data', d: String(d).slice(0, 200) }); } catch (e) { } } // jejak backup, pemulihan, dan perubahan pengguna di log aksi sensitif
 async function bkMake(pw) {
   const D = { ...S, users: (S.users || []).map(({ h, hv, pin, ...u }) => u), eq: S.eq || [] }, data = JSON.stringify(D);
   const f = { fmt: 'jpos-backup', v: BKV, schema: 4, app: 'J-POS', sid: SID, name: S.name, t: Date.now(), counts: { produk: S.p.length, outlet: S.c.length, nota: S.sales.length, jurnal: S.j.length, po: (S.po || []).length }, sum: await sha(data) };
@@ -180,9 +188,9 @@ async function bkRead(txt, pw) { // → { d, meta } atau lempar pesan yang jelas
 }
 const bkName = () => FNAME(S.name) + '-backup-' + dkey(Date.now());
 function expBackup(now) { // now=true: langsung unduh tanpa tanya (dipakai otomatis sebelum reset data)
-  if (now === true) return bkMake('').then((t) => { saveFile(bkName() + '.json', new Blob([t], { type: 'application/json' })); toast('Backup siap'); });
+  if (now === true) return bkMake('').then((t) => { bkLog('Backup diunduh tanpa sandi'); saveFile(bkName() + '.json', new Blob([t], { type: 'application/json' })); toast('Backup siap'); });
   const m = modal(`<h3>Backup JSON</h3><small class="mu">Berisi produk, outlet, nota, dan pembukuan. PIN tidak ikut, jadi bila dipulihkan di HP lain PIN karyawan perlu dibuat ulang.</small><div class="fm nofl"><label><small class="mu">Sandi file (opsional, minimal 6 huruf / angka)</small><input id="bkp" type="password" autocomplete="new-password" placeholder="Kosongkan bila tidak perlu"></label><label><small class="mu">Ulangi sandi</small><input id="bkq" type="password" autocomplete="new-password"></label></div><small class="mu">Bila sandi lupa, file tidak bisa dibuka siapa pun, termasuk kami.</small><button class="pr" id="ok">Unduh backup</button>`);
-  $('#ok', m).onclick = () => busy($('#ok', m), async () => { const a = $('#bkp', m).value, b = $('#bkq', m).value; if (a && a.length < 6) throw new Error('Sandi minimal 6 huruf / angka'); if (a != b) throw new Error('Kedua sandi belum sama'); const t = await bkMake(a); saveFile(bkName() + (a ? '-terkunci' : '') + '.json', new Blob([t], { type: 'application/json' })); m.close(); toast(a ? 'Backup terkunci sandi siap' : 'Backup siap'); });
+  $('#ok', m).onclick = () => busy($('#ok', m), async () => { const a = $('#bkp', m).value, b = $('#bkq', m).value; if (a && a.length < 6) throw new Error('Sandi minimal 6 huruf / angka'); if (a != b) throw new Error('Kedua sandi belum sama'); const t = await bkMake(a); bkLog('Backup diunduh ' + (a ? 'dengan sandi' : 'tanpa sandi')); saveFile(bkName() + (a ? '-terkunci' : '') + '.json', new Blob([t], { type: 'application/json' })); m.close(); toast(a ? 'Backup terkunci sandi siap' : 'Backup siap'); });
 }
 async function restoreBackup(el) {
   const f = el.files[0]; el.value = ''; if (!f) return; if (S.srv) return toast('Toko online: data tersimpan di server, restore lokal tidak diperlukan.');
@@ -191,7 +199,7 @@ async function restoreBackup(el) {
     const { d, meta } = await bkRead(txt, pw), n = meta.counts || {}; if (!confirm('Pulihkan backup "' + (meta.name || '-') + '"' + (meta.t ? ' tanggal ' + tstr(meta.t) : ' (format lama)') + '?\n' + Object.entries(n).map(([k, v]) => k + ' ' + v).join(', ') + '\n\nSeluruh data toko di perangkat ini akan ditimpa.')) return;
     const H = {}; S.users.forEach((u) => (H[u.n.toLowerCase()] = u)); const dv = S.dv, seq = S.seq; d.id = SID; d.srv = false;
     d.users = (d.users || []).map((u) => (u.h || u.pin ? u : { ...u, ...(H[u.n.toLowerCase()] ? { h: H[u.n.toLowerCase()].h, hv: H[u.n.toLowerCase()].hv, pin: H[u.n.toLowerCase()].pin } : {}) })); if (!d.users.some((u) => u.n == U.n)) d.users.push(S.users.find((u) => u.n == U.n)); // PIN perangkat ini tetap dipakai
-    LS.set('jpos:s:' + SID, d); if (!loadStore(SID)) throw new Error('Backup gagal dimuat'); if (S.dv == dv) S.seq = Math.max(S.seq || 0, seq || 0); save(); flushSave(); R(); toast('Backup dipulihkan');
+    LS.set('jpos:s:' + SID, d); if (!loadStore(SID)) throw new Error('Backup gagal dimuat'); if (S.dv == dv) S.seq = Math.max(S.seq || 0, seq || 0); bkLog('Backup dipulihkan: ' + (meta.name || '-') + (meta.t ? ' tanggal ' + tstr(meta.t) : ' (format lama)')); save(); flushSave(); R(); toast('Backup dipulihkan');
   };
   try { await next(); } catch (e) {
     if (!e.pw) return toast(e.message, 6000);

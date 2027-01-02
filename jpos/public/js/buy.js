@@ -221,7 +221,7 @@ ${items.map((it, i) => `<div class="cd" style="padding:10px"><b>${esc(it.n)}</b>
   const upd = (i) => { const it = items[i], pct = sel[i], np = Math.max(it.co, Math.round(it.pr - it.save * pct / 100)); $('#ppr' + i, mm).innerHTML = pct ? `Harga jual baru <b class="gr">${rp(np)}</b> — turun ${rp(it.pr - np)}` : `Harga jual tetap ${rp(it.pr)} (hemat jadi tambahan margin Anda)`; };
   $$('[data-pp]', mm).forEach((b) => (b.onclick = () => { const i = +b.dataset.pp; sel[i] = +b.dataset.pct; $$('[data-ppc="' + i + '"]', mm).forEach((x) => (x.value = '')); $$('[data-pp="' + i + '"]', mm).forEach((x) => x.classList.toggle('on', x == b)); upd(i); }));
   $$('[data-ppc]', mm).forEach((inp) => (inp.oninput = () => { const i = +inp.dataset.ppc; sel[i] = Math.max(0, Math.min(100, +inp.value || 0)); $$('[data-pp="' + i + '"]', mm).forEach((x) => x.classList.remove('on')); upd(i); }));
-  $('#ppok', mm).onclick = () => { let n = 0; items.forEach((it, i) => { if (!sel[i]) return; const np = Math.max(it.co, Math.round(it.pr - it.save * sel[i] / 100)); if (np != it.pr) { emit('pu', { p: { id: it.id, pr: np } }); n++; } }); mm.close(); toast(n ? 'Harga jual ' + n + ' produk diperbarui' : 'Tidak ada perubahan harga'); R(); };
+  $('#ppok', mm).onclick = () => { let n = 0; items.forEach((it, i) => { if (!sel[i]) return; const np = Math.max(it.co + 1, Math.round(it.pr - it.save * sel[i] / 100)); if (np < it.pr) { emit('pu', { p: { id: it.id, pr: np } }); n++; } }); mm.close(); toast(n ? 'Harga jual ' + n + ' produk diperbarui' : 'Tidak ada perubahan harga'); R(); };
 }
 function expPO() {
   if (!window.XLSX) return toast('Pustaka Excel belum termuat');

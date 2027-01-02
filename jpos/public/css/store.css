@@ -141,7 +141,6 @@ html[data-lay=m] .hvs{display:none}html[data-lay=m] .osea span{max-width:246px}h
 /* ============ v227 ============ */
 /* bar bawah, bar keranjang & bar atas tidak pernah menutupi kolom yang sedang diisi / tombol yang dituju */
 html{scroll-padding-top:calc(72px + env(safe-area-inset-top,0));scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom,0))}
-html[data-lay=m] body.in main{padding-bottom:calc(124px + env(safe-area-inset-bottom,0))}html[data-lay=m] body[data-v=pos].in main{padding-bottom:calc(182px + env(safe-area-inset-bottom,0))}
 html[data-lay=m] body.in:has(#otab) main,html[data-lay=t] body.in:has(#otab) main{padding-bottom:calc(206px + env(safe-area-inset-bottom,0))}
 .md>.dg{scroll-padding-bottom:96px}
 html[data-lay=m] header #sy.on span{display:none}html[data-lay=m] header #sy.on{padding:0 9px;min-width:36px;justify-content:center}
@@ -204,3 +203,13 @@ html[data-lay=d] .stf1{grid-template-columns:minmax(0,1fr) 230px auto}html[data-
 .mth{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--bd)}.mth .chip{flex:none}.mth .row>b{text-align:left;min-width:0}.mth small{line-height:1.45;overflow-wrap:anywhere}.mth .wrap{margin-top:4px}
 .mtv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}.mtv>*{min-width:0;margin:0}.mtv small{display:block;color:var(--mu)}.mtv b{overflow-wrap:anywhere}.mtv label{grid-column:1/-1}.mtl{margin:6px 0}.mtl .qt{flex:none}.mtl .qt button{width:36px;height:36px}.mtl .kvrow>span:first-child{min-width:0;overflow-wrap:anywhere}.mtf{position:sticky;bottom:-40px;margin-bottom:-40px;padding-bottom:40px;z-index:2;background:var(--cd,#fff);padding-top:8px;border-top:1px solid var(--bd)}.mtf small{display:block;margin-bottom:6px}
 .mtt{font-variant-numeric:tabular-nums;min-width:380px;width:100%}.mtt th:first-child,.mtt td:first-child{position:sticky;left:0;background:var(--cd,#fff);min-width:130px;max-width:170px;overflow-wrap:anywhere}.mtt .n{padding-left:10px}.mtt tfoot td{font-weight:700;border-top:2px solid var(--bd)}.mtm2 .row>b{font-variant-numeric:tabular-nums;white-space:nowrap}.mtm2 .big>b{font-size:19px}.mtm2 .tot{border-top:1px solid var(--bd);padding-top:8px;font-weight:600}
+/* ============ v238 ============ jarak bawah: satu angka (--nava = tepi atas bar bawah) dipakai halaman, keranjang, dan chat */
+html[data-lay=m]{--nava:calc(84px + env(safe-area-inset-bottom,0))}html[data-lay=t]{--nava:calc(96px + env(safe-area-inset-bottom,0))}
+html[data-lay=m] body.in main,html[data-lay=t] body.in main{padding-bottom:calc(var(--nava) + 40px)}html[data-lay=m] body[data-v=pos].in main,html[data-lay=t] body[data-v=pos].in main{padding-bottom:calc(var(--nava) + 98px)}
+html[data-lay=m] .cartbar,html[data-lay=t] .cartbar{bottom:calc(var(--nava) + 2px)!important}
+html[data-lay=m] .chatbub,html[data-lay=t] .chatbub{bottom:calc(var(--nava) + 10px)}html[data-lay=m] body[data-v=pos] .chatbub,html[data-lay=t] body[data-v=pos] .chatbub{bottom:calc(var(--nava) + 66px)}
+html[data-lay=m] .cartbar.mt,html[data-lay=t] .cartbar.mt{left:auto!important;gap:12px;padding:9px 14px;font-size:13px}html[data-lay=m] body[data-v=pos]:has(.cartbar.mt) .chatbub{bottom:calc(var(--nava) + 54px)}
+html[data-lay=m] body.in:not(.buyer)::after,html[data-lay=t] body.in:not(.buyer)::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--nava) + 6px);background:linear-gradient(transparent,var(--bg) 42%);pointer-events:none;z-index:5}
+html.kbo nav.bn,html.kbo .cartbar,html.kbo .chatbub,html.kbo .otab,html.kbo body.in::after{display:none!important}html.kbo body.in main{padding-bottom:24px!important}
+.mlk{margin:4px 0 12px;border:1px dashed var(--bd);border-radius:14px;padding:0 12px}.mlk summary{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--mu);font-size:13px;font-weight:600;cursor:pointer}.mlk>div{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--bd);color:var(--mu)}.mlk>div i{font-style:normal}.mlk>div small{display:block}
+.cic{display:grid;gap:2px;margin:8px 0;padding:10px 12px;border:1px solid var(--bd);border-radius:14px;text-align:left;font-size:13px}.cic>div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--bd)}.cic small{display:block;color:var(--mu)}.cic>div>:last-child{text-align:right;flex:none;font-variant-numeric:tabular-nums}

@@ -191,9 +191,10 @@ async function xlsStockImport(el, mode) {
     const pr = dec(cell(r, map, 'pr')), d = { id: ex ? ex.id : 'p' + uid() }; if (!ex && kd) d.kd = kd;
     if (!ex) { if (!n) return errs.push('Baris ' + line + ': nama kosong'); if (!(pr > 0)) return errs.push('Baris ' + line + ' (' + n + '): harga jual wajib untuk produk baru'); d.n = n; d.c = sval(cell(r, map, 'c')) || 'Umum'; { const b = sval(cell(r, map, 'b')); if (b) d.b = b; } d.pr = Math.round(pr); d.sku = sku; d.co = Math.round(dec(cell(r, map, 'co'))) || 0; d.s0 = Math.max(0, Math.round(dec(cell(r, map, 'st'))) || 0); d.min = Number.isFinite(dec(cell(r, map, 'min'))) ? Math.round(dec(cell(r, map, 'min'))) : 10; }
     else { if (n && n != ex.n) d.n = n; const c = sval(cell(r, map, 'c')); if (c) d.c = c; const b = sval(cell(r, map, 'b')); if (b && b != ex.b) d.b = b; if (pr > 0) d.pr = Math.round(pr); if (sku && sku != ex.sku) d.sku = sku; const co = dec(cell(r, map, 'co')); if (Number.isFinite(co) && co >= 0 && Math.round(co) != ex.co) d.co = Math.round(co); const mn = dec(cell(r, map, 'min')); if (Number.isFinite(mn)) d.min = Math.round(mn); }
-    const u = sval(cell(r, map, 'u')); if (u) d.u = u; const op = dec(cell(r, map, 'opr')); if (Number.isFinite(op) && op > 0) d.opr = Math.round(op);
+    const u = sval(cell(r, map, 'u')); if (u || !ex) d.u = u || 'pcs'; const op = dec(cell(r, map, 'opr')); if (Number.isFinite(op) && op > 0) d.opr = Math.round(op);
     const tr = parseTiers(cell(r, map, 'tier')); if (tr.length) d.tiers = tr;
     if (d.sku && S.p.some((p) => !p.x && p.sku == d.sku && p.id != d.id)) return errs.push('Baris ' + line + ': SKU ' + d.sku + ' dipakai produk lain');
+    { const g = hrgCek(d, ex); if (g.length) return errs.push('Baris ' + line + ' (' + (d.n || ex.n) + '): ' + g[0] + '. Ubah lewat Edit produk dengan PIN pemilik'); }
     plan.push({ k: 'pu', d, nw: !ex, label: (d.n || ex.n) });
   });
   if (!plan.length) return toast(errs[0] || (mode == 'opname' ? 'Tidak ada selisih stok' : 'Tidak ada baris valid'));

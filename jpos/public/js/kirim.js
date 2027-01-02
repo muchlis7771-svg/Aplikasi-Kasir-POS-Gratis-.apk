@@ -157,8 +157,8 @@ function kFromNota() {
 function teamDrv() {
   const td = dkey(Date.now());
   return (S.staff || []).filter((u) => u.role == 'dropping').map((u) => {
-    const loc = (S.locs || {})[u.name], at = S.att.filter((a) => a.u == u.name && dkey(a.t) == td), inn = at.some((a) => a.k == 'in') && !at.some((a) => a.k == 'out');
-    return { name: u.name, loc, lbl: inn ? 'Sedang bertugas' : 'Belum absen', act: deliveries().filter((s) => dlOpen(s) && s.dl && s.dl.by == u.name).length };
+    const loc = (S.locs || {})[u.name], A = absState(u.name);
+    return { name: u.name, loc, lbl: A.st == 'masuk' ? 'Sedang bertugas' : A.lb, act: deliveries().filter((s) => dlOpen(s) && s.dl && s.dl.by == u.name).length };
   });
 }
 const MONCOL = { baru: '#f59e0b', tugas: '#f59e0b', ambil: '#f59e0b', jalan: '#54a0ff', tiba: '#54a0ff', selesai: '#10b981', gagal: '#ef4444' };

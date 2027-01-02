@@ -47,7 +47,7 @@ async function webNotif(title, body, tag) { if (webNat() || !ntfOk()) return fal
 const b64uB = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 function almNext() { // 14 hari alarm absen ke depan (jam alarm toko, tanpa Minggu bila dimatikan, tanpa hari ini bila sudah absen)
   const out = [], [h, m] = almTime().split(':').map(Number); if (!almOn()) return out;
-  for (let d = 0; d < 14; d++) { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, m, 0, 0); if ((x.getDay() == 0 && S.set.almMg === false) || (d == 0 && absDone()) || x.getTime() <= Date.now()) continue; out.push(x.getTime()); } return out;
+  for (let d = 0; d < 14; d++) { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, m, 0, 0); if ((x.getDay() == 0 && S.set.almMg === false) || (d == 0 && absDone()) || almLibur(x.getTime()) || x.getTime() <= Date.now()) continue; out.push(x.getTime()); } return out;
 }
 let pushSig = '', pushBusy = 0;
 async function pushSync(ask) {
